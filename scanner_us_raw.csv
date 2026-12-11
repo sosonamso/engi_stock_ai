@@ -1,12 +1,15 @@
 ﻿date,ticker,name,exchange,sector,cap,entry,pivot,cup_depth,handle_depth,cup_days,handle_days,cup_start,cup_end,vol_ratio,rs,score,rf_score,pct_from_pivot,safety
-2026-12-09,DSGX,Descartes Systems Group Inc,NASDAQ,Technology,MidCap,91.05,95.99,39.3,8.2,349,20,2025-06-24,2026-11-11,1.7,17.2,72,,-5.1,safe
-2026-12-09,ENR,Energizer Holdings Inc,NYSE,Industrials,SmallCap,27.15,28.97,45.6,6.9,328,12,2025-08-05,2026-11-23,0.77,41.7,72,,-6.3,safe
-2026-12-09,MORN,Morningstar Inc,NASDAQ,Financial Services,MidCap,242.19,248.65,46.5,6.6,304,20,2025-08-27,2026-11-11,1.11,26.8,72,,-2.6,safe
-2026-12-09,TLN,Talen Energy Corporation,NASDAQ,Utilities,LargeCap,378.56,398.27,30.8,8.2,278,5,2025-10-24,2026-12-03,0.83,15.9,71,,-4.9,safe
-2026-12-09,IRON,Disc Medicine Inc.,NASDAQ,Healthcare,MidCap,84.09,89.95,37.8,6.9,273,9,2025-10-27,2026-11-27,0.31,18.6,67,,-6.5,safe
-2026-12-09,COLD,Americold Realty Trust,NYSE,Real Estate,MidCap,15.93,16.69,44.4,6.1,376,18,2025-05-16,2026-11-13,1.16,21.3,64,,-4.6,safe
-2026-12-09,BRO,Brown & Brown Inc,NYSE,Financial Services,LargeCap,74.8,78.43,32.6,6.0,257,10,2025-11-17,2026-11-25,0.73,10.8,63,,-4.6,safe
-2026-12-09,SONY,Sony Group Corp,NYSE,Technology,LargeCap,26.0,28.49,30.5,9.1,322,10,2025-08-15,2026-11-25,1.24,10.6,63,,-8.7,caution
-2026-12-09,DIN,Dine Brands Global Inc,NYSE,Consumer Cyclical,SmallCap,35.07,38.86,35.1,9.8,213,15,2026-01-14,2026-11-18,0.43,14.6,59,,-9.8,caution
-2026-12-09,VYX,NCR Voyix Corporation,NYSE,Technology,SmallCap,9.24,10.73,44.6,13.9,388,9,2025-05-13,2026-11-27,0.7,15.3,58,,-13.9,danger
-2026-12-09,RLI,RLI Corp,NYSE,Financial Services,MidCap,66.07,71.61,38.9,7.7,403,9,2025-04-22,2026-11-27,0.64,9.9,51,,-7.7,caution
+2026-12-10,CVCO,Cavco Industries Inc,NASDAQ,Consumer Cyclical,MidCap,673.65,710.08,34.7,5.1,217,10,2026-01-16,2026-11-27,1.07,25.1,79,,-5.1,safe
+2026-12-10,CRVL,CorVel Corp,NASDAQ,Financial Services,MidCap,88.3,93.48,49.2,5.5,329,6,2025-08-13,2026-12-03,0.69,39.6,72,,-5.5,safe
+2026-12-10,ENR,Energizer Holdings Inc,NYSE,Industrials,SmallCap,26.33,28.97,45.6,9.1,328,13,2025-08-05,2026-11-23,0.7,38.4,72,,-9.1,caution
+2026-12-10,IPAR,Inter Parfums Inc,NASDAQ,Consumer Defensive,MidCap,134.54,142.65,43.8,5.7,366,11,2025-06-12,2026-11-25,0.71,38.7,72,,-5.7,safe
+2026-12-10,VERX,Vertex,NASDAQ,Technology,SmallCap,17.61,18.95,48.9,7.1,260,11,2025-11-12,2026-11-25,0.7,29.1,72,,-7.1,caution
+2026-12-10,DIN,Dine Brands Global Inc,NYSE,Consumer Cyclical,SmallCap,35.37,38.86,35.1,9.8,213,16,2026-01-14,2026-11-18,0.38,18.1,67,,-9.0,caution
+2026-12-10,IRON,Disc Medicine Inc.,NASDAQ,Healthcare,MidCap,83.17,89.95,37.8,7.5,273,10,2025-10-27,2026-11-27,0.29,20.7,67,,-7.5,caution
+2026-12-10,COLD,Americold Realty Trust,NYSE,Real Estate,MidCap,15.41,16.69,44.4,7.7,376,19,2025-05-16,2026-11-13,1.1,17.3,64,,-7.7,caution
+2026-12-10,RYAN,Ryan Specialty Group Holdings Inc,NYSE,Financial Services,MidCap,47.31,50.3,44.5,5.9,225,10,2026-01-06,2026-11-27,0.77,20.9,64,,-5.9,safe
+2026-12-10,BRO,Brown & Brown Inc,NYSE,Financial Services,LargeCap,73.75,78.43,32.6,6.0,257,11,2025-11-17,2026-11-25,0.74,10.7,63,,-6.0,safe
+2026-12-10,JJSF,J & J Snack Foods Corp,NASDAQ,Consumer Defensive,SmallCap,91.34,99.23,28.9,8.5,285,16,2025-10-01,2026-11-18,0.72,11.0,63,,-8.0,caution
+2026-12-10,ZBH,Zimmer Biomet Holdings Inc,NYSE,Healthcare,LargeCap,104.57,110.43,26.1,5.3,318,10,2025-08-22,2026-11-27,0.64,14.2,63,,-5.3,safe
+2026-12-10,RPC,"Ridgepost Capital, Inc",NYSE,Financial Services,SmallCap,9.14,10.3,34.7,11.3,269,5,2025-11-07,2026-12-04,1.15,13.1,60,,-11.3,danger
+2026-12-10,TLN,Talen Energy Corporation,NASDAQ,Utilities,LargeCap,357.98,398.27,30.8,10.1,278,6,2025-10-24,2026-12-03,0.83,14.8,60,,-10.1,danger
