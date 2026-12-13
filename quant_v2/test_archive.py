@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from cryptography.exceptions import InvalidTag
 import archive
+import restore
 import vault
 
 
@@ -57,6 +58,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(f.n, 7)
         with self.assertRaises(InvalidTag):
             s.read('2025Q1','different')
+        with tempfile.TemporaryDirectory() as tmp:
+            restore.restore(s, "fixture", tmp, "20250101", "20250103")
+            db = sqlite3.connect(Path(tmp)/"krx.sqlite")
+            self.assertEqual(db.execute("select count(*) from prices").fetchone()[0],1280)
+            db.close()
         self.assertNotIn(b'SAMPLE',s.data[2])
         s.data[2] = s.data[2][:-1]
         with self.assertRaises(ValueError):
