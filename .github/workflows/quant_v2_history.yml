@@ -1,0 +1,40 @@
+name: Quant v2 encrypted KRX history
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [verify, resume]
+        default: verify
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_history.yml']
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 335
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify dependencies
+        run: |
+          /usr/bin/python3 -c 'import cryptography' || python3 -m pip install cryptography==44.0.3
+      - name: Collect and verify private encrypted snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          py=/usr/bin/python3
+          "$py" -c 'import cryptography' || py=python3
+          args=()
+          if [ "$MODE" = verify ]; then args+=(--verify); fi
+          "$py" -u quant_v2/archive.py "${args[@]}"
