@@ -1,0 +1,25 @@
+name: Quant v2 KRX access check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/quant_v2_krx_check.yml'
+permissions:
+  contents: read
+jobs:
+  krx-check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Offline checks
+        run: python3 quant_v2/test_offline.py
+      - name: Verify KOSPI and KOSDAQ access
+        env:
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: python3 quant_v2/check_krx.py
