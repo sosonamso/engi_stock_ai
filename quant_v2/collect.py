@@ -100,7 +100,7 @@ def plans(db,start,end,stamp):
     for d in dates(start,end):
         for m in MARKETS:
             s,t=state.get((d,m),('',None))
-            if s=='OK' or (s=='CLOSED' and not any(state.get((d,k),('',))[0]=='OK' for k in MARKETS)) or (s=='EMPTY' and stamp==t):continue
+            if s=='OK' or (s=='CLOSED' and not any(state.get((d,k),('',))[0]=='OK' for k in MARKETS)):continue
             yield d,m
 def report(db,folder,start,end,msg):
     p={(d,m):(s,n,f) for d,m,s,n,f in db.execute('SELECT date,market,status,n,flags FROM progress WHERE date BETWEEN ? AND ?',(start,end))}
@@ -127,7 +127,7 @@ def report(db,folder,start,end,msg):
 def run(db,start,end,update_key=False):
     stamp=today().strftime('%Y%m%d')
     work=list(plans(db,start,end,stamp))
-    if not work:return '신규 요청 없음. 미확인 날짜는 다음 날 재점검합니다.'
+    if not work:return '신규 요청 없음. 다음 실행 시 미확인 날짜를 다시 조회합니다.'
     print(f'{start} ~ {end} / 남은 요청 {len(work):,}건 / Ctrl+C 중단 후 재개 가능')
     key='' if update_key else (os.getenv('KRX_TOKEN') or os.getenv('KRX_AUTH_KEY','')).strip()
     win=os.name=='nt'
@@ -162,7 +162,8 @@ def main():
     parser=argparse.ArgumentParser()
     now=today()
     parser.add_argument('--start',default='20100104')
-    parser.add_argument('--end',default=(now-dt.timedelta(days=int(now.hour<20))).strftime('%Y%m%d'))
+    from posting import target
+    parser.add_argument('--end',default=target(now))
     parser.add_argument('--reset',action='store_true')
     a=parser.parse_args()
     if not ('20100104'<=a.start<=a.end<=now.strftime('%Y%m%d')):raise SystemExit('날짜 범위 오류')

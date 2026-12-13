@@ -1,9 +1,23 @@
 name: Quant v2 KRX daily
 on:
+  schedule:
+    # KST Mon-Fri at 18:17, then 08:12 / 08:42 / 10:17 on weekdays.
+    - cron: '17 9 * * 1-5'
+    - cron: '12,42 23 * * 0-4'
+    - cron: '17 1 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      verify_restore:
+        description: Test a full private SQLite restore after the update
+        type: boolean
+        default: false
+      recheck_master:
+        description: Recheck previously unavailable KRX issue metadata permissions
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/quant_v2_daily.yml']
-  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -13,40 +27,33 @@ jobs:
   daily:
     if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           sparse-checkout: quant_v2
-      - name: Check schema and stock classification coverage without writing data
+      - name: Run offline checks before accessing the archive
+        working-directory: quant_v2
+        run: |
+          /usr/bin/python3 -c 'import cryptography'
+          /usr/bin/python3 test_offline.py
+          /usr/bin/python3 test_archive.py
+          /usr/bin/python3 test_panel.py
+      - name: Update only complete sessions and verify encrypted storage
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          RECHECK: ${{ inputs.recheck_master }}
         run: |
-          /usr/bin/python3 - <<'PY'
-          import collect, vault, os, http.client, json, time
-          def check():
-              key = os.environ['KRX_TOKEN'].strip()
-              cache = vault.Draft().read('2026Q4', key)
-              for market, svc in [('KOSPI','stk_isu_base_info'), ('KOSDAQ','ksq_isu_base_info')]:
-                  src = collect.decode(cache['20261211_' + market + '.json'])
-                  print('FIELDS',market,len(src),*[sum(f in r for r in src) for f in ['CMPPREVDD_PRC','FLUC_RT','LIST_SHRS','SECT_TP_NM']])
-                  conn = http.client.HTTPSConnection('data-dbg.krx.co.kr', timeout=25)
-                  conn.request('GET','/svc/apis/sto/'+svc+'?basDd=20261211',headers={'AUTH_KEY':key})
-                  r = conn.getresponse()
-                  body = r.read()
-                  if r.status == 200:
-                      rows = json.loads(body.decode('utf-8-sig')).get('OutBlock_1',[])
-                      print('MASTER',market,r.status,len(rows),sum(x.get('KIND_STKCERT_TP_NM')=='보통주' for x in rows),sum(x.get('SECUGRP_NM')=='주권' for x in rows))
-                  else:
-                      print('MASTER',market,r.status)
-                  conn.close()
-                  time.sleep(0.7)
-          try:
-              check()
-          except Exception as e:
-              print('PROBE_FAILED',type(e).__name__)
-              raise SystemExit(1)
-          PY
+          args=()
+          if [ "$RECHECK" = true ]; then args+=(--recheck-master); fi
+          /usr/bin/python3 -u panel.py "${args[@]}"
+      - name: Reopen daily state without querying KRX and verify restoration
+        if: github.event_name == 'push' || inputs.verify_restore
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u export_clean.py

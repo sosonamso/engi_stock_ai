@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     c.save(db,d,'KOSPI',sample(d),d)
     assert list(c.plans(db,d,d,d))==[(d,'KOSDAQ')]
     c.save(db,d,'KOSDAQ',[],d)
-    assert not list(c.plans(db,d,d,d))
+    assert list(c.plans(db,d,d,d))==[(d,'KOSDAQ')]
     assert list(c.plans(db,d,d,'20250103'))==[(d,'KOSDAQ')]
     c.save(db,d,'KOSDAQ',sample(d),d)
     c.save(db,d,'KOSDAQ',sample(d),d)
