@@ -10,7 +10,7 @@ import collect
 from vault import Draft
 
 START, END = '20100104', '20261211'
-LIMIT = 9100
+LIMIT = 40  # follow-up run: never repeat a bulk download on the same day
 
 
 class Feed:

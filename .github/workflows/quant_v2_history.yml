@@ -18,7 +18,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
     runs-on: ubuntu-24.04
-    timeout-minutes: 335
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -38,3 +38,4 @@ jobs:
           args=()
           if [ "$MODE" = verify ]; then args+=(--verify); fi
           "$py" -u quant_v2/archive.py "${args[@]}"
+          "$py" -u quant_v2/restore.py

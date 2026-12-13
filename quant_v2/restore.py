@@ -34,6 +34,20 @@ def restore(store, key, dest, start=archive.START, end=archive.END):
             raise ValueError('SQLite consistency')
         if db.execute('select sum(n) from progress').fetchone() != db.execute('select count(*) from prices').fetchone():
             raise ValueError('row count')
+        for market in collect.MARKETS:
+            row = db.execute("""
+                SELECT min(date),max(date),count(distinct date),count(*),
+                       sum(flag='CHECK'),sum(flag='NO_VOLUME')
+                  FROM prices WHERE market=?
+            """,(market,)).fetchone()
+            print('AUDIT',market,*row,flush=True)
+            if row[:2] != (start,end) and start==archive.START and end==archive.END:
+                raise ValueError('boundary')
+        for row in db.execute("""SELECT substr(date,1,4),count(distinct date),
+                             sum(market='KOSPI'),sum(market='KOSDAQ'),
+                             sum(flag='CHECK'),sum(flag='NO_VOLUME')
+                             FROM prices GROUP BY 1 ORDER BY 1"""):
+            print('ANNUAL',*row,flush=True)
         collect.report(db,out,start,end,'복구 검증 완료 · 한국거래소 통계정보')
         print('RESTORE_OK',db.execute('select count(*) from prices').fetchone()[0])
     finally:
