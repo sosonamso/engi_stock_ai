@@ -1,8 +1,5 @@
 name: Quant v2 trail study
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_trail.yml']
   workflow_dispatch:
     inputs:
       horizon:
@@ -52,10 +49,10 @@ jobs:
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
       - name: Compare extended holding periods on the same archive
-        if: github.event_name == 'push' || inputs.horizon
+        if: inputs.horizon
         run: '"$RUNNER_TEMP/learners/bin/python" -u trail_horizon.py'
       - name: Replay B, audit each exit independently and compare 62 exit rules
-        if: github.event_name == 'workflow_dispatch' && !inputs.horizon
+        if: inputs.horizon == false
         run: '"$RUNNER_TEMP/learners/bin/python" -u trail_study.py'
       - name: Clear private intermediate files
         if: always()
