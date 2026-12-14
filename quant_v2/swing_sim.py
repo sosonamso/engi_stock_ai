@@ -89,6 +89,12 @@ def step(p,b,rule,forced,cut,slippage,levy):
     return action,p.paid-before
 
 
+def can_buy(previous,current):
+    # Limit opening bids to 128% of yesterday's adjusted close. No intraday high/low filter.
+    return (previous[0]==current[0] and np.isfinite(current[5]) and current[5]>0
+            and 0<current[1]<=1.28*previous[2])
+
+
 def account(env,orders,rule_name,start,stop,slippage=SLIP,cut=.30,lag=1,rolling=False):
     bars,dates=env
     # Entries and exits inclusive, no position is carried between independent tests.
@@ -115,7 +121,7 @@ def account(env,orders,rule_name,start,stop,slippage=SLIP,cut=.30,lag=1,rolling=
                 if not rolling and sid in held:
                     continue
                 seg,op,cl,hi,lo,raw=bars[t,sid]
-                if not np.isfinite(raw) or seg!=bars[t-lag,sid,0] or hi==lo or raw<=0:
+                if seg!=bars[t-lag,sid,0] or not can_buy(bars[t-1,sid],bars[t,sid]):
                     continue
                 unitcost=raw*(1+slippage)*(1+FEE)
                 amount=int(min(slot,cash)/unitcost)
@@ -172,16 +178,20 @@ def matched(env,orders,start,stop):
     bars,dates=env
     last=max(i for i,v in enumerate(dates) if v<=stop)
     counts={r:dict(trades=0,stop=0,early=0,target=0,expire=0,follow=0,
-                   recover=0,later15=0,finish=0,unknown=0,ambig=0,net=0.,slmean=0.) for r in WIDTHS}
+                   recover=0,later15=0,finish=0,unknown=0,ambig=0,net=0.,slmean=0.,
+                   fast_n=0,fast_recover=0,fast_target=0,fast_finish=0,
+                   paired=0,paired_stop=0,paired_target=0,paired_positive=0,
+                   paired_net=0.,paired_d=0.,paired_better=0,paired_worse=0) for r in WIDTHS}
     for i,ids in orders.items():
         if dates[i]<start or i+20>last:continue
         for sid in ids:
             base=bars[i+1,sid]
-            if not np.isfinite(base[1]) or base[0]!=bars[i,sid,0] or base[3]==base[4]:
+            if not can_buy(bars[i,sid],base):
                 continue
             path=bars[i+1:i+21,sid]
             complete=np.all(path[:,0]==base[0])
             ratios=path[:,1:5]/base[1]
+            fast_d=None
             for name,sl in WIDTHS.items():
                 s=counts[name];s['trades']+=1
                 level=1-sl if sl else -1
@@ -199,6 +209,17 @@ def matched(env,orders,start,stop):
                         action,price='expire',cl
                     net=price*(1-SLIP)*(1-FEE-tax(dates[i+k+1]))/((1+SLIP)*(1+FEE))-1
                     s[action]+=1;s['net']+=net
+                    if complete and name=='D' and action=='stop' and k<5:
+                        fast_d=net
+                    if fast_d is not None:
+                        s['paired']+=1
+                        s['paired_stop']+=int(action=='stop')
+                        s['paired_target']+=int(action=='target')
+                        s['paired_positive']+=int(net>0)
+                        s['paired_net']+=net
+                        s['paired_d']+=fast_d
+                        s['paired_better']+=int(net>fast_d+1e-10)
+                        s['paired_worse']+=int(net<fast_d-1e-10)
                     if action=='stop':
                         s['early']+=k<5;s['slmean']+=net
                         if complete and k<19:
@@ -207,6 +228,11 @@ def matched(env,orders,start,stop):
                             s['recover']+=int(high>=1-1e-10)
                             s['later15']+=int(high>=1.15-1e-10)
                             s['finish']+=int(ratios[-1,1]>1)
+                            if k<5:
+                                s['fast_n']+=1
+                                s['fast_recover']+=int(high>=1-1e-10)
+                                s['fast_target']+=int(high>=1.15-1e-10)
+                                s['fast_finish']+=int(ratios[-1,1]>1)
                     break
     for rec in counts.values():
         if rec['trades']!=sum(rec[k] for k in ['stop','target','expire','unknown']):

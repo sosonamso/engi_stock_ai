@@ -64,6 +64,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(m['D']['early'],1)
         self.assertEqual(m['D']['later15'],1)
         self.assertEqual(m['D10']['target'],1)
+        self.assertEqual(m['D']['fast_recover'],1)
+        self.assertEqual(m['D10']['paired_target'],1)
+        self.assertEqual(m['D10']['paired_better'],1)
+        self.assertEqual(m['D']['paired_d'],m['D']['paired_net'])
         b[1,0,3]=120;b[2,0,3]=101
         m=sim.matched((b,d),{0:[0]},d[0],d[-1])
         self.assertEqual(m['D']['later15'],0)
@@ -79,8 +83,24 @@ class Tests(unittest.TestCase):
     def test_censor_and_lock(self):
         b,d=tape()
         b[1,0,3:5]=100
+        self.assertEqual(sim.account((b,d),{0:[0]},'D',d[0],d[-1])['trades'],1)
+        b[1,0,1:]=[129,105,130,99,129]
         self.assertEqual(sim.account((b,d),{0:[0]},'D',d[0],d[-1])['trades'],0)
         self.assertEqual(sim.account((b,d),{0:[0]},'D',d[0],d[-1],lag=2)['trades'],1)
+    def test_stop_can_be_costly(self):
+        b,d=tape()
+        b[1,0,4]=92
+        b[2,0,4]=86
+        b[3,0,3]=125
+        m=sim.matched((b,d),{0:[0]},d[0],d[-1])
+        self.assertEqual(m['D10']['paired_stop'],1)
+        self.assertEqual(m['D10']['paired_worse'],1)
+        self.assertEqual(m['D15']['paired_better'],1)
+        self.assertEqual(m['D']['fast_target'],1)
+        b[2,0,0]=2
+        m=sim.matched((b,d),{0:[0]},d[0],d[-1])
+        self.assertEqual(m['D']['early'],1)
+        self.assertEqual(m['D10']['paired'],0)
     def test_industry(self):
         keys=[(0,('%06d'%i).encode()) for i in range(25)]
         book={k[1].decode():['firm',str(i//5)] for i,k in enumerate(keys)}

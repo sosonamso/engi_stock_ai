@@ -31,7 +31,7 @@ jobs:
           "$src" -m pip install --quiet --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 scikit-learn==1.6.1 pandas==2.2.3 xgboost-cpu==3.0.4 lightgbm==4.6.0 catboost==1.2.10
           "$src" -c 'import xgboost,lightgbm,catboost,cryptography; print("LEARNERS_READY", xgboost.__version__,lightgbm.__version__,catboost.__version__)'
 
-      - name: Check panel identifiers and offline execution rules
+      - name: Check opening limits, matched stops and portfolio execution rules
         run: |
           src="$RUNNER_TEMP/learners/bin/python"
           "$src" test_swing.py
