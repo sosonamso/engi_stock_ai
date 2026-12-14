@@ -1,8 +1,5 @@
 name: Quant v2 entry study
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_entry.yml']
   workflow_dispatch:
 permissions:
   contents: write
