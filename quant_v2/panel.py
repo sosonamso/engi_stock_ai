@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import sys
+from pathlib import Path
 import os
 from collections import Counter, defaultdict
 
@@ -150,16 +151,21 @@ def daily(store, key, state, parent, fingerprint, feed, meta, now):
             print('::warning::Backlog retained for the next run.')
             return 'BACKLOG'
         # Never archive a single market or an empty response as a finished day.
-        data = {f'{day}_{m}.json':feed.get(day,m) for m in collect.MARKETS}
-        batches = {m:collect.decode(data[f'{day}_{m}.json']) for m in collect.MARKETS}
+        src='KRX'
+        if os.environ.get('NH_STAGE'):
+            import nh_sources
+            data,batches,src=nh_sources.choose(Path(os.environ['NH_STAGE']),day,state,feed,now,pair_status)
+        else:
+            data = {f'{day}_{m}.json':feed.get(day,m) for m in collect.MARKETS}
+            batches = {m:collect.decode(data[f'{day}_{m}.json']) for m in collect.MARKETS}
         status = pair_status(batches,state)
         if status != 'OK':
             if posting.overdue(day,now):
                 print('::error::Missing expected session',day,status,flush=True)
                 return 'OVERDUE'
-            print('AWAITING_KRX',day,status,flush=True)
+            print('AWAITING_SOURCE',day,status,flush=True)
             return 'WAITING'
-        mapping = meta.snapshot(day,batches)
+        mapping = {} if src=='NH_PLUG' else meta.snapshot(day,batches)
         data['classes.json'] = json.dumps(mapping,ensure_ascii=False).encode()
         stats = put_session(data,day,state,batches,mapping)
         if stats['CHECK']+stats['NO_VOLUME'] > stats['rows']*0.5:
@@ -167,6 +173,9 @@ def daily(store, key, state, parent, fingerprint, feed, meta, now):
         state['disabled'] = sorted(meta.disabled)
         parent = seal_bundle(store,key,DAILY+day,state,data,[day],fingerprint,parent)
         summarize('SEALED '+day,stats)
+        if src=='NH_PLUG' and day!=missing[-1]:
+            print('::warning::Backlog retained for the next run.')
+            return 'BACKLOG'
     return 'UPDATED' if missing else 'CURRENT'
 
 
