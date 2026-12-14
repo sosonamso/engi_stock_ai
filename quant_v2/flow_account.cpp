@@ -17,11 +17,11 @@ extern "C" int flow_account(int n,int m,const double *bars,const double *tax,
         const int *orders,const double *atr,const double *cap,const int *ranks,int start,int end,
         int threshold,double fraction,double second,double distance,int winner_days,
         int minage,int below,int confirm,int reserve,double size,double floor_weight,
-        double slip,double cut,double *curve,double *flows,double *trace) {
+        int limited,double slip,double cut,double *curve,double *flows,double *trace) {
     constexpr double fee=.00015;
     std::array<Lot,20> lots{};
     int count=0,trades=0,previous_sale=-1;
-    double cash=1e8,nav=cash;
+    double cash=1e8,nav=cash,credit=0.;
     if(start<0 || end>=n || start>end || winner_days<20 || reserve<0 || reserve>10
         || confirm<1 || confirm>2 || size<0 || size>.1 || floor_weight>size)return -1;
     for(int t=start;t<=end;++t) {
@@ -50,11 +50,15 @@ extern "C" int flow_account(int n,int m,const double *bars,const double *tax,
                 double unit=b[5]*(1+slip)*(1+fee);
                 bool extra=(opened>=slots);
                 double slot=extra ? size*nav : normal;
+                // In the restricted case ordinary buys consume other cash first.
+                // Extra entries draw from unspent net partial proceeds only.
+                if(extra && limited)slot=min(slot,credit);
                 double qty=std::floor(min(cash,slot)/unit);
                 if(qty<1)continue;
                 if(extra && qty*unit<floor_weight*nav)continue;
                 ++opened;
                 cash-=qty*unit;
+                if(limited)credit=extra ? max(0.,credit-qty*unit) : min(credit,cash);
                 f[0]+=qty*b[5];f[1]+=qty*unit-qty*b[5];
                 if(extra){f[2]+=qty*b[5];f[3]+=1;}
                 lots[count++]={s,0,t,0,-1,0,0,b[0],b[1],qty*b[5],qty*unit,1.,width,
@@ -80,7 +84,10 @@ extern "C" int flow_account(int n,int m,const double *bars,const double *tax,
                 else f[9]+=gross;
                 f[10]+=gross-money;
                 if(why==7){f[11]+=1;previous_sale=p.sid;}
-                if(p.left>0)f[12]+=money;
+                if(p.left>0){
+                    f[12]+=money;
+                    if(limited)credit+=money;
+                }
                 if(p.left==0)reason=why;
                 else ++p.pieces;
             };

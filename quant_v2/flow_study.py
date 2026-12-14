@@ -64,10 +64,10 @@ class Study:
         I=ct.c_int;D=ct.c_double
         A=np.ctypeslib.ndpointer(dtype='float64',flags='C_CONTIGUOUS')
         ids=np.ctypeslib.ndpointer(dtype='int32',flags='C_CONTIGUOUS')
-        self.fn.argtypes=[I,I,A,A,ids,A,A,ids,I,I,I,D,D,D,I,I,I,I,I,D,D,D,D,A,A,A]
+        self.fn.argtypes=[I,I,A,A,ids,A,A,ids,I,I,I,D,D,D,I,I,I,I,I,D,D,I,D,D,A,A,A]
         self.fn.restype=I
 
-    def run(self,k,p='eval',slip=.0005,cut=.30,audit=False):
+    def run(self,k,p='eval',slip=.0005,cut=.30,audit=False,limited=False):
         s=self.ref
         i,j,power=s.windows[p]
         n=j-i+1
@@ -75,7 +75,7 @@ class Study:
         key,h=CONTROLS[owner(k)]
         age,rank,confirm,extra,amount,low=self.cfg[k]
         count=self.fn(*s.bars.shape[:2],s.bars,s.ref.tax,s.orders,s.ref.atr,s.cap,self.ranks,
-                      i,j,*RULES[key],h,age,rank,confirm,extra,amount/100,low/100,slip,cut,
+                      i,j,*RULES[key],h,age,rank,confirm,extra,amount/100,low/100,int(limited),slip,cut,
                       curve,flows,trace)
         if count<0 or count>len(trace) or not np.isfinite(curve).all():raise ValueError('flow account '+str(count))
         tr=trace[:count]
@@ -94,6 +94,14 @@ class Study:
                 and np.all(usage<=1+1e-9) and free.min()>=-.01 and sales.sum()==len(tr)+tr[:,10].sum()
                 and len(added)==extra_n.sum() and names.max()<=10+extra and len(replaced)==swap.sum()):
             raise ValueError('ledger consistency')
+        if limited:
+            # Reconstruct restricted cash using only order totals and prior receipts.
+            credit=0.
+            for d in range(n):
+                new=tr[(opening==d)&(tr[:,11]==1),13].sum() if extra_n[d] else 0.
+                credit=min(credit,free[d]+new)-new
+                if credit<-.0001:raise ValueError('unfunded extra entry')
+                credit=max(0.,credit)+partial[d]
         better=worse=filled=0;benefit=[];saved=[]
         if audit:
             buys={}

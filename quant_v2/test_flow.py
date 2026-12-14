@@ -84,6 +84,20 @@ class FlowTests(unittest.TestCase):
         self.cap[self.t+1]=0
         self.assertEqual(s.run('E2-5-0')[0]['extra'],0)
 
+    def test_restricted_proceeds_and_expiry(self):
+        self.stage(2)
+        s=self.study()
+        a=s.run('G2-10-0',limited=True,audit=True)[0]
+        self.assertGreater(a['extra'],0)
+        self.assertLessEqual(a['exbuy'],a['partial'])
+        # With cash already available, a fresh core buy can use it. Only
+        # partial-sale proceeds can underwrite the eleventh name.
+        self.orders[self.t,9]=-1
+        s=self.study()
+        a=s.run('G2-10-0',limited=True,audit=True)[0]
+        self.assertLessEqual(a['exbuy'],a['partial'])
+        self.assertEqual(s.run('B',limited=True)[0]['ret'],s.run('B')[0]['ret'])
+
     def test_no_double_ownership(self):
         self.stage(1)
         self.orders[self.t+1]=np.arange(10)
