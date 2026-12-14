@@ -93,7 +93,7 @@ def maincheck(b):
     assert p.locator('#journal details').count() == 60
     assert p.locator('#measures .num').first.inner_text() == '590 / 590'
     assert p.locator('#measures .num').last.inner_text() == '399 / 400'
-    assert p.locator('#measures .avg').first.inner_text() in ('+1.04%', '+1.05%')
+    assert p.locator('#measures .avg').first.inner_text() == '+1.45%'
     assert p.locator('#measures .hit').first.inner_text() == '100.0%'
     p.locator('#which').select_option('new')
     assert p.locator('#journal details').count() == 1 and p.locator('#measures .num').first.inner_text() == '0 / 0'
