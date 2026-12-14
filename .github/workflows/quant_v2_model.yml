@@ -1,0 +1,48 @@
+name: Quant v2 rank model
+on:
+  workflow_dispatch:
+    inputs:
+      train:
+        description: Fit a private model for a new data vintage
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_model.yml']
+# Only model parameters are added to the encrypted, unpublished archive.
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-model-fit
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Prepare pinned NumPy and verify research calculations offline
+        working-directory: quant_v2
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          export PYTHONPATH="$RUNNER_TEMP/factors"
+          /usr/bin/python3 test_rank_ic.py
+          /usr/bin/python3 test_model10.py
+      - name: Fit and verify private ranker or run a private scoring check
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/factors
+          TRAIN: ${{ github.event_name == 'push' || inputs.train }}
+        run: |
+          if [ "$TRAIN" = true ]; then /usr/bin/python3 -u train10.py; fi
+          /usr/bin/python3 -u score10.py
