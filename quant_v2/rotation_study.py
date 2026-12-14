@@ -70,6 +70,14 @@ def variants(p,r,v):
 def picks(score,ids,liq):
     return ids[np.lexsort((np.broadcast_to(-liq,score.T.shape),-score.T),axis=1)[:,:10]]
 
+def score_matrix(lane,core,bonus,logit):
+    scores=core[:,None]+bonus
+    if lane=='A':
+        # Baseline uses the logit blend itself, and liquidity breaks equal scores.
+        # Industry variants rank the blend before applying the bonus (risk_model).
+        scores[:,ALL.index('none')]=logit
+    return scores
+
 def rank_check(score,top_idx,y):
     # Already frozen picks. Unknown and unfilled slots are neutral in this simple diagnostic.
     valid=np.isfinite(y)
@@ -93,7 +101,8 @@ def eligible(e,aux):
         if len(side)!=len(ids):raise ValueError('alignment')
         cur,old=prior(bars,t,ids,side)
         pp=e.pred['logitC'][sl]
-        base=e.rank(.5*e.rank(v[:,3])+.5*e.rank(pp[:,1]-.5*pp[:,2]))
+        logit=.5*e.rank(v[:,3])+.5*e.rank(pp[:,1]-.5*pp[:,2])
+        base=e.rank(logit)
         util=e.ledger.strength[t,ids]
         liq=e.xx[sl,44]
         gate=e.eligible[t][2]
@@ -109,14 +118,16 @@ def eligible(e,aux):
             for lane,core in [('B',util),('A',base)]:
                 if (group,lane) not in allocations:
                     allocations[group,lane]=np.full((len(ALL),len(dates),10),-1,dtype='int32')
-                score=core[:,None]+bonus
+                score=score_matrix(lane,core,bonus,logit)
                 pos=picks(score,np.arange(len(ids)),liq)
                 orders=ids[pos]
                 allocations[group,lane][:,t,:]=orders
                 if not group:
                     for part,flag in [('none',0),('P20',1)]:
                         ref=e.picks['utility' if lane=='B' else 'logitC',flag][t]
-                        if not np.array_equal(orders[ALL.index(part)],ref):raise ValueError('order replay')
+                        if not np.array_equal(orders[ALL.index(part)],ref):
+                            print('ROT_REPLAY_FAILED',lane,part,d[:4],flush=True)
+                            raise ValueError('order replay')
                 if lane=='B' and gate:
                     for h in (5,10):
                         if t+h>=len(dates):continue

@@ -53,6 +53,15 @@ class Check(unittest.TestCase):
         picks=s.picks(a,np.arange(60),np.arange(60))
         self.assertEqual(picks[0,:3].tolist(),[59,58,57])
         self.assertEqual(picks.shape,(len(s.ALL),10))
+    def test_equal_blend(self):
+        # Identical blended ranks use liquidity for no-industry orders.
+        raw=np.ones(12)
+        liq=np.arange(12)[::-1]
+        core=np.arange(12)/11
+        matrix=s.score_matrix('A',core,np.zeros((12,len(s.ALL))),raw)
+        out=s.picks(matrix,np.arange(12),liq)
+        self.assertEqual(out[0,0],0)
+        self.assertEqual(out[s.ALL.index('P20'),0],11)
     def test_history_only(self):
         x=np.zeros((100,8,6))
         x[:,:,2]=np.arange(1,101)[:,None]
