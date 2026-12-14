@@ -23,7 +23,7 @@ jobs:
             /quant_v2/nh_plug.py
             /quant_v2/nh_investor_probe.py
             /quant_v2/closed.txt
-      - name: Check historical availability in memory and log only coverage statistics
+      - name: Check date alignment and history consistency without storing quotes
         env:
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
           NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}

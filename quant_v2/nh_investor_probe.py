@@ -27,18 +27,25 @@ def dates(r):
     return [nh.trading_date(r.get('bsop_date'+i)) for i in ('1','2')]
 
 
-def get(client,code,size,cursor=''):
+def get(client,code,size,cursor='',daily=None):
     if not any(code in group for group in SAMPLES.values()) or not 1<=size<=999:
         raise ValueError()
     if cursor and (len(cursor)>2048 or not cursor.isascii() or not cursor.isprintable()):
         raise ValueError()
-    body=json.dumps({'Input_0':{'market_cd':'KRX','iem_cd':code,'array_cnt':str(size)}}).encode()
+    args={'market_cd':'KRX','iem_cd':code,'array_cnt':str(size)}
+    path='/krstock/quote/v1/currentInvestor'
+    if daily:
+        if daily not in (('KRX','Y'),('KRX','N'),('UNT','Y'),('UNT','N'),('NXT','N')):
+            raise ValueError()
+        args.update(market_cd=daily[0],view_main_yn=daily[1])
+        path='/krstock/quote/v1/currentDaily'
+    body=json.dumps({'Input_0':args}).encode()
     headers={'Content-Type':'application/json; charset=UTF-8','Authorization':'Bearer '+client.slot()}
     if cursor:
         headers.update(cts=cursor,cts_flag='Y')
     conn=http.client.HTTPSConnection(nh.HOST,8443,context=nh.TLS,timeout=15)
     try:
-        conn.request('POST','/krstock/quote/v1/currentInvestor',body,headers)
+        conn.request('POST',path,body,headers)
         res=conn.getresponse()
         raw=res.read(2_000_001)
         flag=res.getheader('cts_flag','').strip().upper()
@@ -125,47 +132,59 @@ def report(client,code,tag,rows):
               'latest_active',max(recent,default='-'))
 
 
+def equivalent(a,b):
+    return a is not None and b is not None and abs(a)==abs(b)
+
+
+def compare(client,tag,code,base,mode):
+    rows,stop,_=get(client,code,60,daily=mode)
+    prices={nh.trading_date(r.get('bsop_date')):r for r in rows}
+    prices.pop('',None)
+    days=sorted(prices.keys() & base.keys())
+    print('INV_COMPARE',tag,*mode,stop,len(days),'price',sum(equivalent(value(base[d].get('stck_prpr')),value(prices[d].get('stck_clpr'))) for d in days),
+          'volume',sum(equivalent(value(base[d].get('acml_vol')),value(prices[d].get('acml_vol'))) for d in days),
+          'difference',sum(equivalent(value(base[d].get('prdy_vrss')),value(prices[d].get('prdy_vrss'))) for d in days))
+    if mode!=('KRX','Y') or len(days)<6:
+        return
+    for k,l in [('stck_prpr','stck_clpr'),('acml_vol','acml_vol')]:
+        a=[value(base[d].get(k)) for d in days]
+        b=[value(prices[d].get(l)) for d in days]
+        shifts=[sum(equivalent(x,b[i+offset]) for i,x in enumerate(a) if 0<=i+offset<len(b)) for offset in (-2,-1,0,1,2)]
+        print('INV_SHIFT',tag,k,'nonzero',sum(bool(x) for x in a),'matches',shifts,
+              'scales',[sum(bool(x and y and abs(x)//f==abs(y)) for x,y in zip(a,b)) for f in (10,100,1000)])
+    print('INV_INTERNAL',tag,'price_change',sum(equivalent(value(base[d].get('prdy_vrss')),abs(value(base[d]['stck_prpr']))-abs(value(base[last]['stck_prpr']))) for last,d in zip(days,days[1:]) if value(base[d].get('stck_prpr')) and value(base[last].get('stck_prpr'))))
+
+
 def main():
     master=nh.roster()
     client=nh.Quotes()
     done=0
     for market,codes in SAMPLES.items():
-        best_size=999
         for i,code in enumerate(codes):
             tag=market+str(i+1)
             if code not in master or master[code][0]!=market or master[code][2]:
-                print('INV_SKIP',tag)
                 continue
-            best=[]
-            history=[]
-            sizes=[1,20,60,100,200,250,500,999] if i==0 else [best_size]
-            for n in sizes:
-                data,stat=query(client,code,n,False)
-                history.append(stat)
-                if len(window(data))>=len(window(best)) and data:
-                    best,best_size=data,n
-                print('INV_COUNT',tag,*stat,flush=True)
-            if i==0 and best:
-                limit=len(window(best))
-                if 1<=limit<999:
-                    for n in sorted({limit,limit+1}-set(sizes)):
-                        data,stat=query(client,code,n,False)
-                        history.append(stat)
-                        print('INV_COUNT',tag,*stat,flush=True)
-                        if len(window(data))>len(window(best)):
-                            best,best_size=data,n
-            if any(s[3] in ('NEXT','MORE_CODE','NO_CURSOR') for s in history):
-                n=max(s[0] for s in history if s[3] in ('NEXT','MORE_CODE','NO_CURSOR'))
-                data,stat=query(client,code,n,True)
-                print('INV_PAGE',tag,*stat,flush=True)
-                if len(window(data))>=len(window(best)):
-                    best,best_size=data,n
-            if best:
-                report(client,code,tag,best)
-                done+=1
+            full,stat=query(client,code,999,False)
+            data={dates(r)[0]:r for r in full if dates(r)[0]}
+            print('INV_COUNT',tag,*stat)
+            if not data:
+                continue
+            today=data[max(data)]
+            print('INV_LATEST',tag,max(data),'nonzero',*[bool(value(today.get(k))) for k in FIELDS])
+            second=[str(r.get('bsop_date2','')).strip() for r in full]
+            print('INV_SECOND',tag,'zeros',sum(value(x)==0 for x in second),'unique',len(set(second)),
+                  'digits',sum(x.isdigit() for x in second),'mmdd',sum(re.sub('[^0-9]','',x).endswith(dates(r)[0][-4:]) for r,x in zip(full,second)))
+            for n in ([20,998] if not i else [998]):
+                check,stat=query(client,code,n,False)
+                print('INV_COUNT',tag,*stat)
+                overlapping={dates(r)[0]:r for r in check if dates(r)[0] in data and dates(r)[0]!=ASOF}
+                print('INV_OVERLAP',tag,n,len(overlapping),'same',*[sum(value(r.get(k))==value(data[d].get(k)) for d,r in overlapping.items()) for k in FIELDS])
+            for mode in (('KRX','Y'),('KRX','N'),('UNT','Y'),('UNT','N'),('NXT','N')):
+                compare(client,tag,code,data,mode)
+            done+=1
     print('INV_COMPLETE',done,'requests',client.count)
-    if not done:
-        raise nh.Unavailable('NO_SERIES')
+    if done!=6:
+        raise nh.Unavailable('INCOMPLETE')
 
 
 if __name__=='__main__':
