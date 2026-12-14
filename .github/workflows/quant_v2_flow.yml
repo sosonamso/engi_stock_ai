@@ -10,6 +10,11 @@ on:
         required: false
         default: false
         type: boolean
+      robustness:
+        description: Check year splits and stressed assumptions on fixed cases
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 jobs:
@@ -54,11 +59,14 @@ jobs:
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
       - name: Verify partial-sale credits and active rank combinations
-        if: github.event_name == 'push' || inputs.proceeds
+        if: github.event_name == 'workflow_dispatch' && inputs.proceeds && inputs.robustness == false
         run: '"$RUNNER_TEMP/learners/bin/python" -u flow_credit.py'
       - name: Validate baseline curves and compare replacement and recycled cash
-        if: github.event_name == 'workflow_dispatch' && inputs.proceeds == false
+        if: github.event_name == 'workflow_dispatch' && inputs.proceeds == false && inputs.robustness == false
         run: '"$RUNNER_TEMP/learners/bin/python" -u flow_study.py'
+      - name: Check year splits and adverse scenarios for fixed portfolios
+        if: github.event_name == 'push' || inputs.robustness
+        run: '"$RUNNER_TEMP/learners/bin/python" -u flow_robustness.py'
       - name: Clear private intermediate files
         if: always()
         run: |
