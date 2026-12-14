@@ -1,0 +1,56 @@
+name: B partial exits, trend and early warning audit
+on:
+  push:
+    branches: ['research/b-trailing-20261211']
+    paths: ['.github/workflows/quant_v2_trailing_study.yml']
+permissions: {}
+jobs:
+  research:
+    # One research push only. Only the pinned, tested tree may run.
+    # GitHub requires push access to list an unpublished draft. The restore only reads.
+    permissions:
+      contents: write
+    if: github.event.before == 'b9133a98be3d490b65922be89d96e01557b916eb' && github.ref == 'refs/heads/research/b-trailing-20261211' && github.repository == 'sosonamso/engi_stock_ai' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '3'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b9133a98be3d490b65922be89d96e01557b916eb
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Set up pinned learner and compile simulator
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/learners"
+          src="$RUNNER_TEMP/learners/bin/python"
+          "$src" -m pip install --quiet --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 scikit-learn==1.6.1
+          printf '{}' > industries.json
+          g++ -O3 -Wall -Wextra -std=c++17 -fPIC -shared entry_account.cpp -o entry_account.so
+          g++ -O3 -Wall -Wextra -std=c++17 -fPIC -shared risk_account.cpp -o risk_account.so
+      - name: Validate account, ATR, execution time, recovery and original rank tests
+        run: |
+          src="$RUNNER_TEMP/learners/bin/python"
+          "$src" trailing_study.py --test
+          "$src" test_entry.py
+          "$src" test_risk.py
+          "$src" test_swing.py
+          "$src" test_rank_ic.py
+          "$src" test_model10.py
+      - name: Restore verified point-in-time samples and reproduce previous yearly scores
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
+      - name: Run matched exits, portfolio verification and pre-stop diagnostics
+        run: '"$RUNNER_TEMP/learners/bin/python" -u trailing_study.py'
+      - name: Clear private intermediate files
+        if: always()
+        run: |
+          rm -f entry_account.so risk_account.so bars.npy z.npy market.npy rows.npy days.json industries.json logitC.npy logitD.npy xgbD.npy lgbD.npy catD.npy
+          rm -rf final
