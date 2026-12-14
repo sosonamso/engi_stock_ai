@@ -1,8 +1,5 @@
 name: Quant v2 extra study
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_extra.yml']
   workflow_dispatch:
 permissions:
   contents: write
