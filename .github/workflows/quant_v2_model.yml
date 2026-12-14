@@ -6,9 +6,6 @@ on:
         description: Fit a private model for a new data vintage
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_model.yml']
 # Only model parameters are added to the encrypted, unpublished archive.
 permissions:
   contents: write
@@ -42,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
           PYTHONPATH: ${{ runner.temp }}/factors
-          TRAIN: ${{ github.event_name == 'push' || inputs.train }}
+          TRAIN: ${{ inputs.train }}
         run: |
           if [ "$TRAIN" = true ]; then /usr/bin/python3 -u train10.py; fi
           /usr/bin/python3 -u score10.py

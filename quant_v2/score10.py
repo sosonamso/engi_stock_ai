@@ -119,10 +119,30 @@ def save_csv(path,model,day,arr,score,order):
                         j,format(score[i],'.12g'),model['asof']])
 
 
+def offline_model(archive,key):
+    """Verify and open the owner's downloaded encrypted model without GitHub access."""
+    import re
+    from vault import unseal,unpack
+    path=Path(archive)
+    match=re.fullmatch(r'(ml10v1_([0-9]{8}))-[0-9]+-([0-9a-f]{64})[.]es1',path.name)
+    if not match or not key or path.stat().st_size>1024*1024:
+        raise ValueError('encrypted model path')
+    blob=path.read_bytes()
+    if hashlib.sha256(blob).hexdigest()!=match[3]:
+        raise ValueError('download checksum')
+    data=unpack(unseal(key,match[1],blob))
+    model=json.loads(data['model.json'])
+    if model['asof']!=match[2]:
+        raise ValueError('date mismatch')
+    coefficients(model)
+    return model,hashlib.sha256(data['model.json']).hexdigest()
+
+
 def main():
     import os
     from vault import Draft
     p=argparse.ArgumentParser()
+    p.add_argument('--encrypted',help='Open a downloaded model locally instead of querying GitHub')
     p.add_argument('--asof',help='Model date, default newest available')
     p.add_argument('--csv',help='Optional new private local score file')
     p.add_argument('--model',help='Optional new private local JSON file')
@@ -130,10 +150,20 @@ def main():
     if os.getenv('GITHUB_ACTIONS') and (args.csv or args.model):
         raise ValueError('file export is local only')
     key=os.environ['KRX_TOKEN'].strip()
-    model,digest,day,arr,score,order=score_archive(Draft(),key,args.asof)
+    if args.encrypted:
+        if args.csv or args.asof:
+            raise ValueError('use --encrypted with --model only')
+        model,digest=offline_model(args.encrypted,key)
+    else:
+        model,digest,day,arr,score,order=score_archive(Draft(),key,args.asof)
+    if args.model or args.csv:
+        (Path(__file__).parent/'data').mkdir(exist_ok=True)
     if args.model:
         with Path(args.model).open('x',encoding='utf-8') as f:
             json.dump(model,f,allow_nan=False,sort_keys=True,separators=(',',':'))
+    if args.encrypted:
+        print('MODEL_OK',model['asof'],len(model['features']),digest)
+        return
     if args.csv:
         save_csv(args.csv,model,day,arr,score,order)
     print('SCORE_OK',model['asof'],day,len(arr),len(model['features']),digest)

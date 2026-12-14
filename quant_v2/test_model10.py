@@ -2,6 +2,8 @@
 import datetime as dt
 import io
 import unittest
+import tempfile
+from pathlib import Path
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
@@ -74,6 +76,21 @@ class Tests(unittest.TestCase):
             m.seal_model(store,'example',{**model,'first':'00000000'},stamp,x)
         with self.assertRaises(ValueError):
             sc.predict(new,x[:80])
+
+    def test_private_download(self):
+        stamp,_,_,x,_=self.last
+        store=Memory()
+        model=m.fit(self.days,list(range(10)),('cross',8,.03))
+        receipt=m.seal_model(store,'example',model,stamp,x)
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/next(iter(store.assets))
+            path.write_bytes(store.data[1])
+            restored,digest=sc.offline_model(path,'example')
+            self.assertEqual(receipt['digest'],digest)
+            np.testing.assert_array_equal(sc.predict(model,x),sc.predict(restored,x))
+            path.write_bytes(store.data[1][:-1])
+            with self.assertRaises(ValueError):
+                sc.offline_model(path,'example')
 
     def test_end_to_end(self):
         stamp,_,keys,x,_=self.last
