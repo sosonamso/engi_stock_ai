@@ -44,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
-      - name: Match both B ledgers and aggregate entry breadth and forward diagnostics
+      - name: Check B ledgers, clustered signals, turning points and forward diagnostics
         run: '"$RUNNER_TEMP/learners/bin/python" -u breadth_study.py'
       - name: Clear private intermediate files
         if: always()
