@@ -8,7 +8,7 @@ NAMES=('logit','xgb','lgb','cat')
 def make(name):
     if name=='logit':
         from sklearn.linear_model import LogisticRegression
-        return LogisticRegression(max_iter=250,solver='lbfgs',tol=.00015)
+        return LogisticRegression(max_iter=60,solver='newton-cholesky',tol=1e-9)
     if name=='xgb':
         from xgboost import XGBClassifier
         return XGBClassifier(tree_method='hist',n_estimators=65,max_depth=5,learning_rate=.09,
@@ -20,6 +20,30 @@ def make(name):
     from catboost import CatBoostClassifier
     return CatBoostClassifier(iterations=65,depth=5,learning_rate=.09,thread_count=3,random_seed=71,
                               border_count=64,verbose=False,allow_writing_files=False,loss_function='MultiClass')
+
+def fit_logit(x,y,probe,repeat=False):
+    """Check the penalized multinomial likelihood's gradient, including intercepts."""
+    from sklearn.exceptions import ConvergenceWarning
+    import warnings
+    design=np.ascontiguousarray(x,dtype=np.float64)
+    def checked(a,b):
+        mdl=make('logit')
+        with warnings.catch_warnings():
+            warnings.simplefilter('error',ConvergenceWarning)
+            mdl.fit(a,b)
+        residual=mdl.predict_proba(a)
+        residual[np.arange(len(b)),b]-=1.
+        grad=(residual.T@a+mdl.coef_)/len(b)
+        err=max(np.max(np.abs(grad)),np.max(np.abs(residual.mean(0))))
+        if not np.isfinite(err) or err>1e-7:raise ValueError('logit gradient')
+        return mdl,err
+    model,err=checked(design,y)
+    if repeat:
+        other,err2=checked(np.ascontiguousarray(design[::-1]),y[::-1].copy())
+        diff=np.max(np.abs(model.predict_proba(probe)-other.predict_proba(probe)))
+        if not np.isfinite(diff) or diff>1.e-6:raise ValueError('logit stability')
+        print('LOGIT_CHECK',int(model.n_iter_.max()),float(max(err,err2)),float(diff),flush=True)
+    return model
 
 def save_checked(model,x,name,label):
     out=Path('final')
@@ -45,7 +69,7 @@ def save_checked(model,x,name,label):
     np.testing.assert_allclose(model.predict_proba(x),pred,rtol=2e-5,atol=1e-6)
 
 
-def fit(name,label,x,rows,years,ends,ptr):
+def fit(name,label,x,rows,years,ends,ptr,repeat=False):
     k=6 if label=='C' else 5
     y=rows[:,k].astype(int)
     out=np.full((len(x),3),np.nan,dtype=np.float32)
@@ -55,8 +79,13 @@ def fit(name,label,x,rows,years,ends,ptr):
         starts=np.arange(0,train_end-4,5)
         take=starts+np.random.default_rng(771).integers(5,size=len(starts))
         take=take[y[take]>=0]
-        mdl=make(name)
-        mdl.fit(x[take],y[take])
+        if name=='logit':
+            probe=x[-528:] if year==2027 else x[years==year]
+            mdl=fit_logit(x[take],y[take],probe,repeat=repeat)
+            del probe
+        else:
+            mdl=make(name)
+            mdl.fit(x[take],y[take])
         if year==2027:
             save_checked(mdl,x[-528:],name,label)
             print('FITTED',name,label,len(take),flush=True)
@@ -69,7 +98,7 @@ def fit(name,label,x,rows,years,ends,ptr):
         raise ValueError('prediction')
     return out
 
-def train(names,labels):
+def train(names,labels,repeat=False):
     from sklearn.metrics import roc_auc_score
     import warnings
     warnings.filterwarnings("ignore",message="X does not have valid feature names")
@@ -84,7 +113,7 @@ def train(names,labels):
             ends=np.array([a[endcol] for a in meta])
             if not np.all(ends[1:]>=ends[:-1]):
                 raise ValueError('calendar')
-            probs=fit(name,label,x,rows,years,ends,ptr)
+            probs=fit(name,label,x,rows,years,ends,ptr,repeat=repeat)
             np.save(name+label+'.npy',probs)
             for start,stop in [(2019,2022),(2023,2025),(2026,2026)]:
                 y=rows[:,6 if label=='C' else 5]

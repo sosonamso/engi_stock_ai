@@ -96,6 +96,10 @@ def study(e):
             current=run(key,p)
             for k in ['trades','early','unknown','stop','target','dd','cagr','win','avg','exposure']:
                 if abs(original[k]-current[k])>1e-7:raise ValueError('reference '+k)
+    # Previous D5 result is a separate replication, outside the fixed grid.
+    for sector in (0,1):
+        old='logitC/any/'+str(sector)+'/D5'
+        emit('legacy '+old,{p:e.account(old,p) for p in ('dev','test','recent','all')})
     print('RISK_REPLAY_OK',flush=True)
     winners={}
     for p in periods:
@@ -145,7 +149,7 @@ def study(e):
 
 if __name__=='__main__':
     try:
-        swing_learn.train(['logit'],['C'])
+        swing_learn.train(['logit'],['C'],repeat=True)
         study(Experiment())
     except Exception as exc:
         import traceback

@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
-      - name: Validate risk, recovery and new models without credentials
+      - name: Check convergence in both sample orders and compare risk models without credentials
         run: '"$RUNNER_TEMP/learners/bin/python" -u risk_study.py'
       - name: Clear private intermediate files
         if: always()
