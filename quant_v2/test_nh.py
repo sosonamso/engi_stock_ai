@@ -88,6 +88,12 @@ class Tests(unittest.TestCase):
             with self.assertRaises(plug.Unavailable):
                 stage.collect_day(Client(),items,today)
 
+    def test_dates(self):
+        for value in ('20261214','2026-12-14','2026/12/14','26.12.14','261214',20261214):
+            self.assertEqual(plug.trading_date(value),DAY)
+        for value in ('1214','00000000','20260230','14-12-2026','2026/12-14',None):
+            self.assertFalse(plug.trading_date(value))
+
     def test_master(self):
         fund=record('000040',b'1')
         fund[165]=ord('8')

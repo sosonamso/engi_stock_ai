@@ -11,7 +11,7 @@ from pathlib import Path
 
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nh_plug import DAY, KST, Quotes, Unavailable, roster, sample_codes
+from nh_plug import DAY, KST, Quotes, Unavailable, roster, sample_codes, trading_date
 
 
 def number(x):
@@ -36,7 +36,7 @@ def scaled_amount(x, volume, low, high):
 def by_date(rows,day):
     if not isinstance(rows,list):
         raise ValueError('array')
-    matches=[row for row in rows if isinstance(row,dict) and str(row.get('bsop_date','')).strip()==day]
+    matches=[row for row in rows if isinstance(row,dict) and trading_date(row.get('bsop_date'))==day]
     if len(matches)>1:
         raise ValueError('duplicate')
     return matches[0] if matches else None
@@ -75,7 +75,7 @@ def make_row(day,code,item,daily,series):
     # The metadata snapshot may belong to a newer date during morning retries.
     # Never copy the newer share count or market cap into an older session.
     sh=cap=None
-    if str(info.get('bsop_date','')).strip()==day:
+    if trading_date(info.get('bsop_date'))==day:
         sh=number(info['lstn_stcn'])
         if sh<=0:
             raise ValueError('share count')

@@ -171,12 +171,34 @@ def sample_codes(items):
             for market,hints in [('KOSPI',('005930','000660')),('KOSDAQ',('035900','041510'))]]
 
 
+def trading_date(value):
+    """Canonical recent trading day. Never infer a missing month, day or year."""
+    raw=str(value).strip()
+    match=re.fullmatch(r'((?:20)?[0-9]{2})([./-]?)([0-9]{2})\2([0-9]{2})',raw)
+    if not match:
+        return ''
+    year,_,month,day=match.groups()
+    try:
+        return dt.date(2000+int(year[-2:]),int(month),int(day)).strftime('%Y%m%d')
+    except ValueError:
+        return ''
+
+
+def date_summary(rows):
+    days=[trading_date(x.get('bsop_date')) for x in rows]
+    # Structural diagnostics only. No unvalidated strings or quote values in logs.
+    lengths=sorted({len(str(x.get('bsop_date','')).strip()) for x in rows})
+    return (len(rows),lengths,sum(bool(x) for x in days),max(days,default='') or 'unknown')
+
+
 def diagnostics():
     items=roster()
     if not (os.environ.get("NHPLUG_APP_KEY") and os.environ.get("NHPLUG_APP_SECRET")):
         print("::warning::NH_SETUP_PENDING Add both Namuh credentials in nh-quotes.")
         return
+    from nh_stage import make_row,number
     quotes=Quotes()
+    ok=0
     for code in sample_codes(items):
         daily=quotes.fetch(code,'currentDaily').get('Output_0')
         series=quotes.fetch(code)
@@ -184,20 +206,40 @@ def diagnostics():
         summary=series.get('Output_0')
         if not daily or not rows or not isinstance(summary,dict):
             raise Unavailable('SAMPLE_DATA')
-        recent={str(x['bsop_date']):x for x in daily if DAY.fullmatch(str(x.get('bsop_date','')))}
-        matched=[(recent[str(x['bsop_date'])], x) for x in rows if str(x.get('bsop_date')) in recent]
+        print('NH_DATES',items[code][0],'daily',date_summary(daily),'period',date_summary(rows),
+              'header',trading_date(summary.get('bsop_date')) or 'unknown',flush=True)
+        recent={trading_date(x.get('bsop_date')):x for x in daily if trading_date(x.get('bsop_date'))}
+        history={trading_date(x.get('bsop_date')):x for x in rows if trading_date(x.get('bsop_date'))}
+        matched=sorted(recent.keys() & history.keys())
         if not matched:
-            raise Unavailable('SAMPLE_DATES')
-        same=sum(str(x['stck_clpr']).strip()==str(y['stck_prpr']).strip() for x,y in matched)
+            continue
+        same=valid=0
+        for day in matched:
+            try:
+                if number(recent[day]['stck_clpr'])!=number(history[day]['stck_prpr']):
+                    continue
+                same+=1
+                bar=make_row(day,code,items[code],dict(Output_0=daily),series)
+                valid+=int(bar['ACC_TRDVOL']>0)
+            except (ArithmeticError,KeyError,TypeError,ValueError) as exc:
+                reason=str(exc)
+                allowed=('integer','amount','turnover unit','basis','instrument','share count',
+                         'duplicate','ohlcv','missing day','change sign')
+                print('NH_BAR_REJECT',reason if reason in allowed else type(exc).__name__,flush=True)
         print('NH_REGULAR',items[code][0],'days',len(matched),'close_matches',same,
-              'coverage',sum(bool(summary.get(k)) for k in ('lstn_stcn','hts_avls','stck_sdpr')),
-              'latest',max(recent),flush=True)
-        if same==0 or not summary.get('lstn_stcn'):
-            raise Unavailable('SAMPLE_MISMATCH')
+              'bars',valid,'metadata',sum(bool(summary.get(k)) for k in ('lstn_stcn','hts_avls','stck_sdpr')),
+              'latest',max(matched),flush=True)
+        if valid==len(matched) and summary.get('lstn_stcn'):
+            ok+=1
+    if ok!=2:
+        raise Unavailable('SAMPLE_MISMATCH')
     print('NH_PROBE_OK',flush=True)
 
 
 if __name__=='__main__':
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
     try:
         diagnostics()
     except Unavailable as exc:
