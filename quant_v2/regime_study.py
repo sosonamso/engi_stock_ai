@@ -163,7 +163,41 @@ def explanation(signals,bars,book,state,end):
     return fake
 
 
-def run(f,bars,flows,lag=1,*,check=True):
+def diagnostics(ledger,config,gate,long,i,j,lag):
+    # Post-selection sensitivity checks. Winners were identified on this same history.
+    if lag==2:
+        for k in config:
+            if k[0].isdigit():
+                orders,cap=config[k]
+                x=ledger.run(orders,(cap,0.),'atr2c',15,'all')
+                emit('lag2 '+k,[x['cagr'],x['dd'],x['trades']])
+        return
+    flags=classify(long,65)
+    for s in range(3):
+        positions=np.flatnonzero((flags[i:j]==s)&(gate[i:j]>0))+i
+        byyear=[sum(ledger.dates[t].startswith(str(y)) for t in positions) for y in (2024,2025,2026)]
+        emit('breadth65 '+str(s),[int((flags[i:j+1]==s).sum()),len(positions),byyear])
+    for k in ['B','N','F20','F21','65BNB']:
+        orders,cap=config[k]
+        parts=[]
+        for rule,goal in [('atr2c',15),('none',15),('atr2c',float('inf')),('none',float('inf'))]:
+            x=ledger.run(orders,(cap,0.),rule,goal,'all')
+            if (rule=='none' and x['stop']) or (np.isinf(goal) and x['target']):
+                raise ValueError('exit diagnostic')
+            parts.append(stat(x))
+        emit('exits '+k,parts)
+        if k in ['B','N','65BNB']:
+            rows=deal_log(ledger,orders,cap)
+            emit('at65 '+k,[describe([v for (t,s),v in rows.items() if flags[t]==flag]) for flag in range(3)])
+    # Keep other rules fixed, suppressing only weak-regime entries by signal year.
+    orders,cap=config['65BNB']
+    for y in ('2024','2025','2026','all'):
+        weak=(flags==2) & np.array([y=='all' or d.startswith(y) for d in ledger.dates])
+        x=ledger.run(orders,(np.where(weak,0.,cap),0.),'atr2c',15,'all')
+        emit('pause65 '+y,stat(x))
+
+
+def run(f,bars,flows,lag=1,*,check=True,extra_only=False):
     days=f['dates'].tolist()
     years=np.array([int(d[:4]) for d in days])
     sig=Signals(len(days),f['breadth'][:,0]>=.5)
@@ -194,6 +228,8 @@ def run(f,bars,flows,lag=1,*,check=True):
         return ledger.run(mat,(cap,0.),'atr2c',15,period,curve=True,**opts)
     def replay(key):
         return {p:sim(key,p)[0] for p in ['all','2024','2025','2026','early','live']}
+    diagnostics(ledger,config,gate,long,i,j,lag)
+    if extra_only:return
     grid=list(config)
     if lag==2:
         for k in ['B','N',Q1]+['F'+str(v) for v in RANGE]:
@@ -238,8 +274,9 @@ def run(f,bars,flows,lag=1,*,check=True):
 if __name__=='__main__':
     try:
         inputs=inv.inputs()
-        run(*inputs)
-        run(*inputs,lag=2)
+        extra_only=sys.argv[1:]==["--diagnostics"]
+        run(*inputs,extra_only=extra_only)
+        run(*inputs,lag=2,extra_only=extra_only)
         print('REGIME_COMPLETE',inv.D.hexdigest())
     except Exception as exc:
         print('REGIME_FAILED',type(exc).__name__,[f.lineno for f in traceback.extract_tb(exc.__traceback__)])
