@@ -1,0 +1,50 @@
+name: Quant v2 regime and foreign weights
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_regime.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compare:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify input, latency, account and model invariants offline
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/req.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/np" -r "$RUNNER_TEMP/req.txt"
+          g++ -O3 -Wall -Wextra -std=c++17 -fPIC -shared risk_account.cpp -o risk_account.so
+          g++ -O3 -Wall -Wextra -std=c++17 -fPIC -shared entry_account.cpp -o entry_account.so
+          PYTHONPATH="$RUNNER_TEMP/np" /usr/bin/python3 -m unittest test_regime test_investor test_risk.RiskTests test_risk.FitTests.test_utility_has_no_future_labels
+      - name: Restore historical eligible lists and reproduce B training targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: /usr/bin/python3 -u investor_panel.py panel
+      - name: Read the frozen research input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: /usr/bin/python3 -u investor_panel.py flow
+      - name: Compare identical accounts and publish aggregate diagnostics only
+        env:
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: /usr/bin/python3 -u regime_study.py
+      - name: Clean research data
+        if: always()
+        run: rm -f -- entry_account.so risk_account.so inv-flow.csv inv-features.npz inv-bars.npy

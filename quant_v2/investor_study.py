@@ -112,7 +112,7 @@ def annual(gram,rhs):
     return np.linalg.solve(reg[:250,:250],rhs[:250]),np.linalg.solve(reg,rhs)
 
 
-def build(f,bars,flows,lag):
+def build(f,bars,flows,lag,observer=None):
     dates=f['dates'].tolist()
     gram=np.zeros((350,350));rhs=np.zeros(350)
     gram[:250,:250]=f['gram'];rhs[:250]=f['rhs']
@@ -160,6 +160,8 @@ def build(f,bars,flows,lag):
             combined=a@u[:250]+b@u[250:]
             if not np.isfinite(combined).all():raise ValueError('scores')
             r=percentiles(score[:,None])[:,0]
+            if observer is not None:
+                observer(t,sid,r,z[:,0],ok,f['liquid'][sl])
             all_scores=[score,combined,.8*r+.2*z.mean(1)]
             if lag==1:
                 all_scores.extend(.8*r+.2*z[:,i:j].mean(1) for i,j in [(0,6),(6,12),(12,18),(18,20)])
