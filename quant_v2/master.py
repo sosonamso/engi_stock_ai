@@ -27,7 +27,7 @@ class Metadata:
                 raise RuntimeError('rate limit')
             if response.status in (401,403):
                 self.disabled.add(market)
-                print('METADATA_DENIED', market, flush=True)
+                print('METADATA_DENIED', market, response.status, flush=True)
                 return {}
             if response.status != 200:
                 print('METADATA_UNAVAILABLE', market, response.status, flush=True)

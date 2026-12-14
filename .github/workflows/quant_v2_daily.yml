@@ -45,13 +45,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
-          RECHECK: ${{ inputs.recheck_master }}
+          RECHECK: ${{ github.event_name == 'push' || inputs.recheck_master }}
         run: |
           args=()
           if [ "$RECHECK" = true ]; then args+=(--recheck-master); fi
           /usr/bin/python3 -u panel.py "${args[@]}"
-      - name: Reopen daily state without querying KRX and verify restoration
+      - name: Verify pinned numerical runtime and offline factor tests
+        working-directory: quant_v2
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_factors.py
+      - name: Derive 50 features for every newly sealed session
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/factors
+        run: /usr/bin/python3 -u feature_store.py
+      - name: Restore features and check all 50 column counts in private SQLite
         if: github.event_name == 'push' || inputs.verify_restore
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/factors
+        run: /usr/bin/python3 -u feature_store.py --export
+      - name: Reopen daily state without querying KRX and verify restoration
+        if: inputs.verify_restore
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}

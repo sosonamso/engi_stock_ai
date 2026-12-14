@@ -170,6 +170,30 @@ def daily(store, key, state, parent, fingerprint, feed, meta, now):
     return 'UPDATED' if missing else 'CURRENT'
 
 
+def recheck_access(store,key,state,meta,requested):
+    """A manual check also works between postings, without rewriting past panels."""
+    day=state['day']
+    for m in collect.MARKETS:
+        marker='masterok1_'+day+'_'+m
+        if not requested:
+            if m in meta.disabled and any(a.startswith(marker+'-') for a in store.assets):
+                if store.read(marker,key).get('approved')==marker.encode():
+                    meta.disabled.discard(m)
+            continue
+        meta.disabled.discard(m)
+        result=meta.get(day,m)
+        matched=[info for code,info in result.items() if m+'/'+code in state['active']]
+        common=sum(kind=='보통주' and group=='주권' for _,kind,group in matched)
+        if common and len(matched)>=0.9*state['recent'][m]:
+            print('MASTER_VERIFIED',m,day,'matched',len(matched),'common',common,flush=True)
+            if m in state.get('disabled',[]) and not any(a.startswith(marker+'-') for a in store.assets):
+                store.write(marker,key,{'approved':marker.encode()})
+        else:
+            print('MASTER_UNVERIFIED',m,day,'matched',len(matched),'common',common,flush=True)
+            if m in state.get('disabled',[]):
+                meta.disabled.add(m)
+
+
 def run(store,key,feed,meta,now,*,groups=None,validate=True,recheck=False):
     groups = groups or baseline()
     names, fingerprint, existing, tail = chain(store,groups)
@@ -188,6 +212,7 @@ def run(store,key,feed,meta,now,*,groups=None,validate=True,recheck=False):
         validate_baseline(state)
     if not tail:
         summarize('BASELINE_OK',state['counts'])
+    recheck_access(store,key,state,meta,recheck)
     status = daily(store,key,state,parent,fingerprint,feed,meta,now)
     print('PANEL',status,state['day'],'requests',feed.n,'metadata',meta.calls,flush=True)
     summarize('TOTAL',state['counts'])
