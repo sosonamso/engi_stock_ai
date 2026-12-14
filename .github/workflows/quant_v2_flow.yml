@@ -1,8 +1,5 @@
 name: Quant v2 capital flow study
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_flow.yml']
   workflow_dispatch:
     inputs:
       proceeds:
@@ -59,13 +56,13 @@ jobs:
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
       - name: Verify partial-sale credits and active rank combinations
-        if: github.event_name == 'workflow_dispatch' && inputs.proceeds && inputs.robustness == false
+        if: inputs.proceeds && inputs.robustness == false
         run: '"$RUNNER_TEMP/learners/bin/python" -u flow_credit.py'
       - name: Validate baseline curves and compare replacement and recycled cash
-        if: github.event_name == 'workflow_dispatch' && inputs.proceeds == false && inputs.robustness == false
+        if: inputs.proceeds == false && inputs.robustness == false
         run: '"$RUNNER_TEMP/learners/bin/python" -u flow_study.py'
       - name: Check year splits and adverse scenarios for fixed portfolios
-        if: github.event_name == 'push' || inputs.robustness
+        if: inputs.robustness
         run: '"$RUNNER_TEMP/learners/bin/python" -u flow_robustness.py'
       - name: Clear private intermediate files
         if: always()
