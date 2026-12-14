@@ -141,6 +141,21 @@ class Tests(unittest.TestCase):
         panel.recheck_access(store,'test',st,meta,False)
         self.assertFalse(meta.disabled)
 
+    def test_replay_precision_and_identity(self):
+        a=np.zeros(1,dtype=factors.DTYPE)
+        a['values'][0,1]=np.nan
+        orig=factors.dump(a)
+        a['values'][0,0]=1e-15
+        self.assertTrue(fs.same_result(orig,factors.dump(a)))
+        a['values'][0,0]=1e-6
+        self.assertFalse(fs.same_result(orig,factors.dump(a)))
+        a['values'][0,0]=0
+        a['ticker'][0]=b'000010'
+        self.assertFalse(fs.same_result(orig,factors.dump(a)))
+        a['ticker'][0]=b''
+        a['values'][0,1]=0
+        self.assertFalse(fs.same_result(orig,factors.dump(a)))
+
     def test_partition_and_database(self):
         days=posting.sessions_after('20240101','20261211')[-335:]
         groups={'2025Q4':days[:105],'2026Q4':days[105:]}

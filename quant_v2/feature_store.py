@@ -119,6 +119,18 @@ def pack_days(engine,stream,totals):
     return files,days,block,latest
 
 
+def same_result(old,new):
+    # AES-GCM and SHA-256 authenticate the stored bytes. Numerical replay can
+    # differ by a few ulps between runner CPU vector implementations of log.
+    if old==new:
+        return True
+    a,b=factors.load(old),factors.load(new)
+    return (a.dtype==b.dtype==factors.DTYPE and a.shape==b.shape
+            and np.array_equal(a['market'],b['market'])
+            and np.array_equal(a['ticker'],b['ticker'])
+            and np.allclose(a['values'],b['values'],rtol=1e-10,atol=1e-12,equal_nan=True))
+
+
 def run(store,key,groups=None):
     groups=groups or panel.baseline()
     names,fp,plan,done,source_hash=partitions(store,groups)
@@ -148,7 +160,7 @@ def run(store,key,groups=None):
             saved,meta=checked(store,key,old,source_hash[old],parent)
             stream=inputs(store,key,plan[old],names,fp,previous,groups)
             rebuilt,_,_,_=pack_days(engine,stream,totals)
-            if totals!=meta['totals'] or any(saved[k]!=v for k,v in rebuilt.items()):
+            if totals!=meta['totals'] or any(not same_result(saved[k],v) for k,v in rebuilt.items()):
                 raise ValueError('daily replay mismatch')
             parent,previous=done[old],plan[old][-1]
     for i in range(n,len(labels)):
