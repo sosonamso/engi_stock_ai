@@ -1,0 +1,78 @@
+"""Only the validated fixed-size encrypted envelope may go to this one public path."""
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+URL = 'https://api.github.com/repos/sosonamso/engi_stock_ai/contents/b-latest.json'
+
+
+def validate(raw):
+    data = json.loads(raw)
+    if (set(data) != {'version', 'date', 'recipient', 'packet'} or data['version'] != 'engistock.b.1'
+            or not re.fullmatch(r'20\d{6}', data['date'])
+            or not re.fullmatch('[0-9a-f]{64}', data['recipient'])
+            or len(base64.b64decode(data['packet'], validate=True)) != 384+12+24576+16):
+        raise ValueError('invalid envelope')
+    return data
+
+
+def api(body=None):
+    req = Request(URL + ('?ref=main' if body is None else ''),
+                  data=json.dumps(body).encode() if body else None,
+                  method='PUT' if body else 'GET',
+                  headers={'Authorization': 'Bearer '+os.environ['GH_TOKEN'],
+                           'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
+    try:
+        with urlopen(req, timeout=30) as res:
+            return json.load(res)
+    except HTTPError as err:
+        if not body and err.code == 404:
+            return None
+        raise
+
+
+def publish(raw):
+    new = validate(raw)
+    body = dict(branch='main', message='Refresh encrypted B watchlist '+new['date'],
+                content=base64.b64encode(raw).decode('ascii'))
+    for i in range(4):
+        try:
+            current = api()
+            if current:
+                old = validate(base64.b64decode(current['content']))
+                if old['date'] > new['date']:
+                    raise ValueError('refuse regression')
+                if (old['date'], old['recipient']) == (new['date'], new['recipient']):
+                    print('B_CURRENT', new['date'])
+                    return
+                body['sha'] = current['sha']
+            result = api(body)
+            if result['content']['path'] != 'b-latest.json':
+                raise ValueError('unexpected result')
+            print('B_PUBLISHED', new['date'], flush=True)
+            return
+        except HTTPError as err:
+            if i == 3 or err.code not in (409, 429, 500, 502, 503, 504):
+                raise
+        except OSError:
+            if i == 3:
+                raise
+        time.sleep(3*(i+1))
+
+
+if __name__ == '__main__':
+    try:
+        path = Path(os.environ['B_OUTPUT'])
+        if path.exists():
+            publish(path.read_bytes())
+        else:
+            print('B_NO_NEW_SESSION')
+    except Exception as e:
+        print('B_PUBLISH_FAILED', type(e).__name__, getattr(e, 'code', ''))
+        sys.exit(1)
