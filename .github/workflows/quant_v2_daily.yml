@@ -57,6 +57,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
           PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_factors.py
           PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_web.py
+          PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_tracking.py
       - name: Derive 50 features for every newly sealed session
         working-directory: quant_v2
         env:
@@ -64,7 +65,7 @@ jobs:
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
           PYTHONPATH: ${{ runner.temp }}/factors
         run: /usr/bin/python3 -u feature_store.py
-      - name: Calculate B after both markets and all fifty features are verified
+      - name: Update immutable B picks and 1, 3, 5, 10 and 20-session outcomes
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,7 +74,7 @@ jobs:
           OPENBLAS_NUM_THREADS: '1'
           B_OUTPUT: ${{ runner.temp }}/b-sealed.json
         run: /usr/bin/python3 -u b_web.py
-      - name: Publish only the encrypted packet when the trading date advances
+      - name: Publish the encrypted dashboard when the date, key or schema advances
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}
