@@ -27,7 +27,8 @@ def fixture(code='005930',day=DAY):
           prdy_vrss_sign='2',prdy_vrss='10',prdy_ctrt='1.00')]}
     if day==LAST:
         daily['Output_0'][0].update(stck_clpr='1000',prdy_vrss_sign='3',prdy_vrss='0',prdy_ctrt='0')
-    summary={'Output_0':dict(iem_cd=code,lstn_stcn='200000',bsop_date=day)}
+    summary={'Output_0':dict(iem_cd=code,lstn_stcn='200000',bsop_date=day),
+             'Output_1':[dict(bsop_date=day,stck_sdpr='1000',stck_prpr=daily['Output_0'][0]['stck_clpr'])]}
     return daily,summary
 
 
@@ -114,6 +115,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(result()['MKTCAP'],202000000)
         r=x['Output_0'][0]
         r.update(prdy_vrss_sign='5',prdy_ctrt='0.98',acml_tr_pbmn='3000000')
+        y['Output_1'][0]['stck_sdpr']='1020'
         self.assertEqual(clean.reference_price(result(),1010),1020)
         self.assertEqual(result()['ACC_TRDVAL'],3000000000)
         r.update(acml_tr_pbmn='-1')
@@ -126,6 +128,25 @@ class Tests(unittest.TestCase):
         x['Output_0'].append(r)
         with self.assertRaises(ValueError):
             result()
+
+    def test_reference_checks(self):
+        daily,series=fixture()
+        def get():
+            return stage.make_row(DAY,'005930',('KOSPI','TEST',False),daily,series)
+        daily['Output_0'][0].update(prdy_vrss_sign='-',prdy_vrss='-10',prdy_ctrt='-0.98')
+        series['Output_1'][0].update(stck_sdpr='1020')
+        self.assertEqual(get()['CMPPREVDD_PRC'],-10)
+        series['Output_1'][0].update(stck_sdpr='1015')
+        with self.assertRaisesRegex(ValueError,'difference'):
+            get()
+        series['Output_1'][0].update(bsop_date=LAST)
+        with self.assertRaisesRegex(ValueError,'no reference'):
+            get()
+        series['Output_0']['stck_sdpr']='1020'
+        self.assertEqual(get()['CMPPREVDD_PRC'],-10)
+        series['Output_1'][0].update(bsop_date=DAY,stck_prpr='1009')
+        with self.assertRaisesRegex(ValueError,'period close'):
+            get()
 
     def test_scoped_requests(self):
         with patch.dict(os.environ,{'NHPLUG_APP_KEY':'fake-only','NHPLUG_APP_SECRET':'test-only'}), \

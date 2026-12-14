@@ -56,22 +56,25 @@ def make_row(day,code,item,daily,series):
     if vol<=0 or not 0<lo<=min(op,close)<=max(op,close)<=hi:
         raise ValueError('ohlcv')
     amount,unit=scaled_amount(bar['acml_tr_pbmn'],vol,lo,hi)
-    # Sign values may be separate or already applied. Validate against the rate.
-    diff=number(bar['prdy_vrss'])
-    sig=str(bar.get('prdy_vrss_sign','')).strip()
-    if sig in ('4','5','-'):
-        diff=-abs(diff)
-    elif sig in ('1','2','+'):
-        diff=abs(diff)
-    elif sig=='3' and diff:
-        raise ValueError('change sign')
-    ref=close-diff
-    rate=Decimal(str(bar['prdy_ctrt']).strip().rstrip('%'))
-    if ref<=0 or not rate.is_finite() or abs(abs(Decimal(100)*diff/ref)-abs(rate))>Decimal('0.011'):
-        raise ValueError('basis')
     info=series.get('Output_0')
     if not isinstance(info,dict) or str(info.get('iem_cd','')).strip().removeprefix('A')!=code:
         raise ValueError('instrument')
+    # Date-matched reference price resolves direction without guessing sign codes.
+    candle=by_date(series.get('Output_1',[]),day)
+    if candle is not None and number(candle['stck_prpr'])!=close:
+        raise ValueError('period close')
+    if candle and candle.get('stck_sdpr'):
+        ref=number(candle['stck_sdpr'])
+    elif trading_date(info.get('bsop_date'))==day and info.get('stck_sdpr'):
+        ref=number(info['stck_sdpr'])
+    else:
+        raise ValueError('no reference')
+    diff=close-ref
+    if ref<=0 or abs(diff)!=abs(number(bar['prdy_vrss'])):
+        raise ValueError('difference')
+    rate=Decimal(str(bar['prdy_ctrt']).strip().rstrip('%'))
+    if not rate.is_finite() or abs(abs(Decimal(100)*diff/ref)-abs(rate))>Decimal('0.011'):
+        raise ValueError('basis')
     # The metadata snapshot may belong to a newer date during morning retries.
     # Never copy the newer share count or market cap into an older session.
     sh=cap=None
@@ -92,7 +95,7 @@ def fetch_one(client,code,item,day):
         bar=by_date(daily.get('Output_0'),day)
         if bar is None:
             return None
-        meta=client.fetch(code,'period',3) if number(bar['acml_vol'])>0 else {}
+        meta=client.fetch(code,'period',10) if number(bar['acml_vol'])>0 else {}
         return make_row(day,code,item,daily,meta)
     except (KeyError,ValueError,TypeError,InvalidOperation):
         return None

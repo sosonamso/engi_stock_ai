@@ -196,10 +196,12 @@ def diagnostics():
     if not (os.environ.get("NHPLUG_APP_KEY") and os.environ.get("NHPLUG_APP_SECRET")):
         print("::warning::NH_SETUP_PENDING Add both Namuh credentials in nh-quotes.")
         return
-    from nh_stage import make_row,number
+    from nh_stage import make_row,number,fetch_one
     quotes=Quotes()
     ok=0
-    for code in sample_codes(items):
+    anchors=sample_codes(items)
+    dates=[]
+    for code in anchors:
         daily=quotes.fetch(code,'currentDaily').get('Output_0')
         series=quotes.fetch(code)
         rows=series.get('Output_1')
@@ -224,15 +226,27 @@ def diagnostics():
             except (ArithmeticError,KeyError,TypeError,ValueError) as exc:
                 reason=str(exc)
                 allowed=('integer','amount','turnover unit','basis','instrument','share count',
-                         'duplicate','ohlcv','missing day','change sign')
+                         'duplicate','ohlcv','missing day','no reference','difference','period close')
                 print('NH_BAR_REJECT',reason if reason in allowed else type(exc).__name__,flush=True)
         print('NH_REGULAR',items[code][0],'days',len(matched),'close_matches',same,
               'bars',valid,'metadata',sum(bool(summary.get(k)) for k in ('lstn_stcn','hts_avls','stck_sdpr')),
               'latest',max(matched),flush=True)
         if valid==len(matched) and summary.get('lstn_stcn'):
             ok+=1
-    if ok!=2:
+            dates.append(max(matched))
+    if ok!=2 or len(set(dates))!=1:
         raise Unavailable('SAMPLE_MISMATCH')
+    # Run the actual acquisition path on a small spread of instruments, read-only.
+    target=dates[0]
+    for market in SLOTS.values():
+        names=sorted(k for k,item in items.items() if item[0]==market and not item[2]
+                     and k not in anchors)
+        codes=[names[len(names)*i//10] for i in range(1,10)]
+        bars=[fetch_one(quotes,c,items[c],target) for c in codes]
+        print('NH_COVERAGE',market,target,'sample',len(bars),'valid',sum(bool(b) for b in bars),
+              'with_shares',sum(bool(b and b.get('LIST_SHRS')) for b in bars),flush=True)
+        if not all(bars):
+            raise Unavailable('SAMPLE_COVERAGE')
     print('NH_PROBE_OK',flush=True)
 
 

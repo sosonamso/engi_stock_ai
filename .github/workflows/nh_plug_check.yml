@@ -23,7 +23,7 @@ jobs:
           sparse-checkout: |
             /quant_v2/nh_plug.py
             /quant_v2/nh_stage.py
-      - name: Test master and two KRX regular-session quote samples without writing data
+      - name: Verify regular-session closes, signed changes and sample coverage without persisting quotes
         env:
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
           NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
