@@ -191,7 +191,8 @@ def run(e):
                       sum(c in book and book[c][2]=='20260930' for c in codes),int(both.sum()>=30)])
         for p in ['full',d[:6]]+(['recent'] if d>=RECENT else []):cover[p]+=row
         pp=e.pred['logitC'][sl]
-        base=e.rank(.5*e.rank(v[:,3])+.5*e.rank(pp[:,1]-.5*pp[:,2]))
+        blend=.5*e.rank(v[:,3])+.5*e.rank(pp[:,1]-.5*pp[:,2])
+        base=e.rank(blend)
         util=e.ledger.strength[t,ids]
         liq=e.xx[sl,44]
         returns={h:result(bars,t,ids,h,dates[t+h]) for h in HORIZONS if t+h<len(dates)}
@@ -199,10 +200,11 @@ def run(e):
             oldsc=plain+.25*np.nan_to_num(old)
             newsc=plain+.25*np.nan_to_num(fine)
             ref=oldsc if who=='A' else plain
-            cases={'base':ref,'fine':newsc,'old':oldsc,'plain':plain}
+            plain_score=blend if who=='A' else plain
+            cases={'base':ref,'fine':newsc,'old':oldsc,'plain':plain_score}
             tests={'industry':(oldsc,newsc,np.ones(n,bool)),
                    'shared':(oldsc,newsc,np.isfinite(old)&np.isfinite(fine)),
-                   'plainfine':(plain,newsc,np.ones(n,bool))}
+                   'plainfine':(plain_score,newsc,np.ones(n,bool))}
             if d>=RECENT:
                 for name,features in aux.items():
                     score,valid=add(ref,features)

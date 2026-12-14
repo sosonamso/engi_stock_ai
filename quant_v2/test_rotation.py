@@ -10,6 +10,15 @@ class Check(unittest.TestCase):
         self.g=np.repeat(np.arange(10),6)
         self.x=self.rng.normal(size=(60,4))
         self.val=self.rng.uniform(.5,2,size=(60,2))
+    def test_industry_fields(self):
+        import industries
+        raw='Code,Name,Sector,Industry\n'+''.join(f'{i:06d},company{i},division,industry{i%80}\n' for i in range(800))
+        table=industries.parse_snapshot(raw.encode())
+        self.assertEqual(table['000042'][1],'industry42')
+        with self.assertRaises(ValueError):
+            industries.parse_snapshot(raw.replace('Industry','Other').encode())
+        with self.assertRaises(ValueError):
+            industries.parse_snapshot(raw.replace('Sector,Industry','Industry,Sector').encode())
     def test_existing(self):
         keys=[(0,str(i).encode()) for i in range(60)]
         names=dict.fromkeys(keys,'A B')

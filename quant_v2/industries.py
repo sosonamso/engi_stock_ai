@@ -14,13 +14,23 @@ def download(source):
         blob=res.read(1500000)
     if hashlib.sha1(b'blob '+str(len(blob)).encode()+b'\0'+blob).hexdigest()!=source['sha']:
         raise ValueError('snapshot integrity')
+    return parse_snapshot(blob)
+
+def parse_snapshot(blob):
+    # FDR's Sector is the listing division, often empty on KOSPI.
+    # Industry is the counterpart of 업종 in the historical Korean snapshots.
+    data=csv.DictReader(io.StringIO(blob.decode('utf-8-sig')))
+    if not {'업종','Industry'}.intersection(data.fieldnames or []):
+        raise ValueError('industry column missing')
     out={}
-    for row in csv.DictReader(io.StringIO(blob.decode('utf-8-sig'))):
+    for row in data:
         key=str(row.get('종목코드') or row.get('Code') or '').strip().zfill(6)
-        label=str(row.get('업종') or row.get('Sector') or '').strip()
+        label=str(row.get('업종') or row.get('Industry') or '').strip()
         name=str(row.get('회사명') or row.get('Name') or '').strip()
         if re.fullmatch('[0-9A-Z]{6}',key) and 1<len(label)<120 and name:
             out[key]=[name,label]
+    if len({item[1] for item in out.values()})<50:
+        raise ValueError('unexpected industry concentration')
     if len(out)<600:
         raise ValueError('short snapshot')
     return out
@@ -41,7 +51,7 @@ if __name__=='__main__':
                     time.sleep(2)
         if len(tmp)>1800:
             snapshots[start]=tmp
-            print('SECTOR_SNAPSHOT',start,len(tmp))
+            print('SECTOR_SNAPSHOT',start,len(tmp),len({v[1] for v in tmp.values()}))
     if not snapshots:
         raise ValueError('no historical industry lists')
     with open('industries.json','w') as f:

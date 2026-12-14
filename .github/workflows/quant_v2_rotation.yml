@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: quant_v2
-      - name: Check public industry dates
+      - name: Validate industry columns, label counts and historical snapshots
         run: /usr/bin/python3 industries.py
       - name: Set up pinned learner and compile simulator
         run: |
