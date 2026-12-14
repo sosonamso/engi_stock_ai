@@ -1,8 +1,5 @@
 name: Quant v2 regime and foreign weights
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_regime.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -44,7 +41,7 @@ jobs:
       - name: Compare identical accounts and publish aggregate diagnostics only
         env:
           PYTHONPATH: ${{ runner.temp }}/np
-        run: /usr/bin/python3 -u regime_study.py --diagnostics
+        run: /usr/bin/python3 -u regime_study.py
       - name: Clean research data
         if: always()
         run: rm -f -- entry_account.so risk_account.so inv-flow.csv inv-features.npz inv-bars.npy
