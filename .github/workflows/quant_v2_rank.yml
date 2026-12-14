@@ -1,9 +1,6 @@
 name: Quant v2 single-factor research
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_rank.yml']
 # Unpublished draft assets require collaborator access. This job only reads them.
 permissions:
   contents: write
