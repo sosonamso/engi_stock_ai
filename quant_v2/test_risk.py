@@ -78,4 +78,36 @@ class RiskTests(unittest.TestCase):
                 for field in ['ret','exposure','cagr','avg','dd','trades','early','stop','target','unknown','worst','win']:
                     self.assertAlmostEqual(prev[field],cur[field],places=8)
 
+class FitTests(unittest.TestCase):
+    def test_fixed_logit(self):
+        from swing_learn import fit_logit
+        rng=np.random.default_rng(704)
+        x=rng.normal(size=(5000,59))
+        # Nearly collinear columns and a small-scale feature.
+        x[:,-1]=.5*(x[:,50]+x[:,51])
+        x[:,-2]*=.002
+        y=rng.integers(0,3,len(x))
+        mdl=fit_logit(x,y,x,repeat=True)
+        np.testing.assert_allclose(mdl.predict_proba(x).sum(1),1.)
+    def test_utility_has_no_future_labels(self):
+        import json
+        from unittest.mock import patch
+        from risk_model import fit_utility
+        rng=np.random.default_rng(341)
+        dates=[str(y)+'0102' for y in range(2014,2027)]
+        n=125
+        ptr=[i*n for i in range(len(dates)+1)]
+        meta=[[d,'20230103' if d=='20220102' else d[:4]+'0203',d] for d in dates]
+        rows=np.zeros((ptr[-1],9))
+        rows[:,5]=rng.integers(0,3,len(rows))
+        z=rng.uniform(-1,1,(ptr[-1],50))
+        reg=rng.uniform(.1,.9,(len(dates),3))
+        with patch('risk_model.Path.read_text',return_value=json.dumps([dates,ptr,meta])):
+            a=fit_utility(rows,z,reg)
+            rows[dates.index('20220102')*n:,5]=1.
+            b=fit_utility(rows,z,reg)
+        boundary=dates.index('20240102')*n
+        np.testing.assert_array_equal(a[:boundary],b[:boundary])
+        self.assertFalse(np.allclose(a[boundary:],b[boundary:]))
+
 if __name__=='__main__':unittest.main()

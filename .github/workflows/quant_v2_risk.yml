@@ -1,9 +1,6 @@
 name: Quant v2 risk study
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_risk.yml']
 permissions:
   contents: write
 jobs:
