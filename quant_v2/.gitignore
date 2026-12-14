@@ -5,3 +5,17 @@ __pycache__/
 *.parquet
 *.csv
 .env*
+
+# Local swing study inputs, raw fitted parameters and predictions
+/bars.npy
+/z.npy
+/market.npy
+/rows.npy
+/days.json
+/industries.json
+/logitC.npy
+/logitD.npy
+/xgbD.npy
+/lgbD.npy
+/catD.npy
+/final/
