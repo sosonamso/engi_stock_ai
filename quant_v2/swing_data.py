@@ -58,7 +58,7 @@ def barrier(path,tp,sl,h):
 
 def build(frames,books):
     hist=[];pending=deque();ids={};dates=[];coverage={}
-    signals={};full={};last=''
+    atr={};signals={};full={};last=''
     for t,names in frames:
         day,px,keys,x,g=t
         if day>'20261211':
@@ -86,6 +86,7 @@ def build(frames,books):
             sec=industry(keys,names,books.get(snap,{}),x)
             idx=np.array([ids[k] for k in keys]) if day>='20181201' else np.full(len(keys),-1)
             # Latest-day full ranks need no future prices.
+            atr[day]=x[:,32].copy()
             signals[day]=(idx,market,sec,np.array([above,long,med,np.mean(x[:,0]>0),
                           np.mean(x[:,24]>-.001),np.mean(x[:,25]<.001),np.median(x[:,30]),*local]),
                           ml.sc.percentiles(x).astype('float32') if day>'20261127' else None)
@@ -118,6 +119,8 @@ def build(frames,books):
                 raise ValueError('unusable signal date')
             obs.dlabel=barrier(path,.15,.07,20)
             obs.clabel=barrier(path,.10,.05,10)
+            # Additional risk study fields. Clip the 20th close for timeout cases only.
+            obs.timeout=np.where(obs.dlabel==0,np.clip(path[:,19,1]-1,-.07,.15),0.)
             obs.end20=day
         pending.popleft()
         if day.endswith('01') and day>='20190101':
@@ -169,7 +172,7 @@ def build(frames,books):
         market.append(regime)
         inputs.append(z.astype('float32'))
         miss=np.full(f,-1)
-        out.append(np.column_stack([ix,m,sec,*scores,getattr(d,'dlabel',miss),getattr(d,'clabel',miss)]))
+        out.append(np.column_stack([ix,m,sec,*scores,getattr(d,'dlabel',miss),getattr(d,'clabel',miss),atr[day],getattr(d,'timeout',miss)]))
         ptr.append(ptr[-1]+f)
         meta.append([day,getattr(d,'end20','99999999'),getattr(d,'exit','99999999')])
     np.save('z.npy',np.concatenate(inputs))
