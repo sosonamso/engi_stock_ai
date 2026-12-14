@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+try {
+  if (!location.search && !location.hash && localStorage.getItem('engi.b.home.v1') === 'yes') {
+    location.replace('./b.html');
+  }
+} catch (_) {}
+</script>
 <title>EngiStock AI · 미너비니 스캐너</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -77,6 +84,18 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-seri
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 .theme-header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);cursor:pointer;user-select:none;margin-bottom:4px;}
 .theme-header:hover{border-color:#2a2a3e;}
+
+.tabs{gap:3px;padding-left:12px;padding-right:12px}
+.tab{color:#94a3b8;padding:8px 12px}
+.tab.b-link{display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:var(--accent);font-weight:700;border:1px solid #245046;background:#102523}
+.tab.b-link:hover{background:#163731}
+.b-entrance{display:flex;align-items:center;gap:12px;background:linear-gradient(110deg,#0d2421,#11191f);border:1px solid #20433e;border-radius:12px;padding:15px;margin:2px 0 17px;text-decoration:none;color:var(--text)}
+.b-entrance strong,.b-entrance small{display:block}
+.b-entrance strong{font-size:15px}
+.b-entrance small{font-size:12px;color:#a2b9bb;margin-top:4px}
+.b-entrance .b-icon{display:grid;place-items:center;font:700 19px Syne,sans-serif;background:#193c35;color:var(--accent);width:38px;height:38px;border-radius:10px}
+.b-entrance .arrow{color:var(--accent);margin-left:auto}
+@media(max-width:520px){.tabs{padding:10px 8px}.tab{font-size:12px;padding:8px 7px}.b-entrance{padding:12px}}
 </style>
 </head>
 <body>
@@ -87,6 +106,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-seri
 </div>
 
 <div class="tabs">
+  <a class="tab b-link" href="./b.html"><svg aria-hidden="true" width="13" height="14" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="14" height="11" rx="3"/><path d="M6 9V6a4 4 0 018 0v3"/></svg>TOP 10</a>
   <button class="tab us active" onclick="showTab('us')">🇺🇸 미장</button>
   <button class="tab kr" onclick="showTab('kr')">🇰🇷 국장</button>
   <button class="tab" onclick="showTab('theme')">🔄 테마</button>
@@ -94,6 +114,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-seri
 </div>
 
 <div class="content">
+  <a class="b-entrance" href="./b.html">
+    <span class="b-icon">B</span><span><strong>국장 TOP 10</strong><small>장 마감 후 자동 갱신 · 내 기기에서 열기</small></span>
+    <svg class="arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 4 6 6-6 6"/></svg>
+  </a>
   <div id="panel-us" class="panel active">
     <div id="us-content"><div class="loading"><div class="spinner"></div>로딩 중...</div></div>
   </div>
@@ -302,13 +326,13 @@ function toggleTheme(id) {
 
 function showTab(tab) {
   document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
-  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('button.tab').forEach(function(t){t.classList.remove('active');});
   const panel = document.getElementById('panel-'+tab);
   if (panel) panel.classList.add('active');
   const tabEl = document.querySelector('.tab.'+tab);
   if (tabEl) { tabEl.classList.add('active'); }
   else {
-    const tabs = document.querySelectorAll('.tab');
+    const tabs = document.querySelectorAll('button.tab');
     const idx = {us:0,kr:1,theme:2,search:3}[tab]||0;
     if(tabs[idx]) tabs[idx].classList.add('active');
   }
@@ -362,6 +386,8 @@ async function init() {
 }
 
 init();
+const initialTab = new URLSearchParams(location.search).get('tab');
+if (['kr', 'us', 'theme', 'search'].includes(initialTab)) showTab(initialTab);
 </script>
 </body>
 </html>

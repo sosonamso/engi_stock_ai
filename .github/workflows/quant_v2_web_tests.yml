@@ -1,0 +1,29 @@
+name: EngiStock B browser checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - b.html
+      - b.css
+      - b.js
+      - index.html
+      - quant_v2/check_b_browser.py
+      - .github/workflows/quant_v2_web_tests.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Test the mobile and desktop interfaces with generated keys and sample data
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/web"
+          python="$RUNNER_TEMP/web/bin/python"
+          "$python" -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.55.0 numpy==2.2.6
+          "$python" quant_v2/check_b_browser.py
