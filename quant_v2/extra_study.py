@@ -46,12 +46,38 @@ def resolve(day,block,market,source,lookup):
     linked=0
     for j,(code,close,shares,r20) in enumerate(block):
         if code not in source or code not in lookup or shares<=0:continue
-        last,f,i,ex=source[code]
+        last,f,i,ex=source[code][:4]
         if ex!=market[j]:continue
         linked+=1
         if last==lookup[code]:
             result[j]=(f/shares,i/shares)
     return result.T,linked
+
+def five_valid(flows,dates,end,cutoff):
+    if end<4:return set()
+    days=dates[end-4:end+1]
+    if not all(d in flows and flows[d][0]<cutoff for d in days):return set()
+    seq=[flows[d][1] for d in days]
+    keep=set()
+    for code in set.intersection(*(set(m) for m in seq)):
+        v=[m[code] for m in seq]
+        if any(r[4] is None or r[5] is None for r in v):continue
+        if sum(r[4] for r in v)==v[-1][1] and sum(r[5] for r in v)==v[-1][2]:
+            keep.add(code)
+    return keep
+
+def price_check(dates,side,close,flows):
+    # Descriptive diagnostics only. Neighbouring prices never enter stock selection.
+    stats=defaultdict(list)
+    for t,d in enumerate(dates):
+        if d not in flows or d<RECENT or t+2>=len(dates):continue
+        pub,raw=flows[d]
+        codes=[c[0] for c in side[d] if c[0] in raw and all(c[0] in close[dates[t+l]] for l in range(-2,3))]
+        if len(codes)<50:continue
+        x=np.array([[abs(raw[c][0]/close[dates[t+l]][c]-1) for l in range(-2,3)] for c in codes])
+        stats[d[:6]].append([len(x),*np.median(x,axis=0),*(x[:,2,None]<=[0,.005,.01,.02,.05]).mean(axis=0)])
+    for mo,vs in sorted(stats.items()):
+        emit('quote '+mo,[len(vs),*np.mean(vs,axis=0)])
 
 def result(bars,t,ids,h,exit_day):
     a=bars[t,ids]
@@ -94,8 +120,8 @@ def aggregate(metric):
         days=sorted(byday)
         x=np.array([byday[d] for d in days])
         diff=x[:,[3,5]]-x[:,[2,4]]
-        blocks=ci(diff,h)
-        blocks2=ci(diff,h*2)
+        blocks=ci(diff,h) if n>h else [[None,None],[None,None]]
+        blocks2=ci(diff,h*2) if n>h*2 else [[None,None],[None,None]]
         payload=[days[0],days[-1],n,x[:,:2].sum(0).tolist(),x[:,2:7].mean(0).tolist(),
                  x[:,7:].sum(0).tolist(),blocks,blocks2,(diff>0).sum(0).tolist()]
         emit('pair '+who+' '+key+' '+str(h),payload)
@@ -110,6 +136,8 @@ def run(e):
     side=dict(json.loads(line) for line in Path('extra_side.jsonl').read_text().splitlines())
     bars,dates=e.env
     close={d:{row[0]:row[1] for row in v} for d,v in side.items()}
+    price_check(dates,side,close,flows)
+    good=defaultdict(lambda:np.zeros(5,dtype=int))
     out=defaultdict(dict)
     cover=defaultdict(lambda:np.zeros(13,dtype=int))
     lagcount=defaultdict(int)
@@ -130,6 +158,24 @@ def run(e):
         book=funds.get(pub,{})
         sales,margin=np.asarray([book.get(k,EMPTY)[:2] for k in codes]).T
         aux=addons(foreign,inst,sales,margin)
+        if d>=RECENT:
+            verified=five_valid(flows,dates,t-age,cutoff) if age>=0 else set()
+            alt=np.full((2,n),np.nan)
+            for j,(code,price,shares,ret) in enumerate(block):
+                if code in verified and code in close[fd] and flow[code][3]==v[j,1] and shares>0:
+                    if abs(flow[code][0]/close[fd][code]-1)<=.02:
+                        alt[:,j]=np.asarray(flow[code][1:3])/shares
+            altvalid=np.isfinite(alt[0])
+            allvalid=altvalid&np.isfinite(sales)
+            good[d[:6]]+=[1,n,altvalid.sum(),allvalid.sum(),int(allvalid.sum()>=30)]
+            aux.update(verifyforeign=(alt[0],),verifyinst=(alt[1],),verifyflows=tuple(alt),
+                       verifyboth=(*alt,sales,margin))
+            # Same-day market-wide agreement protects against a mismatched source date.
+            if np.isfinite(foreign).sum()<.80*n:
+                strict=np.full(n,np.nan)
+                aux.update(cleanflows=(strict,strict),cleanboth=(strict,strict,sales,margin))
+            else:
+                aux.update(cleanflows=(foreign,inst),cleanboth=(foreign,inst,sales,margin))
         keys=[(int(m),c.encode()) for c,m in zip(codes,v[:,1])]
         # One dated issue-code snapshot. No ex-post membership or price reconstitution.
         gross=np.array([r[3] for r in block])
@@ -179,6 +225,7 @@ def run(e):
                     if r is not None:out[who,name,h][d]=r
     for key,vec in sorted(cover.items()):emit('cover '+key,vec.tolist())
     emit('ages',dict(lagcount))
+    for mo,counts in sorted(good.items()):emit('verified '+mo,counts.tolist())
     print('EXTRA_REPLAY_OK',flush=True)
     aggregate(out)
     for tag,start in [('full',START),('recent',RECENT)]:

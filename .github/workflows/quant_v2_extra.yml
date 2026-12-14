@@ -45,7 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: '"$RUNNER_TEMP/learners/bin/python" -u extra_restore.py'
-      - name: Check convergence in both sample orders and compare incremental signals without credentials
+      - name: Check convergence in both sample orders and audit close dates and five-session flows without credentials
         run: '"$RUNNER_TEMP/learners/bin/python" -u extra_study.py'
       - name: Clear private intermediate files
         if: always()

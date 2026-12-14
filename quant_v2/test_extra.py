@@ -42,6 +42,13 @@ class Extra(unittest.TestCase):
         self.assertEqual(r[6:], [10,1,1])
         self.assertAlmostEqual(r[2],-1.)
         self.assertEqual(r[4],r[5])
+    def test_rolling(self):
+        days=['01','02','03','04','05']
+        flows={d:[d,{'x':[100,10,-5,0,2,-1]}] for d in days}
+        self.assertEqual(study.five_valid(flows,days,4,'06'),{'x'})
+        self.assertFalse(study.five_valid(flows,days,4,'05'))
+        flows['03'][1]['x'][4]=0
+        self.assertFalse(study.five_valid(flows,days,4,'06'))
     def test_future(self):
         bars=np.ones((3,35,6))
         bars[1,1,1]=1.29

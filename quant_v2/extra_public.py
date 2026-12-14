@@ -51,7 +51,8 @@ def flow(read,day):
         except (ValueError,TypeError):continue
         if item[0]<=0 or r['market'] not in ('KOSPI','KOSDAQ'):continue
         if code in out:raise ValueError('duplicate flow')
-        out[code]=item+[int(r['market']=='KOSDAQ')]
+        daily=[int(r[k]) if r.get(k) and re.fullmatch('-?[0-9]+',r[k]) else None for k in ('f_1d_sh','i_1d_sh')]
+        out[code]=item+[int(r['market']=='KOSDAQ'),*daily]
     return out
 
 def earnings(data,asof):
