@@ -55,7 +55,8 @@ class BTests(unittest.TestCase):
         stream[-1][0][1][self.keys[1]] = None
         self.assertEqual(b.fit(iter(stream), '2026'), model)
 
-    def test_private_publication(self):
+    @patch("builtins.print")
+    def test_private_publication(self, _test_messages):
         key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
         obj = {'secret':'not-in-feed'}
         report = dict(version=b.VERSION, recipient='b'*64, date='20261211',

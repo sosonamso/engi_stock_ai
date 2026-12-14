@@ -1,5 +1,5 @@
 """Offline browser smoke test with an ephemeral recipient and fictional stocks."""
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 from urllib.parse import urlparse
 from datetime import datetime
@@ -68,7 +68,7 @@ def maincheck(b):
     assert p.locator('.quote').count() == 0
     assert 'TEST 0' not in p.content()
     p.locator('#keyFile').set_input_files(r / 'wrong.key')
-    p.wait_for_function("document.getElementById('notice').textContent.includes('키를 확인')")
+    expect(p.locator('#notice')).to_contain_text('키를 확인')
     assert p.locator('#board').is_hidden()
     p.locator('#keyFile').set_input_files(r / 'demo.key')
     p.wait_for_selector('#board')
@@ -107,7 +107,7 @@ def maincheck(b):
     sample[-1].update(above=250, allow=False)
     body = demo()
     p.locator('#refreshBtn').click()
-    p.wait_for_function("document.getElementById('pill').textContent==='매수 보류'")
+    expect(p.locator('#pill')).to_have_text('매수 보류')
     p.locator('.line').first.click()
     check_width(p, 'calc')
     p.clock.set_fixed_time(datetime.fromisoformat('2026-12-14T18:30:00+09:00'))
@@ -116,11 +116,11 @@ def maincheck(b):
     assert p.locator('#pill').inner_text() == '새 자료 대기'
     mode = 'fail'
     p.locator('#refreshBtn').click()
-    p.wait_for_function("document.getElementById('notice').textContent.includes('최신 결과를 확인하지')")
+    expect(p.locator('#notice')).to_contain_text('최신 결과를 확인하지')
     assert p.locator('#pill').inner_text() == '갱신 확인 필요'
     mode = 'ok'
     p.locator('#refreshBtn').click()
-    p.wait_for_function("document.getElementById('notice').textContent===''")
+    expect(p.locator('#notice')).to_be_empty()
     p.on('dialog', lambda dialog: dialog.accept())
     with p.expect_navigation():
         p.locator('#forget').click()
