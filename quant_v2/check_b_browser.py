@@ -95,6 +95,12 @@ def maincheck(b):
     assert p.locator('#measures .num').last.inner_text() == '399 / 400'
     assert p.locator('#measures .avg').first.inner_text() == '+1.45%'
     assert p.locator('#measures .hit').first.inner_text() == '100.0%'
+    assert p.locator('#measures .median').first.inner_text() == '+1.45%'
+    p.locator('#matched').check()
+    assert p.locator('#journal details').count() == 40
+    assert p.locator('#measures .num').first.inner_text() == '400 / 400'
+    assert p.locator('#measures .num').last.inner_text() == '399 / 400'
+    p.locator('#matched').uncheck()
     p.locator('#which').select_option('new')
     assert p.locator('#journal details').count() == 1 and p.locator('#measures .num').first.inner_text() == '0 / 0'
     p.locator('#which').select_option('all')
@@ -112,6 +118,7 @@ def maincheck(b):
     for width in [320, 360, 390, 850, 1440]:
         p.set_viewport_size({'width': width, 'height': 900})
         check_width(p, 'performance'+str(width))
+        assert p.locator('.summaryBox').evaluate('el=>el.scrollWidth<=el.clientWidth')
         assert p.locator('.journalDetail').first.evaluate('el=>el.scrollWidth<=el.clientWidth')
     entry.locator('.backDay').click()
     assert p.locator('#day').input_value() == '20261207'

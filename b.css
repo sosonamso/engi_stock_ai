@@ -74,7 +74,9 @@ footer{text-align:center;padding:28px 0 36px;line-height:1.8;font-size:12px}
 .filters2 select{width:100%;max-width:none;font-size:14px;color:var(--ink)}
 .summaryBox,#journal:not(:empty){border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 .sumLine,.termLine{display:grid;align-items:center;gap:6px;padding:0 18px;text-align:right;min-height:53px;font-size:14px;letter-spacing:-.25px}
-.sumLine{grid-template-columns:1fr 1.2fr 1fr 1fr}
+.sumLine{grid-template-columns:.6fr 1.1fr 1.1fr 1fr 1.1fr}
+.matched{display:flex;align-items:center;gap:7px;font-size:13px;min-height:34px;margin:-3px 0 10px;color:#c4d4e6;cursor:pointer}
+.matched input{margin:0;accent-color:var(--mint);width:16px;height:16px}
 .sumLine>:first-child,.termLine>:first-child{text-align:left}
 .sumLine .num{font-size:13px;color:#c7d3e1}.avg{font-weight:700;font-size:17px}
 .hit progress{display:block;appearance:none;background:var(--line);height:4px;width:70%;max-width:86px;border:none;overflow:hidden;border-radius:5px;margin:4px 0 0 auto;accent-color:var(--mint)}
@@ -108,8 +110,8 @@ footer{text-align:center;padding:28px 0 36px;line-height:1.8;font-size:12px}
   .strip{gap:1px}.strip span{font-size:11px;letter-spacing:-.5px}.strip small{font-size:10px}
   .filters2 select{font-size:13px}.filters2{gap:7px}
   .sumLine,.termLine{padding-left:10px;padding-right:10px;gap:2px;letter-spacing:-.4px}
-  .sumLine{font-size:13px;min-height:50px;grid-template-columns:.95fr 1.12fr 1fr 1.1fr}
-  .sumLine .num{font-size:12px}.avg{font-size:15px}
+  .sumLine{font-size:13px;min-height:50px;grid-template-columns:.55fr 1.12fr 1.12fr 1fr 1.14fr}
+  .sumLine .num{font-size:11px}.avg{font-size:13px}.median{font-size:12px}.matched{font-size:12px}
   .termLine{grid-template-columns:1.25fr repeat(5,minmax(0,1fr));font-size:12px}
   .colHead{font-size:11px;min-height:36px}.dim{font-size:11px}
   .settle{font-size:11px}.dayInfo,.ticker{padding-left:10px;padding-right:10px;font-size:13px}
@@ -119,6 +121,6 @@ footer{text-align:center;padding:28px 0 36px;line-height:1.8;font-size:12px}
   #movers button{font-size:11px}#movers{gap:3px}
   .sumLine,.termLine{padding-left:6px;padding-right:6px;gap:1px}
   .termLine,.sumLine .num{font-size:11px}.termLine .dim,.settle,.colHead{font-size:10px}
-  .strip span{font-size:10px}.avg{font-size:13px}.filters2 select{font-size:12px}
+  .strip span{font-size:10px}.avg,.median,.hit{font-size:11px}.sumLine .num{font-size:10px}.filters2 select{font-size:12px}
   .session svg{width:11px}.stock .badge{display:table;margin:2px 0}
 }

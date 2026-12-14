@@ -180,21 +180,23 @@
     return box;
   }
   function summary(values) {
-    const valid=values.filter(Number.isFinite);
+    const valid=values.filter(Number.isFinite).sort((a,b)=>a-b);
     const n=valid.length;
-    return {n, due:values.filter(v=>v!==null).length,
+    const median=n?(valid[Math.floor((n-1)/2)]+valid[Math.floor(n/2)])/2:null;
+    return {n, median, due:values.filter(v=>v!==null).length,
       mean:n?valid.reduce((a,v)=>a+v,0)/n:null,
       rate:n?100*valid.filter(v=>v>0).length/n:null};
   }
   function renderPerformance() {
     const days=report.days;
     const when=$('when').value, which=$('which').value;
-    const daysShown=days.filter(d=>when==='all'||(when==='pass'?d.allow:when==='live'?d.timely:!d.timely));
+    const period=$('matched').checked ? days.slice(0,-20) : days;
+    const daysShown=period.filter(d=>when==='all'||(when==='pass'?d.allow:when==='live'?d.timely:!d.timely));
     const groups=daysShown.map(day=>({day,rows:day.stocks.map((s,i)=>({s,i})).filter(({s,i})=>
       which==='all'||which===moveType(s,i))})).filter(g=>g.rows.length);
     const records=groups.flatMap(g=>g.rows);
     const count=groups.filter(g=>g.day.timely).length;
-    $('range').textContent=label(days[0].date)+' – '+label(days.at(-1).date)+'  ·  '+days.length+'거래일 중 '+groups.length+'일'+
+    $('range').textContent=label(period[0].date)+' – '+label(period.at(-1).date)+'  ·  '+period.length+'거래일 중 '+groups.length+'일'+
       '  ·  장전 산출 '+count+'일 / 과거 재산출 '+(groups.length-count)+'일';
     const measures=$('measures'),journal=$('journal');
     measures.replaceChildren();journal.replaceChildren();
@@ -212,6 +214,7 @@
         hit.append(bar);
       }
       line.append(element('span',null,t+'일'),stat.n?pctCell(stat.mean,'avg'):element('span','dim',stat.due?'결측':'대기'),
+        stat.n?pctCell(stat.median,'median'):element('span','dim','—'),
         hit,element('span','num',stat.n+' / '+stat.due));
       measures.append(line);
     }
@@ -267,7 +270,7 @@
   }
   $('rankTab').addEventListener('click',()=>switchView(false));
   $('perfTab').addEventListener('click',()=>switchView(true));
-  for(const id of ['when','which']) $(id).addEventListener('change',renderPerformance);
+  for(const id of ['when','which','matched']) $(id).addEventListener('change',renderPerformance);
   function detail(s) {
     const body=element('div','details');
     const quick=element('div','quick');

@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>국장 TOP 10 · EngiStock</title>
-<link rel="stylesheet" href="b.css?v=2">
-<script src="b.js?v=2" defer></script>
+<link rel="stylesheet" href="b.css?v=3">
+<script src="b.js?v=3" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -94,14 +94,16 @@
         <label>선정일<select id="when"><option value="all">전체 선정일</option><option value="pass">시장 조건 충족일</option><option value="live">장전 산출만</option><option value="replay">과거 재산출만</option></select></label>
         <label>편입 구분<select id="which"><option value="all">전체 종목</option><option value="new">신규 진입</option><option value="rise">순위 상승</option><option value="same">순위 유지</option><option value="fall">순위 하락</option></select></label>
       </div>
+      <label class="matched"><input type="checkbox" id="matched">20거래일이 모두 지난 선정일끼리 비교</label>
       <div class="summaryBox">
-        <div class="sumLine colHead"><span>보유 기간</span><span>평균 수익률</span><span>상승 비율</span><span>유효 / 도래</span></div>
+        <div class="sumLine colHead"><span>기간</span><span>평균</span><span>중앙값</span><span>상승 비율</span><span>유효 / 도래</span></div>
         <div id="measures" aria-live="polite"></div>
       </div>
       <p class="caption">선정 다음 거래일 시가부터 각 거래일 종가까지 단순 보유한 결과입니다. 장전 산출과 과거 재산출을 구분해서 볼 수 있습니다.</p>
       <details class="guide"><summary>수익률과 표본 수는 어떻게 계산하나요?</summary>
         <p>매수일을 1일로 셉니다. 예를 들어 금요일 선정 후 월요일이 거래일이면 1일 수익률은 월요일 시가에서 월요일 종가까지입니다. 확인된 주식 분할·병합을 반영합니다.</p>
         <p>평균은 선택한 기간이 지난 종목별 수익률의 산술평균입니다. 같은 종목이 연속 선정되면 매번 별도 표본입니다. 상승 비율은 유효 표본 중 수익률이 0%를 넘은 비율입니다.</p>
+        <p>기간별로 결과가 확인된 선정일이 다릅니다. 비교 옵션을 켜면 20거래일이 지난 선정일만 모든 기간에 공통으로 사용합니다. 기간마다 결측 수는 다를 수 있습니다. 중앙값은 수익률을 크기순으로 나열했을 때 가운데에 있는 값입니다.</p>
         <p>‘대기’는 아직 기간이 지나지 않은 경우입니다. ‘결측’은 진입 시가가 없거나 도중 시세가 단절된 경우로, 기간이 지난 표본 수에는 포함하고 평균과 상승 비율에서 제외합니다.</p>
         <p>시장 조건 충족일은 적격 종목의 50% 이상이 20일선 위에 있던 날입니다. 장전 산출은 선정일 장 마감 후부터 다음 거래일 오전 9시 전에 계산한 결과입니다. 뒤늦게 계산한 자료는 과거 재산출에 포함됩니다.</p>
         <p>종목 선정 성과를 보기 위해 시가 갭 제한, 보유 여부, 손절·익절, 배당, 세금, 수수료를 적용하지 않습니다. 실제 계좌 수익률과 다를 수 있습니다.</p>
