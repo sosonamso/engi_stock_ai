@@ -1,5 +1,7 @@
 # 한국 주식 스윙 전략과 조기 손절 검증
 
+> 분류 열 정정 — 이 문서의 원래 기록 중 2026년 4월 이후 업종 가산점 적용 결과는 상장 소속부가 반영되어 있다. 실제 업종 열로 재검증한 공통 조건은 [기간별 연구](rotation_study.md)와 [수급·실적 비교](extra_study.md)를 참조한다. 업종을 쓰지 않는 B의 원래 결과에는 이 오류가 영향을 주지 않는다.
+
 질문은 세 가지다. 손절선을 좁히면 얼마나 일찍 청산되는가? 원래 20거래일 동안 다시 매수가 또는 +15%에 도달하는가? 손절을 늦추면 거래비용과 재투자까지 포함한 계좌 손익도 개선되는가?
 
 [실행 기록](https://github.com/sosonamso/engi_stock_ai/actions/runs/49191638896) · [수동 재실행](https://github.com/sosonamso/engi_stock_ai/actions/workflows/quant_v2_swing.yml) · [기존 10거래일 모델](model10.md)

@@ -1,5 +1,7 @@
 # 매수 점수, 손절 시점, 투자 비중의 검증
 
+> 분류 열 정정 — 이 문서의 원래 기록 중 2026년 4월 이후 업종 가산점 적용 결과는 상장 소속부가 반영되어 있다. 실제 업종 열로 재검증한 공통 조건은 [기간별 연구](rotation_study.md)와 [수급·실적 비교](extra_study.md)를 참조한다. 업종을 쓰지 않는 B의 원래 결과에는 이 오류가 영향을 주지 않는다.
+
 [실행 기록](https://github.com/sosonamso/engi_stock_ai/actions/runs/49195146410) · [수동 재실행](https://github.com/sosonamso/engi_stock_ai/actions/workflows/quant_v2_risk.yml) · [기준 전략과 비용](swing_study.md)
 
 연구 기준일은 2026년 12월 11일이다. 일일 데이터 수집·정제와 50개 지표 계산은 기존 스케줄대로 돌아간다. 이번 검증은 과거 구간에 대해 독립적으로 실행하며 자동 매수·매도와 일일 종목 선정에 연결되지 않는다. 연구 결과는 집계값만 기록한다.
