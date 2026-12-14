@@ -1,0 +1,49 @@
+name: Investor 20 research input
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_investor_input.yml']
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    environment: nh-quotes
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      I20_FOLDER: /tmp/engistock-investor20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Install verified numerical runtime
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/req.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/np" -r "$RUNNER_TEMP/req.txt"
+      - name: Select the union of historically eligible tickers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: /usr/bin/python3 -u investor_input.py plan
+      - name: Read KRX investor statistics for research only
+        env:
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: /usr/bin/python3 -ISBu investor_input.py fetch
+      - name: Encrypt and verify a separate input for reproducibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u investor_input.py seal
+      - name: Remove local observations
+        if: always()
+        run: rm -f -- "$I20_FOLDER/codes" "$I20_FOLDER/counts" "$I20_FOLDER/rows.csv"
