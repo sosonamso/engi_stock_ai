@@ -7,19 +7,19 @@ import tempfile, secrets, shutil
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 import b_web
+import b_tracking
+from test_b_tracking import sample_history
 tmp = tempfile.TemporaryDirectory()
 r = Path(tmp.name)
 private = rsa.generate_private_key(65537, 3072)
 (r / 'demo.key').write_bytes(private.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 (r / 'wrong.key').write_bytes(secrets.token_bytes(1700))
-sample = []
-for n, date in enumerate(['20261204', '20261207', '20261208', '20261209', '20261210', '20261211']):
-    stocks = [dict(name='TEST ' + str(i), code=str(990000 + i), market='KOSPI' if i < 4 else 'KOSDAQ', close=10000 + i * 50, change=0.012, week=-0.025, month=0.11, stop=0.08) for i in range(10)]
-    sample.append(dict(date=date, entry=b_web.next_open(date), above=346 if n else 100, total=523, allow=n != 0, stocks=stocks))
-
+sample = b_tracking.public_days(sample_history(timely=True))
+sample[0]['stocks'][0]['returns'][-1] = 'missing'
+sample[-1]['timely'] = True
 def demo():
-    obj = dict(days=sample, generated='2026-12-11T18:20:00+09:00', version=b_web.VERSION)
-    return b_web.encode(dict(version=b_web.VERSION, date=sample[-1]['date'], packet=b_web.seal(obj, private.public_key())))
+    obj = dict(days=sample, generated='2026-12-11T18:20:00+09:00', version=b_tracking.VERSION)
+    return b_web.encode(dict(version=b_tracking.VERSION, date=sample[-1]['date'], packet=b_web.seal(obj, private.public_key())))
 main = 'https://test.invalid/engi_stock_ai/'
 body = demo()
 mode = 'ok'
@@ -75,9 +75,48 @@ def maincheck(b):
     print('unlocked', p.locator('.quote').count(), p.locator('#pill').inner_text())
     assert p.locator('.quote').count() == 10 and p.locator('#pill').inner_text() == '시가 지남'
     assert p.evaluate("localStorage.getItem('engi.b.home.v1')") == 'yes'
+    assert p.locator('#day option').count() == 60
+    assert '▲2' in p.locator('.quote .badge').first.inner_text()
+    assert 'TEST 9' in p.locator('#departed').inner_text()
+    p.locator('[data-move=new]').click()
+    assert p.locator('.quote').count() == 1 and 'TEST 10' in p.locator('.quote').inner_text()
+    p.locator('[data-move=rise]').click()
+    assert p.locator('.quote').count() == 1 and 'TEST 2' in p.locator('.quote').inner_text()
+    p.locator('[data-move=all]').click()
+    p.locator('.line').first.click()
+    assert p.locator('.strip').inner_text().count('대기') == 5
     for width in [320, 360, 390, 850, 1440]:
         p.set_viewport_size({'width': width, 'height': 900})
         check_width(p, 'active' + str(width))
+    p.set_viewport_size({'width': 390, 'height': 870})
+    p.locator('#perfTab').click()
+    assert p.locator('#journal details').count() == 60
+    assert p.locator('#measures .num').first.inner_text() == '590 / 590'
+    assert p.locator('#measures .num').last.inner_text() == '399 / 400'
+    assert p.locator('#measures .avg').first.inner_text() in ('+1.04%', '+1.05%')
+    assert p.locator('#measures .hit').first.inner_text() == '100.0%'
+    p.locator('#which').select_option('new')
+    assert p.locator('#journal details').count() == 1 and p.locator('#measures .num').first.inner_text() == '0 / 0'
+    p.locator('#which').select_option('all')
+    p.locator('#when').select_option('replay')
+    assert p.locator('#journal details').count() == 0 and p.locator('#measures .empty').count() == 1
+    p.locator('#when').select_option('pass')
+    assert p.locator('#journal details').count() == 59
+    p.locator('#when').select_option('all')
+    entry = p.locator('[data-date="20261207"]')
+    entry.locator('summary').click()
+    expect(entry.locator('.byStock')).to_have_count(10)
+    assert '10,000원' in entry.locator('.ticker').first.inner_text()
+    assert '+1.00' in entry.locator('.byStock').first.inner_text()
+    assert entry.locator('.byStock').first.inner_text().count('대기') == 3
+    for width in [320, 360, 390, 850, 1440]:
+        p.set_viewport_size({'width': width, 'height': 900})
+        check_width(p, 'performance'+str(width))
+        assert p.locator('.journalDetail').first.evaluate('el=>el.scrollWidth<=el.clientWidth')
+    entry.locator('.backDay').click()
+    assert p.locator('#day').input_value() == '20261207'
+    p.locator('.line').first.click()
+    assert '10,000원' in p.locator('.marks').inner_text()
     p.set_viewport_size({'width': 390, 'height': 870})
     mode = 'fallback'
     p.goto(main, wait_until='commit')
@@ -86,7 +125,7 @@ def maincheck(b):
     assert p.url.endswith('b.html')
     p.locator('#day').select_option('20261207')
     assert p.locator('#ratio').inner_text() == '346 / 523종목'
-    t = sample[1]['stocks']
+    t = sample[-5]['stocks']
     assert [v.split(' · ')[-1] for v in p.locator('.stock small').all_text_contents()] == [v['code'] for v in t]
     p.locator('[data-market=KOSPI]').click()
     assert p.locator('.quote').count() == 4
@@ -142,7 +181,7 @@ def maincheck(b):
     assert all((x[-1] == 'GET' for x in requests))
     assert not any(('99000' in path for _, path, _ in requests))
     assert not errors, errors
-    print('PASS mobile, desktop, key imports, wrong key, 6 dates, synthetic ranks, filters, calculator, premarket, stale, unavailable, auto-open, revoke, temporary mode, legacy tabs')
+    print('PASS mobile, desktop, key imports, wrong key, 60 dates, forward outcomes, missing data, movers, day and stock drilldown, synthetic ranks, filters, calculator, premarket, stale, unavailable, auto-open, revoke, temporary mode, legacy tabs')
     context.close()
 if __name__ == '__main__':
     with sync_playwright() as pl:

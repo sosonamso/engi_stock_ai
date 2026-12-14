@@ -12,12 +12,15 @@ from urllib.request import Request, urlopen
 URL = 'https://api.github.com/repos/sosonamso/engi_stock_ai/contents/b-latest.json'
 
 
+LENGTH = {'engistock.b.1': 24576, 'engistock.b.2': 262144}
+
+
 def validate(raw):
     data = json.loads(raw)
-    if (set(data) != {'version', 'date', 'recipient', 'packet'} or data['version'] != 'engistock.b.1'
+    if (set(data) != {'version', 'date', 'recipient', 'packet'} or data['version'] not in LENGTH
             or not re.fullmatch(r'20\d{6}', data['date'])
             or not re.fullmatch('[0-9a-f]{64}', data['recipient'])
-            or len(base64.b64decode(data['packet'], validate=True)) != 384+12+24576+16):
+            or len(base64.b64decode(data['packet'], validate=True)) != 384+12+LENGTH[data['version']]+16):
         raise ValueError('invalid envelope')
     return data
 
@@ -46,9 +49,9 @@ def publish(raw):
             current = api()
             if current:
                 old = validate(base64.b64decode(current['content']))
-                if old['date'] > new['date']:
+                if old['date'] > new['date'] or old['version'] > new['version']:
                     raise ValueError('refuse regression')
-                if (old['date'], old['recipient']) == (new['date'], new['recipient']):
+                if all(old[k] == new[k] for k in ('version','date','recipient')):
                     print('B_CURRENT', new['date'])
                     return
                 body['sha'] = current['sha']

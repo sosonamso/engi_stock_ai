@@ -9,6 +9,8 @@ on:
       - b.js
       - index.html
       - quant_v2/check_b_browser.py
+      - quant_v2/b_tracking.py
+      - quant_v2/test_b_tracking.py
       - .github/workflows/quant_v2_web_tests.yml
 permissions:
   contents: read
@@ -26,4 +28,5 @@ jobs:
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/web"
           python="$RUNNER_TEMP/web/bin/python"
           "$python" -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.55.0 numpy==2.2.6
+          "$python" quant_v2/test_b_tracking.py
           "$python" quant_v2/check_b_browser.py

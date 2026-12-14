@@ -4,7 +4,9 @@
   const ROOT = 'sosonamso/engi_stock_ai';
   const FEED = 'b-latest.json';
   const HOME = 'engi.b.home.v1';
-  const schema = 'engistock.b.1';
+  const schema = 'engistock.b.1', v2='engistock.b.2';
+  const terms=[1,3,5,10,20];
+  let movement='all';
   const note = text => { $('notice').textContent = text; };
   const won = value => Math.round(value).toLocaleString('ko-KR');
   const change = value => (value > 0 ? '+' : '') + (value*100).toFixed(2) + '%';
@@ -39,9 +41,10 @@
       };
     });
   }
-  function validate(data, date) {
-    if (data.version !== schema || !Number.isFinite(Date.parse(data.generated)) ||
-        !Array.isArray(data.days) || data.days.length !== 6 || data.days[5].date !== date) throw Error();
+  function validate(data, date, version) {
+    const tracked=version===v2, length=tracked?60:6;
+    if (data.version !== version || !Number.isFinite(Date.parse(data.generated)) ||
+        !Array.isArray(data.days) || data.days.length !== length || data.days.at(-1).date !== date) throw Error();
     for (const [i,d] of data.days.entries()) {
       if (![d.date, d.entry].every(s=>/^20\d{6}$/.test(s)) || d.entry <= d.date ||
           (i && data.days[i-1].entry !== d.date) ||
@@ -49,7 +52,17 @@
           d.above<0 || d.above>d.total || d.allow !== (2*d.above >= d.total) ||
           !Array.isArray(d.stocks) || d.stocks.length!==10) throw Error();
       if (new Set(d.stocks.map(x=>x.code)).size !== 10) throw Error();
+      if(tracked && typeof d.timely!=='boolean')throw Error('mode');
       for (const s of d.stocks) {
+        if(tracked) {
+          const age=length-1-i;
+          const prev=i?data.days[i-1].stocks.findIndex(x=>x.market===s.market&&x.code===s.code)+1:null;
+          if(!Number.isInteger(s.previous)||s.previous<0||s.previous>10||(i&&prev!==s.previous)||
+             (s.opening!==null&&(!Number.isInteger(s.opening)||s.opening<=0))||
+             !Array.isArray(s.returns)||s.returns.length!==terms.length||
+             s.returns.some((v,j)=>terms[j]>age?v!==null:v!=='missing'&&(!Number.isFinite(v)||v<=-1))||
+             ((s.opening===null)!==(!Number.isFinite(s.returns[0])))) throw Error('tracking');
+        }
         if (!/^[0-9A-Z]{6}$/.test(s.code) || !['KOSPI','KOSDAQ'].includes(s.market) ||
             typeof s.name!=='string' || !s.name || !Number.isInteger(s.close) || s.close<=0 ||
             ![s.change,s.week,s.month,s.stop].every(Number.isFinite) || s.stop<.04 || s.stop>.12) throw Error();
@@ -59,12 +72,13 @@
   }
   async function decrypt(key, item) {
     const buf = Uint8Array.from(atob(item.packet), c=>c.charCodeAt(0));
-    if (buf.length !== 24988 || item.version !== schema) throw Error('feed');
+    const tracked=item.version===v2;
+    if (buf.length !== (tracked?262556:24988) || (!tracked&&item.version!==schema)) throw Error('feed');
     const aes = await crypto.subtle.unwrapKey('raw',buf.subarray(0,384),key,
        {name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
     const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.subarray(384,396),
-      additionalData:new TextEncoder().encode('EngiStock/KR/B/1')},aes,buf.subarray(396));
-    return validate(JSON.parse(new TextDecoder().decode(clear)),item.date);
+      additionalData:new TextEncoder().encode(tracked?'EngiStock/KR/B/2':'EngiStock/KR/B/1')},aes,buf.subarray(396));
+    return validate(JSON.parse(new TextDecoder().decode(clear)),item.date,item.version);
   }
   async function readFeed() {
     // GITHUB_TOKEN commits do not trigger a Pages rebuild. Use the live branch.
@@ -79,8 +93,8 @@
         if (!res.ok) continue;
         let data = await res.json();
         if (data.encoding==='base64') data=JSON.parse(atob(data.content));
-        if (data.version===schema && /^20\d{6}$/.test(data.date) && typeof data.packet==='string' &&
-            data.packet.length<34000 && (!packet || data.date>=packet.date)) return data;
+        if ((data.version===schema||data.version===v2) && /^20\d{6}$/.test(data.date) && typeof data.packet==='string' &&
+            data.packet.length<351000 && (!packet || (data.date>=packet.date && data.version>=packet.version))) return data;
       } catch (_) { /* fall back to the other read-only endpoint */ }
       finally { clearTimeout(timeout); }
     }
@@ -88,7 +102,7 @@
   }
   function gate() {
     $('board').hidden=true;
-    $('rows').replaceChildren();
+    for(const id of ['rows','journal','measures','movers','departed','day']) $(id).replaceChildren();
     $('gate').hidden=false;
     $('forget').hidden=!saved;
     $('publicDate').textContent=packet ? '최근 자료  ·  '+packet.date.slice(0,4)+'.'+label(packet.date) : '';
@@ -107,6 +121,153 @@
     svg.append(use);
     return svg;
   }
+  const moveType = (s,i) => !s.previous ? 'new' : s.previous>i+1 ? 'rise' : s.previous<i+1 ? 'fall' : 'same';
+  const moveLabels = {all:'전체',new:'신규',rise:'상승',same:'유지',fall:'하락'};
+  function badge(s,i) {
+    const type=moveType(s,i);
+    const delta=Math.abs(s.previous-i-1);
+    const text=type==='new'?'신규':type==='same'?'유지':(type==='rise'?'▲':'▼')+delta;
+    const tag=element('span','badge '+type,text);
+    tag.title=type==='new'?'직전 거래일 TOP 10 미포함':'전일 '+s.previous+'위 → '+(i+1)+'위';
+    tag.setAttribute('aria-label',tag.title);
+    return tag;
+  }
+  function changes() {
+    const on=report.version===v2;
+    $('changes').hidden=!on;
+    if (!on) return;
+    const idx=report.days.indexOf(selected), prev=report.days[idx-1];
+    $('moveTitle').textContent=(prev?label(prev.date):'직전 거래일')+' 대비  ·  '+(selected.timely?'장전 산출':'과거 재산출');
+    const items=selected.stocks.map(moveType);
+    $('movers').replaceChildren();
+    for(const [key,title] of Object.entries(moveLabels)){
+      const n=key==='all'?10:items.filter(m=>m===key).length;
+      const btn=element('button',key,title+' '+n);
+      btn.dataset.move=key;
+      btn.setAttribute('aria-pressed',String(movement===key));
+      btn.addEventListener('click',()=>{
+        movement=key;
+        for(const el of $('movers').children) el.setAttribute('aria-pressed',String(el===btn));
+        renderRows();
+      });
+      $('movers').append(btn);
+    }
+    const gone=prev?.stocks.filter((s,i)=>!selected.stocks.some(x=>x.previous===i+1))||[];
+    $('departed').textContent=gone.length?'이탈  '+gone.map(s=>s.name).join(' · '):'';
+  }
+  function pctCell(value, cls='', unit=true) {
+    return Number.isFinite(value) ? element('span',cls+' '+sign(value),change(value).replace('%',unit?'%':'')) :
+      element('span',cls+' dim',value==='missing'?'결측':'대기');
+  }
+  function lineOfReturns(first,values,cls) {
+    const line=element('div','termLine '+cls);
+    line.append(first,...values.map(v=>pctCell(v,'',false)));
+    return line;
+  }
+  function marks(s) {
+    const box=element('div','marks');
+    const title=element('div','markTitle',s.opening?'진입 시가 '+won(s.opening)+'원':
+      s.returns[0]===null?'진입 시가 대기':'진입 시세 결측');
+    title.append(element('span',null,s.previous?'직전 '+s.previous+'위':'직전 TOP 10 밖'));
+    box.append(title);
+    const strip=element('div','strip');
+    s.returns.forEach((v,i)=>{
+      const cell=element('div');
+      cell.append(element('small',null,terms[i]+'일 후'),pctCell(v));
+      strip.append(cell);
+    });
+    box.append(strip);
+    return box;
+  }
+  function summary(values) {
+    const valid=values.filter(Number.isFinite);
+    const n=valid.length;
+    return {n, due:values.filter(v=>v!==null).length,
+      mean:n?valid.reduce((a,v)=>a+v,0)/n:null,
+      rate:n?100*valid.filter(v=>v>0).length/n:null};
+  }
+  function renderPerformance() {
+    const days=report.days;
+    const when=$('when').value, which=$('which').value;
+    const daysShown=days.filter(d=>when==='all'||(when==='pass'?d.allow:when==='live'?d.timely:!d.timely));
+    const groups=daysShown.map(day=>({day,rows:day.stocks.map((s,i)=>({s,i})).filter(({s,i})=>
+      which==='all'||which===moveType(s,i))})).filter(g=>g.rows.length);
+    const records=groups.flatMap(g=>g.rows);
+    const count=groups.filter(g=>g.day.timely).length;
+    $('range').textContent=label(days[0].date)+' – '+label(days.at(-1).date)+'  ·  '+days.length+'거래일 중 '+groups.length+'일'+
+      '  ·  장전 산출 '+count+'일 / 과거 재산출 '+(groups.length-count)+'일';
+    const measures=$('measures'),journal=$('journal');
+    measures.replaceChildren();journal.replaceChildren();
+    if (!records.length) {
+      measures.append(element('p','empty',when==='live'?'선택한 조건의 장전 산출 기록이 아직 없습니다.':'선택한 조건을 만족하는 종목이 없습니다.'));
+      return;
+    }
+    for(const [i,t] of terms.entries()){
+      const stat=summary(records.map(({s})=>s.returns[i]));
+      const line=element('div','sumLine');
+      const hit=element('span','hit',stat.n?stat.rate.toFixed(1)+'%':'—');
+      if(stat.n){
+        const bar=element('progress');
+        bar.max=100;bar.value=stat.rate;bar.setAttribute('aria-label',t+'일 상승 비율');
+        hit.append(bar);
+      }
+      line.append(element('span',null,t+'일'),stat.n?pctCell(stat.mean,'avg'):element('span','dim',stat.due?'결측':'대기'),
+        hit,element('span','num',stat.n+' / '+stat.due));
+      measures.append(line);
+    }
+    const head=element('div','termLine colHead');
+    for(const label of ['선정일',...terms.map(n=>n+'일')]) head.append(element('span',null,label));
+    journal.append(head);
+    for(const {day,rows} of groups.reverse()) {
+      const entry=element('details','journalEntry');
+      entry.dataset.date=day.date;
+      const heading=element('summary');
+      const stats=terms.map((t,i)=>summary(rows.map(({s})=>s.returns[i])));
+      const stamp=element('span','session',short(day.date));
+      stamp.append(icon('chevron'));
+      heading.append(lineOfReturns(stamp,stats.map(x=>x.n?x.mean:x.due?'missing':null),''));
+      entry.append(heading);
+      entry.addEventListener('toggle',()=>{
+        if(!entry.open||entry.childElementCount>1)return;
+        const box=element('div','journalDetail');
+        const info=element('p','dayInfo',label(day.date)+' 선정 · '+label(day.entry)+' 시가 진입 가정');
+        info.append(element('small',null,(day.timely?'장전 산출':'과거 재산출')+' · 시장 조건 '+(day.allow?'충족':'미달')+' · '+rows.length+'종목'));
+        box.append(info);
+        const dates=element('div','termLine settle');
+        dates.append(element('span',null,'평가일'));
+        const offset=days.indexOf(day);
+        for (const t of terms) dates.append(element('span',null,days[offset+t]?short(days[offset+t].date):'—'));
+        box.append(dates);
+        for (const {s,i} of rows){
+          const top=element('div','ticker');
+          top.append(element('strong',null,(i+1)+'위  '+s.name),badge(s,i),
+            element('span','dim',s.opening?won(s.opening)+'원':s.returns[0]===null?'시가 대기':'시가 결측'));
+          box.append(top,lineOfReturns(element('span','dim','수익률'),s.returns,'byStock'));
+        }
+        const back=element('button','backDay','이날 순위 보기');
+        back.addEventListener('click',()=>{
+          $('day').value=day.date;
+          $('day').dispatchEvent(new Event('change'));
+          switchView(false);
+          $('views').scrollIntoView({block:'start'});
+        });
+        box.append(back);
+        entry.append(box);
+      });
+      journal.append(entry);
+    }
+  }
+  function switchView(perf) {
+    $('rankView').hidden=perf;
+    $('picker').hidden=perf;
+    $('perfView').hidden=!perf;
+    $('rankTab').setAttribute('aria-pressed',String(!perf));
+    $('perfTab').setAttribute('aria-pressed',String(perf));
+    if(perf)renderPerformance();
+  }
+  $('rankTab').addEventListener('click',()=>switchView(false));
+  $('perfTab').addEventListener('click',()=>switchView(true));
+  for(const id of ['when','which']) $(id).addEventListener('change',renderPerformance);
   function detail(s) {
     const body=element('div','details');
     const quick=element('div','quick');
@@ -139,6 +300,7 @@
         '기본값은 기준일 종가입니다. 실제 매수가를 입력하면 다시 계산합니다. 원 단위 반올림, 호가 단위와 거래비용 적용 전입니다.';
     }
     input.addEventListener('input',recalc);recalc();
+    if(s.returns)body.append(marks(s));
     body.append(quick,box,helper);
     return body;
   }
@@ -146,9 +308,11 @@
     const list=$('rows');list.replaceChildren();
     selected.stocks.forEach((s,i)=>{
       if (selectedMarket!=='ALL' && selectedMarket!==s.market) return;
+      if (movement!=='all' && moveType(s,i)!==movement) return;
       const outer=element('div','quote'),btn=element('button','grid line');
       btn.setAttribute('aria-expanded','false');
       const stock=element('span','stock',s.name);
+      if(s.returns)stock.append(badge(s,i));
       stock.append(element('small',null,(s.market==='KOSPI'?'코스피':'코스닥')+' · '+s.code));
       const price=element('span','price',won(s.close)+'원');
       price.append(element('small',sign(s.change),change(s.change)));
@@ -164,15 +328,15 @@
       });
       outer.append(btn);list.append(outer);
     });
-    if (!list.childElementCount) list.append(element('p','empty','이 시장에 속한 상위 종목이 없습니다.'));
+    if (!list.childElementCount) list.append(element('p','empty','선택한 조건을 만족하는 종목이 없습니다.'));
   }
   function renderStatus() {
     if (!selected || !report) return;
     const d=selected;
     const now=stamp(Date.now()),today=now.slice(0,8),time=now.slice(8);
-    const prior=d!==report.days[5], late=now>=d.entry+'0900';
+    const prior=d!==report.days.at(-1), late=now>=d.entry+'0900';
     const wait=late && (today>d.entry || time>='1530');
-    const active=lastGood && !prior && !late && now>=d.date+'1530';
+    const active=lastGood && selected.timely!==false && !prior && !late && now>=d.date+'1530';
     const caption=d.allow?'조건 충족':'조건 미달';
     $('status').className='status'+(active?(d.allow?'':' wait'):wait&&!prior?' wait':' past');
     $('entry').textContent=label(d.entry)+' 시가 기준';
@@ -186,17 +350,23 @@
     $('progress').value=d.above/d.total;
     $('ratio').textContent=won(d.above)+' / '+won(d.total)+'종목';
   }
-  function display(data) {
-    report=data;selected=data.days[5];selectedMarket='ALL';
+  function resetMarket() {
+    selectedMarket='ALL';
     document.querySelectorAll('[data-market]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.market==='ALL')));
+  }
+  function display(data) {
+    report=data;selected=data.days.at(-1);movement='all';
+    $('views').hidden=data.version!==v2;
+    switchView(data.version===v2 && !$('perfView').hidden);
+    resetMarket();
     $('gate').hidden=true;$('board').hidden=false;$('forget').hidden=false;
     $('day').replaceChildren();
     for (const item of data.days.slice().reverse()) {
       const option=element('option',null,label(item.date)+(item===selected?' · 최신':''));
       option.value=item.date;$('day').append(option);
     }
-    $('stamp').textContent='결과 생성  '+kst(Date.parse(data.generated)).slice(0,16).replace('T',' ')+' KST   ·   최근 6거래일';
-    renderStatus();renderRows();
+    $('stamp').textContent='결과 생성  '+kst(Date.parse(data.generated)).slice(0,16).replace('T',' ')+' KST   ·   최근 '+data.days.length+'거래일';
+    movement='all';changes();renderStatus();renderRows();
   }
   async function refresh() {
     if (busy) return;
@@ -268,7 +438,8 @@
   });
   $('day').addEventListener('change',()=>{
     selected=report.days.find(d=>d.date===$('day').value);
-    renderStatus();renderRows();
+    resetMarket();
+    movement='all';changes();renderStatus();renderRows();
   });
   document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{
     selectedMarket=b.dataset.market;

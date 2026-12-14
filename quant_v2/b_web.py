@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+import b_tracking as tracking
 import collect
 import factors
 import feature_store as fs
@@ -156,7 +157,7 @@ def weights_for(store, key, year, origin):
     return coef
 
 
-def latest_frames(store, key, count=6):
+def latest_frames(store, key, count):
     groups = panel.baseline()
     names, fp, plan, done, lineage = fs.partitions(store, groups)
     labels = list(plan)
@@ -188,8 +189,28 @@ def latest_frames(store, key, count=6):
 
 
 def compute(store, key, now):
-    frames, sources, names = latest_frames(store, key)
-    history = []
+    # A verified private checkpoint freezes previously selected names and ranks.
+    _, _, plan, done, lineage = fs.partitions(store, panel.baseline())
+    if not done or len(done) != len(plan):
+        raise ValueError('pending features')
+    from archive import END
+    source = {}
+    for part in plan:
+        code = part[len(fs.PREFIX):]
+        if len(code) == 8 or code == END[:4]:
+            date = code if len(code) == 8 else END
+            source[date] = hashlib.sha256(encode([done[part], lineage[part]])).hexdigest()
+    latest = max(source)
+    target = posting.target(now)
+    if latest < target:
+        print('B_WAITING', latest, target, flush=True)
+        return None
+    if latest != target:
+        raise ValueError('calendar mismatch')
+    history, count, generated = tracking.restore(store, key, source, latest)
+    if not count:
+        return dict(version=tracking.VERSION, generated=generated, days=tracking.public_days(history))
+    frames, sources, names = latest_frames(store, key, count)
     coefs = {}
     for frame, table in frames:
         day = frame[0]
@@ -206,8 +227,16 @@ def compute(store, key, now):
             if digest != REFERENCE or (row['above'], row['total']) != (346, 523):
                 raise ValueError('prior replay mismatch')
             print('B_WEEK_REPLAY_OK', flush=True)
-        history.append(row)
-    return dict(version=VERSION, generated=now.isoformat(timespec='seconds'), days=history)
+        tracking.append(history, row, frame[1], collect.today())
+    if history[-1]['date'] != latest:
+        raise ValueError('last date mismatch')
+    generated = collect.today().isoformat(timespec='seconds')
+    report = dict(version=tracking.VERSION, generated=generated, days=tracking.public_days(history))
+    if len(encode(report)) > tracking.SIZE:
+        raise ValueError('oversize tracking report')
+    tracking.save(store, key, source, history, generated)
+    print('B_TRACK_OK', latest, 'frames', count, flush=True)
+    return report
 
 
 def seal(payload, public):
@@ -219,9 +248,11 @@ def seal(payload, public):
     iv = os.urandom(12)
     # Fixed-size padding avoids leaking basket details through packet length.
     clear = encode(payload)
-    if len(clear) > 24576:
+    size, aad = ((tracking.SIZE, tracking.AAD) if payload.get('version') == tracking.VERSION
+                 else (24576, AAD))
+    if len(clear) > size:
         raise ValueError('report too large')
-    cipher = AESGCM(key).encrypt(iv, clear.ljust(24576), AAD)
+    cipher = AESGCM(key).encrypt(iv, clear.ljust(size), aad)
     return base64.b64encode(wrapped + iv + cipher).decode('ascii')
 
 
@@ -232,13 +263,12 @@ def run():
     public = serialization.load_pem_public_key((ROOT/'b_web_public.pem').read_bytes())
     now = collect.today()
     report = compute(Draft(), secret, now)
-    last = report['days'][-1]['date']
-    if last < posting.target(now):
-        print('B_WAITING', last, posting.target(now), flush=True)
+    if report is None:
         return
+    last = report['days'][-1]['date']
     fingerprint = hashlib.sha256(public.public_bytes(serialization.Encoding.DER,
                                  serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()
-    envelope = dict(version=VERSION, date=last, recipient=fingerprint, packet=seal(report, public))
+    envelope = dict(version=tracking.VERSION, date=last, recipient=fingerprint, packet=seal(report, public))
     Path(os.environ['B_OUTPUT']).write_bytes(encode(envelope))
     print('B_READY', last, 'sessions', len(report['days']), flush=True)
 
