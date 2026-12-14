@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/quant_v2_swing.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   research:
     if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
@@ -23,10 +23,34 @@ jobs:
           persist-credentials: false
           sparse-checkout: quant_v2
       - name: Check public industry dates
-        run: /usr/bin/python3 industries.py --probe
+        run: /usr/bin/python3 industries.py
       - name: Set up numeric environment and verify all three learners
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/learners"
           src="$RUNNER_TEMP/learners/bin/python"
           "$src" -m pip install --quiet --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 scikit-learn==1.6.1 pandas==2.2.3 xgboost-cpu==3.0.4 lightgbm==4.6.0 catboost==1.2.10
           "$src" -c 'import xgboost,lightgbm,catboost,cryptography; print("LEARNERS_READY", xgboost.__version__,lightgbm.__version__,catboost.__version__)'
+
+      - name: Offline checks before using the archive
+        run: |
+          src="$RUNNER_TEMP/learners/bin/python"
+          "$src" test_swing.py
+          "$src" test_rank_ic.py
+          "$src" test_model10.py
+      - name: Restore verified point-in-time samples and reproduce previous yearly scores
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: '"$RUNNER_TEMP/learners/bin/python" -u swing_data.py'
+      - name: Run six research stages in order without credentials
+        run: '"$RUNNER_TEMP/learners/bin/python" -u swing.py'
+      - name: Save encrypted parameters to existing unpublished draft and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u swing_vault.py
+      - name: Clear private intermediate files
+        if: always()
+        run: |
+          rm -f bars.npy z.npy market.npy rows.npy days.json industries.json logitC.npy logitD.npy xgbD.npy lgbD.npy catD.npy
+          rm -rf final

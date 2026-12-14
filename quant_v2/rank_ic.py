@@ -145,7 +145,7 @@ def frame(day,payload,arr):
     return day,prices,keys,x,groups(arr['market'],x[:,44])
 
 
-def stream(store,key):
+def stream(store,key,reader=frame):
     groups_by_q = panel.baseline()
     names,fp,plan,done,checks = fs.partitions(store,groups_by_q)
     prev = parent = ''
@@ -160,7 +160,7 @@ def stream(store,key):
                 dates.append(day)
                 a = factors.load(data[day+'.npy'])
                 fs.record(totals,a,meta['sessions'][day]['coverage'])
-                yield frame(day,files[day+'.csv'],a)
+                yield reader(day,files[day+'.csv'],a)
             prev = src
         if dates!=list(meta['sessions']) or totals!=meta['totals']:
             raise ValueError('partition totals')
