@@ -1,8 +1,6 @@
 name: Investor 20 research input
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_investor_input.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:

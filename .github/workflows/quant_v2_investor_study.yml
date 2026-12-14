@@ -1,8 +1,5 @@
 name: Investor 20 walk-forward
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quant_v2_investor_study.yml']
   workflow_dispatch:
 permissions:
   contents: write
