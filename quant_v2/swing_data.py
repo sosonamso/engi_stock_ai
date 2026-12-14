@@ -23,7 +23,7 @@ def frame(day,payload,arr):
         if r[-1]=='1':
             eligible[key]=r[3]
     keys=list(zip(arr['market'].tolist(),arr['ticker'].tolist()))
-    if len(keys)!=len(eligible) or set(keys)!=eligible:
+    if len(keys)!=len(eligible) or set(keys)!=set(eligible):
         raise ValueError('coverage')
     x=np.ascontiguousarray(arr['values'])
     return (day,prices,keys,x,ic.groups(arr['market'],x[:,44])),eligible

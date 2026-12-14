@@ -10,6 +10,24 @@ def tape(n=24):
     return bars,dates
 
 class Tests(unittest.TestCase):
+    def test_panel_keys(self):
+        import clean,factors
+        from swing_data import frame
+        buf,writer=clean.table(clean.COLUMNS)
+        row=['20240304','KOSPI','123450','EX',100,110,90,101,10,1000,100,10,
+             'OK','COMMON',100,'NORMAL','20190101',1,100,110,90,101,10,256,9999999999,0]
+        writer.writerow(row)
+        frame(row[0],buf.getvalue().encode(),np.zeros(0,dtype=factors.DTYPE))
+        buf,writer=clean.table(clean.COLUMNS)
+        row[-1]=1
+        writer.writerow(row)
+        arr=np.zeros(1,dtype=factors.DTYPE)
+        arr['ticker'][0]=b'123450'
+        t,lookup=frame(row[0],buf.getvalue().encode(),arr)
+        self.assertEqual(t[1][(0,b'123450')][1:],(100,101,110,90,100))
+        self.assertEqual(len(lookup),1)
+        with self.assertRaises(ValueError):
+            frame(row[0],buf.getvalue().encode(),np.zeros(0,dtype=factors.DTYPE))
     def test_events(self):
         self.assertEqual(sim.event(.8,1.3,.7,.93,1.15),('stop',.8))
         self.assertEqual(sim.event(1.2,1.3,.7,.93,1.15),('target',1.2))
