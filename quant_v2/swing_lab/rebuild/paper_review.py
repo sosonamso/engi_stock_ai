@@ -116,3 +116,6 @@ def review():
     dates=horizon(day)
     print('REBUILD_READBACK',day,dates[1],dates[-1],n,stamp.isoformat(timespec='seconds'),
           'MATURE' if results is not None else 'PENDING',flush=True)
+    # An independent screen of existing B snapshots. Never called by a daily job.
+    from .forward_check import report
+    report(store,os.environ['KRX_TOKEN'].strip(),collect.today())
