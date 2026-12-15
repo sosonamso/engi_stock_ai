@@ -2,6 +2,11 @@ name: Quant v2 trail study
 on:
   workflow_dispatch:
     inputs:
+      study:
+        description: Offline study (legacy uses the horizon switch)
+        type: choice
+        default: legacy
+        options: [legacy, exits]
       horizon:
         description: Compare extended holding periods after a partial sale
         required: false
@@ -11,7 +16,7 @@ permissions:
   contents: write
 jobs:
   research:
-    if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
+    if: inputs.study == 'legacy' && github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     defaults:
@@ -59,3 +64,36 @@ jobs:
         run: |
           rm -f trail_account.so entry_account.so risk_account.so bars.npy z.npy market.npy rows.npy days.json industries.json logitC.npy logitD.npy xgbD.npy lgbD.npy catD.npy
           rm -rf final
+  lab:
+    if: inputs.study != 'legacy' && github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      STUDY: ${{ inputs.study }}
+      PYTHONPATH: ${{ runner.temp }}/factors
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Run offline tests in the pinned numerical runtime
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          /usr/bin/python3 -m unittest test_factors test_b_web test_target30
+          /usr/bin/python3 -m unittest discover -s swing_lab -t .
+      - name: Restore private observations from existing encrypted snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u -m swing_lab.data "$STUDY"
+      - name: Compare models offline and emit aggregates
+        run: /usr/bin/python3 -u -m swing_lab.evaluate "$STUDY"
+      - name: Clear ephemeral inputs
+        if: always()
+        run: /usr/bin/python3 -c 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"swing-lab-private"),ignore_errors=True)'
