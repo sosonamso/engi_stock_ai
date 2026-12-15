@@ -102,7 +102,7 @@ def choose(folder,day,state,feed,now,pair_status):
         nh=None
         print('::warning::NH_REJECTED',day,flush=True)
     raw=krx=None
-    backup=now.astimezone(collect.KST).strftime('%Y%m%d')<=KRX_END
+    backup=(os.getenv('NAMUH_ONLY')!='1' and now.astimezone(collect.KST).strftime('%Y%m%d')<=KRX_END)
     if backup:
         try:
             raw={f'{day}_{m}.json':feed.get(day,m) for m in collect.MARKETS}

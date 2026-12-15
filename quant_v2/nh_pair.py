@@ -88,27 +88,50 @@ def summarize(data):
     return counts,errors
 
 
+def needs_retry(row):
+    price=row.get('price')
+    return price is None or bool(price['ACC_TRDVOL'] and
+        (not row.get('flow') or row['flow'][0]<=0))
+
+
 def fetch(folder,day):
-    items=nh.roster()
+    path=folder/'pair.json'
+    if path.exists():
+        previous=json.loads(path.read_bytes())
+        if previous['day']!=day:
+            raise ValueError('stale')
+        data=previous['data']
+        items={code:r['item'] for code,r in data.items()}
+        codes=sorted(c for c in data if needs_retry(data[c]))
+        print('PAIR_RETRY',day,len(codes),flush=True)
+        if not codes:
+            return
+    else:
+        items=nh.roster()
+        data={}
+        codes=sorted(items)
     q=nh.Quotes()
-    codes=sorted(items)
-    data={}
     def read(c):
         return read_one(q,day,c,items[c])
     with ThreadPoolExecutor(max_workers=6) as pool:
         for off in range(0,len(codes),100):
             batch=codes[off:off+100]
-            data.update(zip(batch,pool.map(read,batch)))
+            for k,r in zip(batch,pool.map(read,batch)):
+                if k in data and not r.get('price') and data[k].get('price'):
+                    if r.get('flow') and r['flow'][0]>0:
+                        data[k]['flow']=r['flow']
+                        data[k].pop('flow_error',None)
+                else:
+                    data[k]=r
             if off%500==0:
                 print('PAIR_PROGRESS',day,len(data),*map(dict,summarize(data)),flush=True)
-        gaps=[k for k,r in data.items() if 'price' not in r or
-              (r['price']['ACC_TRDVOL'] and not r.get('flow'))]
+        gaps=[k for k,r in data.items() if needs_retry(r)]
         if len(gaps)<=300:
             for k,r in zip(gaps,pool.map(read,gaps)):
                 if r.get('price') and (r.get('flow') or not data[k].get('flow')):
                     data[k]=r
     print('PAIR_CALLS',q.count,flush=True)
-    (folder/'pair.json').write_text(json.dumps(dict(day=day,data=data),allow_nan=False))
+    (folder/'pair.json').write_text(json.dumps(dict(day=day,data=data,queried=collect.today().isoformat()),allow_nan=False))
 
 
 def save(folder,day):

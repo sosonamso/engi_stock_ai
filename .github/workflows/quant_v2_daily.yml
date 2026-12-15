@@ -11,10 +11,6 @@ on:
         description: Test a full private SQLite restore after the update
         type: boolean
         default: false
-      recheck_master:
-        description: Recheck previously unavailable KRX issue metadata permissions
-        type: boolean
-        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/quant_v2_daily.yml']
@@ -42,36 +38,36 @@ jobs:
           /usr/bin/python3 test_archive.py
           /usr/bin/python3 test_panel.py
           /usr/bin/python3 test_nh.py
-      - name: Plan only unsealed sessions from the existing archive
-        working-directory: quant_v2
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NH_STAGE: ${{ runner.temp }}/nh-private
-        run: /usr/bin/python3 -u nh_sources.py
-      - name: Collect KRX regular-session quotes via Namuh PLUG
-        working-directory: quant_v2
-        timeout-minutes: 50
-        continue-on-error: true
-        env:
-          NH_STAGE: ${{ runner.temp }}/nh-private
-          NH_SETUP_CHECK: ${{ github.event_name == 'push' && 'yes' || 'no' }}
-          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
-          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
-        run: /usr/bin/python3 -ISBu nh_stage.py
-      - name: Verify both markets and store one encrypted session
+          /usr/bin/python3 -m unittest test_nh_sync.Tests
+      - name: Find the oldest unverified session or restore the latest daily pair
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
           NH_STAGE: ${{ runner.temp }}/nh-private
-          RECHECK: ${{ inputs.recheck_master }}
+        run: /usr/bin/python3 -u nh_sync.py plan
+      - name: Collect only Namuh KRX regular-session bars and investor statistics
+        working-directory: quant_v2
+        timeout-minutes: 50
+        env:
+          NH_STAGE: ${{ runner.temp }}/nh-private
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: /usr/bin/python3 -ISBu nh_pair.py fetch
+      - name: Verify and seal both datasets without a KRX API fallback
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          NH_STAGE: ${{ runner.temp }}/nh-private
+          NAMUH_ONLY: '1'
         run: |
-          args=()
-          if [ "$RECHECK" = true ]; then args+=(--recheck-master); fi
-          /usr/bin/python3 -u panel.py "${args[@]}"
+          /usr/bin/python3 -u nh_sync.py join
+          /usr/bin/python3 -u panel.py
+          /usr/bin/python3 -u nh_sync.py confirm
       - name: Remove temporary market files
         if: always()
-        run: rm -f -- "$RUNNER_TEMP/nh-private/quotes.tmp" "$RUNNER_TEMP/nh-private/quotes.json" "$RUNNER_TEMP/nh-private/plan.json"
+        run: rm -f -- "$RUNNER_TEMP/nh-private/"{pair,plan,quotes}.json
       - name: Verify pinned numerical runtime and offline factor tests
         working-directory: quant_v2
         run: |
