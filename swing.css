@@ -25,3 +25,22 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 
 .stockLinks .namuh{width:100%;text-align:center;background:#183930;color:var(--mint);border-color:#2b6656}
 .stockLinks small{width:100%;font-size:12px;color:var(--sub)}
+.showChart{margin:12px 0 3px;background:#203749;color:#96dfff;width:100%;padding:12px}
+#chart{width:min(730px,97vw);padding:16px;color:var(--text);overscroll-behavior:contain}
+#chartName{font-size:18px}#chartMsg:not(:empty){padding:30px 0;color:var(--amber)}
+#quote{font-size:20px}#chartBody{margin:10px 0}#ohlc{font-size:12px}
+#candles{display:block;width:100%;height:396px;touch-action:pan-y;cursor:crosshair}
+#averages,#dailyValues,#guide{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:12px;margin:7px 0}
+#averages button{font-size:12px;padding:4px 0;border-bottom:2px solid;border-radius:0}
+#averages button[aria-pressed=false]{opacity:.42;border-color:transparent}
+#averages button:nth-child(1){color:#fece72}#averages button:nth-child(2){color:#cc99ff}
+#averages button:nth-child(3){color:#68e4bf}#averages button:nth-child(4){color:#79baff}
+#averages button:nth-child(5){color:#eb99c0}
+#guide{background:#0c141f;padding:8px 10px;border-radius:8px}
+#guide span:nth-child(2){color:var(--blue)}#guide span:nth-child(3){color:var(--red)}
+#chart .help{font-size:11px}#chartLinks .stockLinks{margin:8px 0}
+@media(max-width:480px){#chart{padding:12px}#averages{gap:10px}#quote{font-size:17px}}
+
+#averages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#averages button{white-space:pre-line;line-height:1.35;font-size:clamp(10px,2.95vw,13px);overflow-wrap:anywhere}
+#chartMsg:not(:empty){padding:8px 0}

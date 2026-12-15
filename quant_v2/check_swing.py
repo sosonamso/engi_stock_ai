@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 import swing_scores as s
+import chart_data as chart
 from test_b_tracking import sample_history
 
 def main():
@@ -23,6 +24,9 @@ def main():
     def encode():
         return json.dumps(dict(date=a['date'],version=s.VERSION,packet=s.seal(payload,secret.public_key())))
     raw=encode()
+    pairs={code:[[q[0]]*119,[[q[0],q[0],q[0],q[0],100,None,0,q[1][1][0]]]*60] for code,q in stocks.items()}
+    candles=dict(date=a['date'],days=[x['date'] for x in days[-60:]],stocks=pairs)
+    encrypted=json.dumps(dict(version=chart.VERSION,date=a['date'],packet=s.seal(candles,secret.public_key(),size=chart.SIZE,aad=chart.AAD)))
     errors=[]
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         k=Path(tmp)/'demo.key'
@@ -36,7 +40,9 @@ def main():
             if u.path.endswith('/swing-latest.json'):
                 if raw:route.fulfill(body=raw,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
                 else:route.abort()
-            elif u.path[1:] in ('swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
+            elif u.path.endswith('/chart-latest.json'):
+                route.fulfill(body=encrypted,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
+            elif u.path[1:] in ('candles.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
                 route.fulfill(path=u.path[1:])
             else:route.abort()
         ctx.route('**/*',serve)
@@ -59,6 +65,18 @@ def main():
             p.set_viewport_size(dict(width=width,height=850))
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
             if width==390:p.screenshot(path='/tmp/swing-mobile.png')
+        p.set_viewport_size(dict(width=390,height=870))
+        p.locator('#rows button').first.click()
+        expect(p.locator('#chartBody')).to_be_visible()
+        p.screenshot(path='/tmp/candle.png')
+        for width in [320,375,390,768]:
+            p.set_viewport_size(dict(width=width,height=850))
+            assert p.locator('#chart').evaluate('el=>el.scrollWidth<=el.clientWidth'),width
+        p.set_viewport_size(dict(width=390,height=870))
+        p.click('#days20')
+        p.locator('#candles').press('ArrowLeft')
+        expect(p.locator('#quote')).to_contain_text('12.11')
+        p.click('#closeChart')
         p.click('#exit')
         p.check('#saveKey')
         p.set_input_files('#keyFile',k)
@@ -73,12 +91,16 @@ def main():
         expect(app).to_be_visible()
         assert app.get_attribute('href').startswith('intent://#Intent;scheme=txsmart;package=com.wooriwm.txsmart;')
         p.locator('#rows button').nth(1).click()
+        expect(p.locator('#dailyValues')).to_contain_text('점수 45')
+        expect(p.locator('#dailyValues')).to_contain_text('외국인 —')
+        p.click('#toPlan')
         # Chromium on Linux has no Android intent handler. Substitute an in-page target.
         app.evaluate("el=>el.href='#launch-test'")
         app.click()
         p.wait_for_url('**#launch-test')
         p.wait_for_function("async code=>await navigator.clipboard.readText()===code",arg=a['stocks'][1]['code'])
         p.locator('#rows button').first.click()
+        p.click('#closeChart')
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         p.fill('#capital','10000000')
         p.fill('#cash','2000000')
@@ -100,6 +122,10 @@ def main():
         expect(p.locator('#holdings')).to_contain_text('손절선 이하')
         expect(p.locator('#holdings .namuh')).to_be_visible()
         assert p.locator('#holdings a[target]').get_attribute('href').endswith('KRX:991234')
+        p.locator('#holdings button').first.click()
+        expect(p.locator('#guide')).to_contain_text('매수가 10,000')
+        expect(p.locator('#guide')).to_contain_text('손절 9,200')
+        p.click('#closeChart')
         a.update(above=346,allow=True)
         raw=encode()
         expect(p.locator('#holdings')).to_contain_text('53위')

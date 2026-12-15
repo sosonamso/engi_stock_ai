@@ -8,8 +8,9 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
-<link rel="stylesheet" href="./swing.css?v=3">
-<script src="./swing.js?v=3" defer></script>
+<link rel="stylesheet" href="./swing.css?v=4">
+<script src="./candles.js?v=4" defer></script>
+<script src="./swing.js?v=4" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -62,7 +63,7 @@
 </section>
 <aside class="card" id="plan">
 <div class="inline"><small id="ticker"></small><button id="back">목록 ↑</button></div>
-<h2 id="company"></h2><p id="price"></p><div id="links"></div>
+<h2 id="company"></h2><p id="price"></p><button class="showChart" id="chartBtn">일봉 · 수급 · 점수 보기 ↗</button><div id="links"></div>
 <div class="scoreBox"><div class="inline"><strong id="score"></strong><b id="mean"></b></div><p id="stats"></p><p id="recent"></p></div>
 <div class="levels"><div><small>종가 손절선</small><b id="stop"></b></div><div><small>익절 기준 +15%</small><b id="take"></b></div></div>
 <label>예상 시가 또는 체결가 (원)<input id="open" inputmode="numeric" autocomplete="off"></label>
@@ -77,6 +78,18 @@
 <details class="card"><summary>시가 진입과 청산 기준</summary><p>관망은 신규 진입을 쉬는 날입니다. 기존 보유분의 손절선과 만기는 따로 확인하세요. 장전에 생성된 최신 B 순위만 검토합니다. 적격 종목의 절반 이상이 20일선을 웃돌아야 하며, 기준 종가보다 시가가 28% 넘게 높으면 제외합니다. 예상 시가와 실제 체결가는 다를 수 있습니다.</p><p>손절 폭은 기준일 ATR의 2배를 종가로 나눈 값으로 4~12%입니다. 종가가 손절선 이하면 다음 거래일 시가에 매도하는 규칙입니다. +15%에서 전량 익절하고 최대 20거래일 보유합니다.</p><p>계획 손실 한도는 수량 계산용입니다. 호가 단위·세금·수수료·갭 하락을 반영하지 않아 실제 손실은 커질 수 있습니다. 개장 시간은 한국시간 오전 9시로 계산합니다. 특별 개장일에는 거래소 일정을 확인하세요.</p></details>
 </section>
 <footer>전일 종가 기반 · 실시간 호가 및 계좌 연동 없음 · 주문 기능 없음</footer>
+<dialog id="chart" aria-labelledby="chartName">
+<div class="inline"><h2 id="chartName"></h2><button id="closeChart">닫기 ✕</button></div>
+<p id="chartDate"></p><p id="chartMsg" role="status"></p>
+<section id="chartBody" hidden>
+<div class="inline"><strong id="quote"></strong><div class="filters"><button id="days20">20일</button><button id="days60">60일</button></div></div>
+<p id="ohlc"></p><div id="averages"></div>
+<canvas id="candles" height="396" tabindex="0" aria-label="일봉, 거래량, 순매수와 점수. 좌우 방향키 또는 터치로 날짜 이동"></canvas>
+<div id="dailyValues"></div><div id="guide"></div>
+<p class="help">봉을 눌러 날짜별 값을 확인하세요. 거래량과 순매수는 주 단위입니다. 이동평균은 연속 종가 기준이며 자료가 부족한 구간은 비워 둡니다. 점수는 현재 기준을 과거 신호에 적용한 값입니다.</p>
+</section>
+<div id="chartLinks"></div><button class="main" id="toPlan">매매 계획 보기</button>
+</dialog>
 <dialog id="trade"><form id="tradeForm" method="dialog"><div class="inline"><h2 id="formTitle">매수 기록</h2><button type="button" id="cancel" aria-label="닫기">✕</button></div>
 <label>종목 코드<input id="code" maxlength="6" required pattern="[0-9A-Za-z]{6}"></label>
 <label>종목명<input id="name" maxlength="36" required></label>

@@ -71,13 +71,17 @@
   const row=(a,b)=>{const r=el('div','','inline');r.append(el('span',a),el('b',b));return r};
   const formatTime=t=>kst(t).slice(11,16);
 
-  async function decrypt(k,item){
+  async function decrypt(k,item,chart=false){
     const buf=Uint8Array.from(atob(item.packet),c=>c.charCodeAt(0));
-    if(buf.length!==700412)throw Error();
+    if(buf.length!==(chart?5500412:700412))throw Error();
     const aes=await crypto.subtle.unwrapKey('raw',buf.slice(0,384),k,{name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
-    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Swing/1')},aes,buf.slice(396));
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode(chart?'EngiStock/Chart/1':'EngiStock/Swing/1')},aes,buf.slice(396));
     const stream=new Blob([raw.slice(4,4+new DataView(raw).getUint32(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
     const d=await new Response(stream).json(),a=d.latest;
+    if(chart){
+      if(d.date!==item.date||d.days.length!==60||d.days.at(-1)!==d.date)throw Error();
+      return d;
+    }
     if(d.date!==item.date||a.date!==d.date||a.entry<=a.date||a.allow!==(2*a.above>=a.total)||
        typeof a.timely!=='boolean'||a.stocks.length!==10||d.dates.at(-1)!==d.date||
        a.stocks.some((s,i)=>d.stocks[s.code][1][0]!==i+1||s.close!==d.stocks[s.code][0]))throw Error();
@@ -140,6 +144,7 @@
     calculate();
   }
   function display(d){
+    $('chart').close();
     data=d;
     $('gate').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('demo').hidden=!demo;
     text('exit',demo?'예시 닫기':'잠그기');
@@ -173,7 +178,7 @@
     document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
     data.latest.stocks.forEach((s,i)=>{
       if(filter==='new'&&s.previous||filter==='up'&&!(s.previous>i+1))return;
-      const btn=action('',()=>{select(s);if(innerWidth<=960)$('plan').scrollIntoView({block:'start'})});
+      const btn=action('',()=>{select(s);openChart(s)});
       btn.className='grid';btn.setAttribute('aria-pressed',selected===s);
       const stock=el('span',s.name),price=el('span',won(s.close)),a=stats(s);
       stock.append(el('small',(s.market==='KOSPI'?'코스피':'코스닥')+' · '+s.code+(s.previous===0?' · 신규':s.previous>i+1?' · ▲'+(s.previous-i-1):'')));
@@ -184,6 +189,52 @@
     const n=$('rows').childElementCount;text('count',n);
     if(!n)$('rows').append(el('p','해당 종목이 없습니다.','empty'));
   }
+  let chartCache,chartTask;
+  async function loadCharts(date){
+    for(const [i,url] of ['https://raw.githubusercontent.com/'+ROOT+'/main/chart-latest.json?d='+date,
+      'https://api.github.com/repos/'+ROOT+'/contents/chart-latest.json?ref=main'].entries()){
+      try{
+        const res=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000),
+          headers:i?{Accept:'application/vnd.github.raw+json'}:{}});
+        if(!res.ok)continue;
+        const item=await res.json();
+        if(item.date!==date||item.version!=='engistock.chart.1'||item.recipient!==packet.recipient)continue;
+        const decoded=await decrypt(key,item,true);
+        if(data.date===date)chartCache=decoded;
+        return decoded;
+      }catch{}
+    }
+    throw Error('chart');
+  }
+  async function openChart(s,held){
+    const d=data,code=s.code;
+    const trade=held||trades.find(t=>!t.sale&&t.code===code);
+    const cost=trade?trade.cost:value('open');
+    const levels=cost>0&&cost<1e9?[cost,trade?trade.line:Math.floor(cost*(1-s.stop)+1e-7),Math.ceil(cost*115/100)]:[];
+    const ticket=window.candles.begin(s,fmt(d.date),demo,!!held);
+    $('chartLinks').replaceChildren(stockLinks(code));
+    try{
+      let chart;
+      if(demo){
+        const pick=d.latest.stocks.find(item=>item.code===code);
+        if(!pick)throw Error();
+        chart=window.candles.sample(pick,d.stocks[code][1][1][0]);
+      }
+      else{
+        if(chartCache?.date!==d.date){
+          if(!chartTask)chartTask=loadCharts(d.date).finally(()=>chartTask=null);
+          await chartTask;
+        }
+        const pair=chartCache?.stocks[code];
+        if(chartCache?.date!==d.date||!pair||pair[1].at(-1)[3]!==d.stocks[code]?.[0]||
+          pair[1].at(-1)[7]!== (d.stocks[code]?.[1]?.[1]?.[0]??null))throw Error();
+        chart=[chartCache.days.slice(-pair[1].length),...pair];
+      }
+      window.candles.show(ticket,chart,levels,!!trade);
+    }catch{window.candles.failed(ticket)}
+  }
+  $('chartBtn').onclick=()=>openChart(selected);
+  $('toPlan').onclick=()=>{$('chart').close();$('plan').scrollIntoView({block:'start'})};
   function stockLinks(code){
     const box=el('div','','stockLinks');
     if(demo||!/^[A-Z0-9]{6}$/.test(code))return box;
@@ -299,7 +350,7 @@
       if(t.sale){
         pos.append(row(t.sale.day+' 전량 매도 · '+money(t.sale.price),money((t.sale.price-t.cost)*t.shares)+' (비용 전)'));
       }else{
-        pos.append(stockLinks(t.code));
+        pos.append(action('일봉 · 수급 · 점수 보기 ↗',()=>openChart(t,t)),stockLinks(t.code));
         const quote=data.stocks[t.code],buy=t.bought.replaceAll('-',''),dates=data.dates;
         const state=el('b','','low'),idx=dates.indexOf(buy),age=idx<0?0:dates.length-idx;
         let reason='';
