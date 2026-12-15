@@ -1,9 +1,9 @@
 name: EngiStock Namuh daily
 on:
   schedule:
-    # KST Mon-Fri at 18:17, 19:17, 21:17 and 23:17, then 08:12 / 08:42 / 10:17 on weekdays.
+    # KST Mon-Fri at 18:17, 19:17, 21:17 and 23:17, then 05:17, 06:17, 07:17, 08:17 and 10:17 on weekdays.
     - cron: '17 9,10,12,14 * * 1-5'
-    - cron: '12,42 23 * * 0-4'
+    - cron: '17 20,21,22,23 * * 0-4'
     - cron: '17 1 * * 1-5'
   workflow_dispatch:
     inputs:
