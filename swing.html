@@ -8,9 +8,9 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
-<link rel="stylesheet" href="./swing.css?v=4">
-<script src="./candles.js?v=4" defer></script>
-<script src="./swing.js?v=4" defer></script>
+<link rel="stylesheet" href="./swing.css?v=5">
+<script src="./candles.js?v=5" defer></script>
+<script src="./swing.js?v=5" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -80,13 +80,14 @@
 <footer>전일 종가 기반 · 실시간 호가 및 계좌 연동 없음 · 주문 기능 없음</footer>
 <dialog id="chart" aria-labelledby="chartName">
 <div class="inline"><h2 id="chartName"></h2><button id="closeChart">닫기 ✕</button></div>
-<p id="chartDate"></p><p id="chartMsg" role="status"></p>
+<p id="chartDate"></p>
+<div class="inline" id="pager"><button id="prevChart">‹ 이전</button><span id="chartPosition" aria-live="polite"></span><button id="nextChart">다음 ›</button></div><p id="chartMsg" role="status"></p>
 <section id="chartBody" hidden>
 <div class="inline"><strong id="quote"></strong><div class="filters"><button id="days20">20일</button><button id="days60">60일</button></div></div>
 <p id="ohlc"></p><div id="averages"></div>
 <canvas id="candles" height="396" tabindex="0" aria-label="일봉, 거래량, 순매수와 점수. 좌우 방향키 또는 터치로 날짜 이동"></canvas>
-<div id="dailyValues"></div><div id="guide"></div>
-<p class="help">봉을 눌러 날짜별 값을 확인하세요. 거래량과 순매수는 주 단위입니다. 이동평균은 연속 종가 기준이며 자료가 부족한 구간은 비워 둡니다. 점수는 현재 기준을 과거 신호에 적용한 값입니다.</p>
+<div id="dailyValues"></div><p id="signalDay"></p><div id="guide"></div>
+<p class="help">좌우로 밀면 종목이 바뀝니다. 봉을 누르거나 길게 눌러 이동하면 날짜별 값을 볼 수 있습니다. 거래량과 순매수는 주 단위입니다. 이동평균은 연속 종가 기준이며 자료가 부족한 구간은 비워 둡니다. 과거 순위와 점수는 당일 종가 자료로 재계산한 값입니다. 시장 조건과 실제 장전 발행 여부는 별개입니다.</p>
 </section>
 <div id="chartLinks"></div><button class="main" id="toPlan">매매 계획 보기</button>
 </dialog>

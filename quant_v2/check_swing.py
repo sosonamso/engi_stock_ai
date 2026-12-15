@@ -24,7 +24,8 @@ def main():
     def encode():
         return json.dumps(dict(date=a['date'],version=s.VERSION,packet=s.seal(payload,secret.public_key())))
     raw=encode()
-    pairs={code:[[q[0]]*119,[[q[0],q[0],q[0],q[0],100,None,0,q[1][1][0]]]*60] for code,q in stocks.items()}
+    pairs={code:[[q[0]]*119,[[q[0],q[0],q[0],q[0],100,None,0,q[1][1][0],q[1][0],1]]*60] for code,q in stocks.items()}
+    pairs[a['stocks'][1]['code']][1][-2]=[100,100,100,100,100,None,None,None,3,0]
     candles=dict(date=a['date'],days=[x['date'] for x in days[-60:]],stocks=pairs)
     encrypted=json.dumps(dict(version=chart.VERSION,date=a['date'],packet=s.seal(candles,secret.public_key(),size=chart.SIZE,aad=chart.AAD)))
     errors=[]
@@ -32,7 +33,7 @@ def main():
         k=Path(tmp)/'demo.key'
         k.write_bytes(secret.private_bytes(serialization.Encoding.DER,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
         browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
-        ctx=browser.new_context(viewport={'width':1360,'height':940},locale='ko-KR',timezone_id='Asia/Seoul')
+        ctx=browser.new_context(has_touch=True,viewport={'width':1360,'height':940},locale='ko-KR',timezone_id='Asia/Seoul')
         def serve(route):
             req=route.request
             u=urlparse(req.url)
@@ -73,6 +74,18 @@ def main():
             p.set_viewport_size(dict(width=width,height=850))
             assert p.locator('#chart').evaluate('el=>el.scrollWidth<=el.clientWidth'),width
         p.set_viewport_size(dict(width=390,height=870))
+        dev=ctx.new_cdp_session(p)
+        def slide(xs):
+            box=p.locator('#candles').bounding_box()
+            for j,x in enumerate(xs):
+                dev.send('Input.dispatchTouchEvent',dict(type='touchStart' if j==0 else 'touchMove',
+                    touchPoints=[dict(x=box['x']+x,y=box['y']+100)]))
+            dev.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        expect(p.locator('#prevChart')).to_be_disabled()
+        slide([280,210,115,50])
+        expect(p.locator('#chartName')).to_contain_text('모의에너지')
+        slide([50,120,180,270])
+        expect(p.locator('#chartName')).to_contain_text('가상테크')
         p.click('#days20')
         p.locator('#candles').press('ArrowLeft')
         expect(p.locator('#quote')).to_contain_text('12.11')
@@ -93,6 +106,10 @@ def main():
         p.locator('#rows button').nth(1).click()
         expect(p.locator('#dailyValues')).to_contain_text('점수 45')
         expect(p.locator('#dailyValues')).to_contain_text('외국인 —')
+        expect(p.locator('#signalDay')).to_contain_text('B 2위')
+        p.locator('#candles').press('ArrowLeft')
+        expect(p.locator('#signalDay')).to_contain_text('유사 표본 부족')
+        expect(p.locator('#guide')).to_be_hidden()
         p.click('#toPlan')
         # Chromium on Linux has no Android intent handler. Substitute an in-page target.
         app.evaluate("el=>el.href='#launch-test'")

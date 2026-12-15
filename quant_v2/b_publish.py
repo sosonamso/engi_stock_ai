@@ -20,7 +20,7 @@ SWING = os.environ.get('ENGI_REPORT') == 'swing'
 CHART = os.environ.get('ENGI_REPORT') == 'chart'
 if CHART:
     URL = URL.replace('b-latest.json','chart-latest.json')
-    LENGTH = {'engistock.chart.1':5500000}
+    LENGTH = {'engistock.chart.1':5500000,'engistock.chart.2':5500000}
 if SWING:
     URL = URL.replace('b-latest.json','swing-latest.json')
     LENGTH = {'engistock.swing.1':700000}

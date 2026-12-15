@@ -18,7 +18,10 @@ def frame(day,payload,arr,*,bars=False):
             raise ValueError('key')
         if r[12]=='OK':
             prices[key]=(r[16],float(r[18]),float(r[21]),float(r[19]),float(r[20]),int(r[4]))
-            if bars: prices[key]+=tuple(map(int,r[5:9]))
+            if bars:
+                # Nonpositive codes describe why this bar did not receive a B rank.
+                reason=-3 if r[13] not in clean.COMMON else -2 if int(r[23])<252 else -1 if float(r[24])<2e9 else 0
+                prices[key]+=(*map(int,r[5:9]),reason)
         else:
             prices[key]=None if r[12]=='NO_VOLUME' else False
         if r[-1]=='1':

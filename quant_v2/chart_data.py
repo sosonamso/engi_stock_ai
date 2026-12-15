@@ -9,7 +9,7 @@ import swing_scores as scores
 import investor_input
 import nh_sync
 
-VERSION='engistock.chart.1'
+VERSION='engistock.chart.2'
 SIZE=5500000
 AAD=b'EngiStock/Chart/1'
 WINDOW=60
@@ -33,7 +33,7 @@ def flows(store,key,days):
             if raw: load(raw['flow.csv'],d)
     return out
 
-def series(frames,k,flow,points):
+def series(frames,k,flow,points,ranks,allow):
     # Stop at missing observations and price-basis changes. Never draw across splits.
     last=frames[-1][0][1][k]
     code=k[1].decode()
@@ -42,7 +42,7 @@ def series(frames,k,flow,points):
         d=f[0];p=f[1].get(k)
         if not p or p[0]!=last[0] or abs((p[5]/p[1])/(last[5]/last[1])-1)>1e-6:break
         if len(bars)<WINDOW:
-            bars.append([p[5],*p[6:10],*flow[d].get(code,[None,None]),points[d].get(k)])
+            bars.append([p[5],*p[6:10],*flow[d].get(code,[None,None]),points[d].get(k),ranks[d].get(k,p[10]),allow[d]])
         else:
             closes.append(p[8])
     return [closes[::-1],bars[::-1]]
@@ -53,16 +53,19 @@ def build(store,key,date):
     if days[-1]!=date:raise ValueError('chart clock')
     flow=flows(store,key,days)
     ref=scores.baseline(store,key)
-    models={};points={}
+    models={};points={};ranks={};allow={}
     for (day,px,keys,x,_),_ in frames[-WINDOW:]:
         y=day[:4]
         if y not in models:
             prior=[names[s] for s in sources if s.split('_')[1][:4]<y]
             models[y]=b.weights_for(store,key,y,hashlib.sha256(b.encode(prior)).hexdigest())
         m=scores.regime(x)
-        buckets=np.searchsorted(ref['edges'],b.design(x)@models[y])
+        raw=b.design(x)@models[y]
+        buckets=np.searchsorted(ref['edges'],raw)
+        ranks[day]={keys[i]:j+1 for j,i in enumerate(np.lexsort((-x[:,44],-raw)))}
+        allow[day]=int(m>=3)
         points[day]={k:z[0] for k,i in zip(keys,buckets) if (z:=ref['stats'].get(f'{m}-{i}'))}
-    stocks={k[1].decode():series(frames,k,flow,points) for k,p in px.items() if p}
+    stocks={k[1].decode():series(frames,k,flow,points,ranks,allow) for k,p in px.items() if p}
     print('CHART_READY',date,len(stocks),len(days),len(flow[date]),flush=True)
     return dict(date=date,days=days,stocks=stocks)
 
@@ -76,7 +79,7 @@ def main():
     current=publisher.api()
     if current:
         old=publisher.validate(base64.b64decode(current['content']))
-        if old['date']==date and old['recipient']==fp:
+        if old['date']==date and old['recipient']==fp and old['version']==VERSION:
             print('CHART_CURRENT',date)
             return
     obj=build(b.Draft(),os.environ['KRX_TOKEN'].strip(),date)

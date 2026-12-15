@@ -72,7 +72,7 @@
     line(0,scoreY(50),right,scoreY(50),'#233948');
     trace(rows.map(a=>a[7]),scoreY,'#bfafff');
     ctx.setLineDash([4,4]);
-    levels.forEach((v,j)=>line(0,Y(v),right,Y(v),['#eef5ff',blue,red][j]));
+    if(index===days.length-1)levels.forEach((v,j)=>line(0,Y(v),right,Y(v),['#eef5ff',blue,red][j]));
     line(X(index),4,X(index),378,'#b5ccdd');ctx.setLineDash([]);
     label(date(days[start]),0,392);
     if(start<days.length-1)label(date(days.at(-1)),right,392,sub,'right');
@@ -81,6 +81,11 @@
     text('quote',date(days[index])+'  '+fmt(c)+'원');
     text('ohlc','시 '+fmt(o)+'   고 '+fmt(hp)+'   저 '+fmt(l)+'   종 '+fmt(c));
     chips('dailyValues',['거래량 '+fmt(v),'외국인 '+fmt(f),'기관 '+fmt(g),'점수 '+fmt(score)]);
+    const [, , , , , , , ,rank,allowed]=rows[index];
+    const msg=rank>0?'B '+rank+'위'+(score==null?' · 유사 표본 부족':''):
+      ({0:'적격 대상 제외','-1':'거래대금 미달','-2':'연속 252일 미만','-3':'보통주 대상 제외'})[rank];
+    text('signalDay',msg?date(days[index])+' · '+msg+' · '+(allowed?'시장 조건 충족':'시장 관망'):'');
+    $('guide').hidden=index!==days.length-1||!levels.length;
     buttons.forEach((b,j)=>b.textContent=periods[j]+'일\n'+fmt(means[j][index]));
   }
   function range(n){
@@ -91,8 +96,33 @@
   $('days20').onclick=()=>range(20);$('days60').onclick=()=>range(60);
   function move(i){index=Math.max(start,Math.min(rows.length-1,i));draw()}
   function pick(e){move(start+Math.floor((e.clientX-canvas.getBoundingClientRect().left)/step))}
-  canvas.onpointerdown=pick;
-  canvas.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')pick(e)};
+  let drag;
+  dialog.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary){drag=null;return}
+    if(e.button!==0||e.target.closest('button,a')||e.target===dialog)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,plot:e.target===canvas};
+    e.target.setPointerCapture(e.pointerId);
+    if(drag.plot&&e.pointerType==='mouse')pick(e);
+  });
+  dialog.addEventListener('pointermove',e=>{
+    if(!drag){
+      if(e.target===canvas&&e.pointerType==='mouse'&&!e.buttons)pick(e);
+      return;
+    }
+    if(e.pointerId!==drag.id)return;
+    if(!drag.swipe&&Math.abs(e.clientX-drag.x)>12&&e.timeStamp-drag.t<360)drag.swipe=true;
+    if(drag.plot&&!drag.swipe)pick(e);
+  });
+  dialog.addEventListener('pointerup',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const d=drag;drag=null;
+    const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if((d.swipe||e.timeStamp-d.t<360)&&Math.abs(dx)>=48&&Math.abs(dx)>1.5*Math.abs(dy)&&!$('pager').hidden){
+      $(dx<0?'nextChart':'prevChart').click();
+    }else if(d.plot)pick(e);
+  });
+  dialog.addEventListener('pointercancel',()=>drag=null);
+  dialog.addEventListener('close',()=>drag=null);
   canvas.onkeydown=e=>{
     if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(index+(e.key==='ArrowLeft'?-1:1))}
   };
@@ -104,7 +134,8 @@
       text('chartDate',(demo?'연습용 가상 데이터 · ':s.code+' · ')+date+' 기준');
       text('chartMsg','암호화된 차트 불러오는 중…');
       $('chartBody').hidden=true;$('toPlan').hidden=book;
-      dialog.showModal();dialog.scrollTop=0;
+      if(!dialog.open)dialog.showModal();
+      dialog.scrollTop=0;
       return ++ticket;
     },
     failed(id){

@@ -173,11 +173,14 @@
     }
   }
   for(const t of ['picks','book','info'])$(t+'Tab').onclick=()=>showTab(t);
+  function visiblePick(s,i){
+    return filter==='new'?!s.previous:filter==='up'?s.previous>i+1:true;
+  }
   function list(){
     $('rows').replaceChildren();
     document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
     data.latest.stocks.forEach((s,i)=>{
-      if(filter==='new'&&s.previous||filter==='up'&&!(s.previous>i+1))return;
+      if(!visiblePick(s,i))return;
       const btn=action('',()=>{select(s);openChart(s)});
       btn.className='grid';btn.setAttribute('aria-pressed',selected===s);
       const stock=el('span',s.name),price=el('span',won(s.close)),a=stats(s);
@@ -191,14 +194,14 @@
   }
   let chartCache,chartTask;
   async function loadCharts(date){
-    for(const [i,url] of ['https://raw.githubusercontent.com/'+ROOT+'/main/chart-latest.json?d='+date,
+    for(const [i,url] of ['https://raw.githubusercontent.com/'+ROOT+'/main/chart-latest.json?v=2&d='+date,
       'https://api.github.com/repos/'+ROOT+'/contents/chart-latest.json?ref=main'].entries()){
       try{
         const res=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000),
           headers:i?{Accept:'application/vnd.github.raw+json'}:{}});
         if(!res.ok)continue;
         const item=await res.json();
-        if(item.date!==date||item.version!=='engistock.chart.1'||item.recipient!==packet.recipient)continue;
+        if(item.date!==date||!['engistock.chart.1','engistock.chart.2'].includes(item.version)||item.recipient!==packet.recipient)continue;
         const decoded=await decrypt(key,item,true);
         if(data.date===date)chartCache=decoded;
         return decoded;
@@ -206,7 +209,23 @@
     }
     throw Error('chart');
   }
+  function setPager(s,held){
+    const group=held?trades.filter(t=>!t.sale):data.latest.stocks.filter(visiblePick);
+    const at=group.indexOf(s);
+    $('pager').hidden=group.length<2||at<0;
+    text('chartPosition',(held?'보유':'후보')+' '+(at+1)+' / '+group.length+' · 좌우로 밀기');
+    for(const [id,offset] of [['prevChart',-1],['nextChart',1]]){
+      const item=group[at+offset];
+      $(id).disabled=!item||at<0;
+      $(id).onclick=()=>{
+        if(!item||at<0)return;
+        if(!held)select(item);
+        openChart(item,held?item:null);
+      };
+    }
+  }
   async function openChart(s,held){
+    setPager(s,held);
     const d=data,code=s.code;
     const trade=held||trades.find(t=>!t.sale&&t.code===code);
     const cost=trade?trade.cost:value('open');

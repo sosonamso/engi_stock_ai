@@ -44,3 +44,8 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 #averages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 #averages button{white-space:pre-line;line-height:1.35;font-size:clamp(10px,2.95vw,13px);overflow-wrap:anywhere}
 #chartMsg:not(:empty){padding:8px 0}
+#chart{touch-action:pan-y pinch-zoom}
+#pager{margin:7px 0 3px;border-block:1px solid var(--line);font-size:12px;color:var(--sub)}
+#pager button{min-height:40px;padding:6px;color:var(--mint);font-size:14px}
+#pager button:disabled{opacity:.35}
+#signalDay:not(:empty){font-size:12px;color:var(--amber);margin:6px 0}
