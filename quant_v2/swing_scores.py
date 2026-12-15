@@ -55,9 +55,9 @@ def points(mean):
     return min(100,max(0,round(50+1000*mean)))
 
 
-def build(rows):
+def build(rows,cutoff='20260101'):
     # No post-2025 outcomes in thresholds, means, or breadth groups.
-    train=[r for r in rows if r[1]<'20260101']
+    train=[r for r in rows if r[1]<cutoff]
     edges=np.quantile(np.concatenate([r[3] for r in train]),[.10,.25,.5,.75,.9,.95,.98,.99,.995,.999])
     groups={}
     for day,end,m,raw,net in train:
