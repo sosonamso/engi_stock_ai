@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'duel':
+        from .duel import duel
+        duel(db)
     elif mode == 'starts':
         from .exit_stability import starts
         starts(db)
