@@ -1,0 +1,21 @@
+"""Optional manual horizon studies. No account connections or daily writes."""
+import json
+import os
+from pathlib import Path
+
+
+def requested(mode):
+    if mode != 'relative':
+        return False
+    if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
+        return False
+    args = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text()).get('inputs', {})
+    return args.get('study') == mode and str(args.get('horizon')).lower() == 'true'
+
+
+def run(db, mode):
+    if mode == 'relative':
+        from .regimes import study
+    else:
+        raise ValueError('unknown extended horizon')
+    study(db)

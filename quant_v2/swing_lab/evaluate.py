@@ -157,7 +157,10 @@ def main(mode):
     from .data import Panel
     db = Panel()
     print('LAB_READY', mode, db.days, db.n, flush=True)
-    if mode == 'exits':
+    from . import rebuild
+    if rebuild.requested(mode):
+        rebuild.run(db,mode)
+    elif mode == 'exits':
         exits(db)
     elif mode in ('market_lstm', 'market_gru', 'market_cnn', 'market_mlp'):
         from .universe import universe
