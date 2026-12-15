@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'transfer':
+        from .transfer import transfer
+        transfer(db)
     elif mode == 'choice':
         from .choice import choice
         choice(db)
