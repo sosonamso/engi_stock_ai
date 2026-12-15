@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid]
       horizon:
         description: Compare extended holding periods after a partial sale
         required: false

@@ -159,6 +159,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'hybrid':
+        from .hybrid import hybrid
+        hybrid(db)
     elif mode == 'gate':
         from .gate import gate
         gate(db)
