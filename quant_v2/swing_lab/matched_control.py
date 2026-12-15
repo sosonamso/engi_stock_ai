@@ -110,10 +110,12 @@ def matched_control(db):
     replay(db,'halfLow',top,'size',unit=lambda j:.05 if low[j] else .10)
     replay(db,'flat3',safe,'size',unit=.03)
     stocks,daily=make_tables(db,top)
+    market={}
     masks=np.zeros((db.days,2),bool)
     for col,kind in enumerate(('mlp','lstm')):
         p,_,_=train_universe(db,stocks,kind,None,'market',first=2016)
         assert np.isfinite(p).all()
+        market[kind]=p
         masks[daily.t,col]=p.reshape(-1,10).max(1)>=.60
         replay(db,kind,gated(safe,masks[:,col]),'timed')
     selected=masks[:,1]
@@ -125,5 +127,7 @@ def matched_control(db):
     choices['lstm_60']=ranked_rows(stocks,nets['lstm'][:,0],db.days,10,.60)
     for name,rows in choices.items():
         replay(db,name,gated(rows,selected),'duel_lstm',windows=('main','full'))
+    from .four_windows import compare_windows
+    compare_windows(db,top,safe,high,masks,stocks,market,nets['lstm'],choices['lstm_ev'])
     random_caps(db,top,high)
     simulate_rotations(db,top,safe,masks)
