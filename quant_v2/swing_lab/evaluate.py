@@ -25,6 +25,23 @@ def emit(kind, **payload):
     print('LABROW', kind, json.dumps(encode(payload), separators=(',', ':'), allow_nan=False), flush=True)
 
 
+def neural_replication(mode, period, metrics, reference):
+    """Track a numerical change separately from the exact B accounting checks.
+
+    A different BLAS kernel can perturb fitted float32 weights even with a
+    fixed seed. Check that the observed account is valid and report both
+    results. Do not pick runs by agreement with the prior trading result.
+    """
+    observed = {k: metrics[k] for k in reference}
+    assert metrics['n'] > 0 and 0 <= metrics['win'] <= 100
+    assert all(np.isfinite(x) for x in observed.values())
+    matches = all(np.isclose(observed[k], v, rtol=0., atol=.0001)
+                  for k, v in reference.items())
+    emit('replication', mode=mode, period=period, reference=reference,
+         observed=observed, matched=int(matches))
+    return matches
+
+
 @lru_cache(maxsize=12)
 def weights(n, block, reps=4000):
     # Resample disjoint trading-day blocks as units with replacement.

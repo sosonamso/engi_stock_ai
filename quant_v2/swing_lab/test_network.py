@@ -57,3 +57,17 @@ class Ranking(unittest.TestCase):
         a = np.arange(24).reshape(6, 4).astype(float)
         np.testing.assert_allclose(center(a, 3), center(center(a, 3), 3))
         np.testing.assert_allclose(center(a, 3), center(a+np.repeat([10, -10], 3)[:, None], 3))
+
+
+class NumericalRepeat(unittest.TestCase):
+    def test_repeat_reports_changes_and_rejects_invalid_results(self):
+        from unittest.mock import patch
+        from .evaluate import neural_replication
+        with patch('swing_lab.evaluate.emit') as sink:
+            data = dict(n=3, win=100/3, avg=.1)
+            self.assertTrue(neural_replication('check', 'main', data, dict(n=3, win=33.33333)))
+            self.assertFalse(neural_replication('check', 'main', data, dict(n=4, avg=.3)))
+            self.assertEqual(sink.call_args.kwargs['matched'], 0)
+            self.assertEqual(sink.call_args.kwargs['observed'], dict(n=3, avg=.1))
+            with self.assertRaises(AssertionError):
+                neural_replication('check', 'main', dict(data, avg=np.nan), dict(avg=.1))

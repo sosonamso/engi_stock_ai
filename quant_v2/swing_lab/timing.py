@@ -7,7 +7,7 @@ import numpy as np
 from .research import fit_years, context, selected
 from .account import simulate, BASE, EXITS, Costs
 from .diagnostics import summarize
-from .evaluate import compare, emit, validate_returns
+from .evaluate import neural_replication, compare, emit, validate_returns
 from .vintage import COMPARE, DECAY
 from .confirm import rolling
 
@@ -86,7 +86,10 @@ def timing(db):
     specs['meanCap'] = (smooth, BASE, dict(slots=6, unit=.10))
     specs['meanGate'] = (restrict(smooth, gate), BASE, dict(slots=6, unit=.10))
     check = simulate(db, same, COMPARE['main']).metrics()
-    np.testing.assert_allclose([check['n'], check['win']], [176, 61.363636], atol=.0001)
+    neural_replication('sameDay', 'main', check, dict(n=176, win=61.3636364))
+    # Selection above a threshold must produce exactly the same dates as
+    # comparison with the maximum score, independently of the trained weights.
+    assert [bool(row) for row in prob_only] == [bool(row) for row in same]
     compare(db, specs, windows=COMPARE)
     focus = {k: specs[k] for k in ['B','sameDay','dayATR','dayCombo','dayRisk','dayTight','ctx60','protect','halfNormal']}
     rolling(db, focus, first=2016, sessions=504)

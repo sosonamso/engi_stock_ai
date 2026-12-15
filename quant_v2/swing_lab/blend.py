@@ -5,7 +5,7 @@ import numpy as np
 
 from .account import BASE, simulate
 from .diagnostics import calendar
-from .evaluate import emit, compare, validate_returns, WINDOWS
+from .evaluate import neural_replication, emit, compare, validate_returns, WINDOWS
 from .relative import learn
 from .vintage import COMPARE
 from .confirm import rolling
@@ -44,7 +44,10 @@ def blend(db):
                         opts.append([i for i in r if i in keep])
                     specs[f'{name}atr{n}'] = (opts, BASE, {})
     m = simulate(db, specs['crossNNw20'][0], WINDOWS['main']).metrics()
-    np.testing.assert_allclose([m['total'], m['n']], [200.67, 572], atol=.005)
+    neural_replication('crossNNw20', 'main', m, dict(n=572, total=200.6705937))
+    # Verify the mixture directly, independent of which tickers a refit picks.
+    composite = .8*base + .2*calendar(db, arrays['crossNN'], first=2016)
+    assert specs['crossNNw20'][0] == db.top(composite)
     compare(db, specs, windows=COMPARE)
     focus = {k: specs[k] for k in ['B', 'crossNNw20', 'polyw20', 'directw20', 'bagw20', 'crossNNatr8']}
     rolling(db, focus, sessions=252)

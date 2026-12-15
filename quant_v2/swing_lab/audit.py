@@ -5,7 +5,7 @@ import numpy as np
 
 from .account import BASE, simulate
 from .diagnostics import summarize, auc
-from .evaluate import compare, emit, WINDOWS, aggregate, interval, resample
+from .evaluate import neural_replication, compare, emit, WINDOWS, aggregate, interval, resample
 from .research import fit_years, context, selected
 
 
@@ -123,7 +123,8 @@ def audit(db):
     risk = pred['ctx'][:, 3]
     picks, controls, dates = gate_test(db, prob, orders)
     check = simulate(db, picks, WINDOWS['main']).metrics()
-    np.testing.assert_allclose([check['n'], check['win'], check['avg']], [130, 65.3846154, 4.22], atol=.005)
+    neural_replication('ctx60', 'main', check, dict(n=130, win=65.3846154, avg=4.2228382))
+    assert all(pick == [i for i in row if prob[i] >= .60] for row, pick in zip(orders, picks))
     randomize(db, orders, picks)
     downside(db, orders, pred['ctx'])
     specs = {'B': (orders, BASE, {}), 'ctx60': (picks, BASE, {}),
