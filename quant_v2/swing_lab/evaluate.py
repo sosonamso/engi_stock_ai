@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'control':
+        from .matched_control import matched_control
+        matched_control(db)
     elif mode == 'volatility':
         from .volatility import volatility
         volatility(db)
