@@ -74,6 +74,9 @@ jobs:
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
+      # Pin the dispatch path for cross-run comparisons on different x86 host CPUs.
+      OPENBLAS_CORETYPE: 'Haswell'
+      NPY_DISABLE_CPU_FEATURES: 'AVX512F'
       STUDY: ${{ inputs.study }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
