@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review]
       horizon:
         description: Compare extended holding periods after a partial sale
         required: false
@@ -94,12 +94,20 @@ jobs:
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
           /usr/bin/python3 -m unittest test_factors test_b_web test_target30
           /usr/bin/python3 -m unittest discover -s swing_lab -t .
+      - name: Check the latest existing pre-open seal without writing to the archive
+        if: inputs.study == 'review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u -m swing_lab.frozen_review
       - name: Restore private observations from existing encrypted snapshots
+        if: inputs.study != 'review'
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: /usr/bin/python3 -u -m swing_lab.data "$STUDY"
       - name: Compare models offline and emit aggregates
+        if: inputs.study != 'review'
         run: /usr/bin/python3 -u -m swing_lab.evaluate "$STUDY"
       - name: Seal one requested pre-open research record in the existing private draft
         if: inputs.study == 'prospect'
