@@ -7,7 +7,7 @@ import rank_ic as ic
 import clean,factors
 from vault import Draft
 
-def frame(day,payload,arr):
+def frame(day,payload,arr,*,bars=False):
     reader=csv.reader(io.StringIO(payload.decode('utf8'),newline=''))
     if next(reader)!=clean.COLUMNS or arr.dtype!=factors.DTYPE:
         raise ValueError('schema')
@@ -18,6 +18,7 @@ def frame(day,payload,arr):
             raise ValueError('key')
         if r[12]=='OK':
             prices[key]=(r[16],float(r[18]),float(r[21]),float(r[19]),float(r[20]),int(r[4]))
+            if bars: prices[key]+=tuple(map(int,r[5:9]))
         else:
             prices[key]=None if r[12]=='NO_VOLUME' else False
         if r[-1]=='1':

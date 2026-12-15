@@ -168,14 +168,14 @@ def create(store,key):
     return result
 
 
-def seal(obj,public):
+def seal(obj,public,*,size=SIZE,aad=AAD):
     body=gzip.compress(b.encode(obj),mtime=0)
-    if len(body)>SIZE-4:raise ValueError('payload')
+    if len(body)>size-4:raise ValueError('payload')
     aes=b.AESGCM.generate_key(bit_length=256)
     wrapped=public.encrypt(aes,b.padding.OAEP(mgf=b.padding.MGF1(b.hashes.SHA256()),algorithm=b.hashes.SHA256(),label=None))
     iv=os.urandom(12)
-    padded=(len(body).to_bytes(4,'big')+body).ljust(SIZE,b'\0')
-    encrypted=b.AESGCM(aes).encrypt(iv,padded,AAD)
+    padded=(len(body).to_bytes(4,'big')+body).ljust(size,b'\0')
+    encrypted=b.AESGCM(aes).encrypt(iv,padded,aad)
     return base64.b64encode(wrapped+iv+encrypted).decode('ascii')
 
 

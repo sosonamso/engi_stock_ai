@@ -157,7 +157,7 @@ def weights_for(store, key, year, origin):
     return coef
 
 
-def latest_frames(store, key, count):
+def latest_frames(store, key, count, reader=data.frame):
     groups = panel.baseline()
     names, fp, plan, done, lineage = fs.partitions(store, groups)
     labels = list(plan)
@@ -182,7 +182,7 @@ def latest_frames(store, key, count):
                 arr = factors.load(arrays[day+'.npy'])
                 if len(arr) != meta['sessions'][day]['rows']:
                     raise ValueError('eligible count')
-                frames.append(data.frame(day, files[day+'.csv'], arr))
+                frames.append(reader(day, files[day+'.csv'], arr))
                 if len(frames) == count:
                     return frames[::-1], sources, names
     raise ValueError('short history')

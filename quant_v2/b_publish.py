@@ -1,6 +1,7 @@
 """Only the validated fixed-size encrypted envelope may go to this one public path."""
 import base64
 import json
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -16,6 +17,10 @@ LENGTH = {'engistock.b.1': 24576, 'engistock.b.2': 262144}
 
 
 SWING = os.environ.get('ENGI_REPORT') == 'swing'
+CHART = os.environ.get('ENGI_REPORT') == 'chart'
+if CHART:
+    URL = URL.replace('b-latest.json','chart-latest.json')
+    LENGTH = {'engistock.chart.1':5500000}
 if SWING:
     URL = URL.replace('b-latest.json','swing-latest.json')
     LENGTH = {'engistock.swing.1':700000}
@@ -36,9 +41,13 @@ def api(body=None):
                   data=json.dumps(body).encode() if body else None,
                   method='PUT' if body else 'GET',
                   headers={'Authorization': 'Bearer '+os.environ['GH_TOKEN'],
-                           'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
+                           'Accept': 'application/vnd.github.raw+json' if CHART and body is None else 'application/vnd.github+json', 'Content-Type': 'application/json'})
     try:
         with urlopen(req, timeout=30) as res:
+            if CHART and body is None:
+                raw=res.read()
+                sha=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+                return dict(sha=sha,content=base64.b64encode(raw))
             return json.load(res)
     except HTTPError as err:
         if not body and err.code == 404:
@@ -48,7 +57,7 @@ def api(body=None):
 
 def publish(raw):
     new = validate(raw)
-    body = dict(branch='main', message=('Refresh encrypted swing dashboard ' if SWING else 'Refresh encrypted B watchlist ')+new['date'],
+    body = dict(branch='main', message=('Refresh encrypted charts ' if CHART else 'Refresh encrypted swing dashboard ' if SWING else 'Refresh encrypted B watchlist ')+new['date'],
                 content=base64.b64encode(raw).decode('ascii'))
     for i in range(4):
         try:
