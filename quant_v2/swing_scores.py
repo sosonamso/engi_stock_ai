@@ -55,7 +55,7 @@ def points(mean):
     return min(100,max(0,round(50+1000*mean)))
 
 
-def build(rows,cutoff='20260101'):
+def build(rows,cutoff='20260101',*,detail=False):
     # No post-2025 outcomes in thresholds, means, or breadth groups.
     train=[r for r in rows if r[1]<cutoff]
     edges=np.quantile(np.concatenate([r[3] for r in train]),[.10,.25,.5,.75,.9,.95,.98,.99,.995,.999])
@@ -88,7 +88,9 @@ def build(rows,cutoff='20260101'):
                 z += [len(v),v.sum(),len(v)*a[1],(v>0).sum()]
     checks={k:[int(n),round(exp/n,3),round(100*s/n,3),round(100*win/n,1)] for k,(n,s,exp,win) in results.items()}
     print('SWING_CHECK',len(train),len(stats),json.dumps(checks),flush=True)
-    return dict(edges=edges.tolist(),stats=stats,checks=checks)
+    result=dict(edges=edges.tolist(),stats=stats,checks=checks)
+    if detail:result['counts']={k:(r[0],r[1]) for k,r in groups.items()}
+    return result
 
 
 def baseline(store,key):

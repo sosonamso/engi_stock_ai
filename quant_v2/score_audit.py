@@ -35,8 +35,9 @@ def report(split,groups):
           *[round(float(x),3) for x in (np.median(v),100*np.mean(v>0),100*np.mean(v<=-5),min(v),np.mean(delta),100*np.mean(delta>0))],
           int(np.isfinite(a[:,4]).sum()),int(np.isfinite(a[:,2]).sum())]))
 
-def main():
+def main(observer=None):
     store=b.Draft();key=os.environ['KRX_TOKEN'].strip()
+    if observer is not None:observer.load(store,key)
     q=deque();gram=np.zeros((250,250));rhs=np.zeros(250);models={}
     history=[];refs={};prev={};last={};ids={};groups=defaultdict(list);yearly=defaultdict(list)
     def consume():
@@ -48,40 +49,44 @@ def main():
             net=s.realized(q) if len(q)==21 else np.full(len(keys),np.nan)
             if year>='2022':
                 if year not in refs:
-                    refs[year]=s.build(history,year+'0101')
+                    refs[year]=s.build(history,year+'0101',detail=observer is not None)
                     if year=='2026':
                         fixed=json.loads(store.read(s.CACHE,key)['cohorts.json'])
                         assert refs[year]['stats']==fixed['stats']
+                        if observer is not None:fixed['counts']=refs[year]['counts']
                         refs[year]=fixed
                 ref=refs[year]
                 ranks=np.argsort(np.lexsort((-x[:,44],-raw)))+1
                 score=np.array([ref['stats'].get(f'{m}-{j}',[np.nan])[0] for j in np.searchsorted(ref['edges'],raw)])
-                prior=np.array([prev.get(k,np.nan) for k in keys])
-                prev=dict(zip(keys,score))
-                one=horizon(q,1);five=horizon(q,5)
-                base=np.nanmean(five) if np.isfinite(five).any() else np.nan
-                for i,k in enumerate(keys):
-                    v=score[i];p=prior[i];hi=v>=90
-                    tags=['all']
-                    if ranks[i]<=10:tags.append('top10')
-                    if v>=80:tags.append('80')
-                    if v>=95:tags.append('95')
-                    if hi:
-                        tags+=['90','allowed' if m>=3 else 'wait','top90' if ranks[i]<=10 else 'outside']
-                        if x[i,20]<0:tags.append('below20')
-                        if x[i,20]<0 and x[i,21]<0:tags.append('belowBoth')
-                        if len(history)-last.get(k,-100)>20:tags.append('fresh')
-                        last[k]=len(history)
-                    for jump in [10,20,30]:
-                        if v-p>=jump:tags.append('jump'+str(jump))
-                    if p>=90:
-                        tags.append('afterHigh')
-                        if not np.isfinite(v):tags.append('gapSample')
-                        elif p-v>=10:tags.append('drop10')
-                    event=(int(d),ids.setdefault(k,len(ids)),one[i],five[i],100*net[i],five[i]-base)
-                    for tag in tags:
-                        groups[tag].append(event)
-                        if year=='2026' or tag in ('90','all','fresh'):yearly[year,tag].append(event)
+                if observer is not None:
+                    observer.observe(q,ref,raw,m,ranks,score)
+                else:
+                    prior=np.array([prev.get(k,np.nan) for k in keys])
+                    prev=dict(zip(keys,score))
+                    one=horizon(q,1);five=horizon(q,5)
+                    base=np.nanmean(five) if np.isfinite(five).any() else np.nan
+                    for i,k in enumerate(keys):
+                        v=score[i];p=prior[i];hi=v>=90
+                        tags=['all']
+                        if ranks[i]<=10:tags.append('top10')
+                        if v>=80:tags.append('80')
+                        if v>=95:tags.append('95')
+                        if hi:
+                            tags+=['90','allowed' if m>=3 else 'wait','top90' if ranks[i]<=10 else 'outside']
+                            if x[i,20]<0:tags.append('below20')
+                            if x[i,20]<0 and x[i,21]<0:tags.append('belowBoth')
+                            if len(history)-last.get(k,-100)>20:tags.append('fresh')
+                            last[k]=len(history)
+                        for jump in [10,20,30]:
+                            if v-p>=jump:tags.append('jump'+str(jump))
+                        if p>=90:
+                            tags.append('afterHigh')
+                            if not np.isfinite(v):tags.append('gapSample')
+                            elif p-v>=10:tags.append('drop10')
+                        event=(int(d),ids.setdefault(k,len(ids)),one[i],five[i],100*net[i],five[i]-base)
+                        for tag in tags:
+                            groups[tag].append(event)
+                            if year=='2026' or tag in ('90','all','fresh'):yearly[year,tag].append(event)
             if len(q)==21:history.append((d,q[-1][0],m,raw,net))
         if len(q)==21 and q[-1][0]<'20260101':
             keep,y=b.outcomes(q)
@@ -99,6 +104,7 @@ def main():
         if len(q)==21:consume()
     print('END_DATE',q[-1][0])
     while len(q)>1:consume()
+    if observer is not None:return observer.finish(q[0])
     report('pool',groups)
     for year in sorted(refs):report(year,{tag:a for (y,tag),a in yearly.items() if y==year})
 
