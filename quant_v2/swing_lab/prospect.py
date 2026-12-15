@@ -178,7 +178,12 @@ def seal():
 
 if __name__=='__main__':
     try:
-        seal()
+        from . import rebuild
+        if rebuild.requested('prospect'):
+            from .rebuild.paper import seal as extended
+            extended()
+        else:
+            seal()
     except Exception as exc:
         print('SHADOW_FAILED',type(exc).__name__,flush=True)
         sys.exit(1)

@@ -166,7 +166,12 @@ def main():
 
 if __name__=='__main__':
     try:
-        main()
+        from . import rebuild
+        if rebuild.requested('review'):
+            from .rebuild.paper_review import review as extended
+            extended()
+        else:
+            main()
     except Exception as exc:
         print('REVIEW_FAILED',type(exc).__name__,[t.lineno for t in traceback.extract_tb(exc.__traceback__)])
         sys.exit(1)
