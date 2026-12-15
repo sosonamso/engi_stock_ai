@@ -44,7 +44,10 @@ def main(observer=None):
         nonlocal prev
         d,px,keys,x,_=q[0];year=d[:4]
         z=b.design(x)
-        if "20210101"<=d<"20220101" and hasattr(observer,"warm"):observer.warm(q[0])
+        if hasattr(observer,"prehistory"):
+            if "20180101"<=d<"20190101":observer.warm(q[0])
+            if "20190101"<=d<"20220101":observer.prehistory(q,z@models[year],s.regime(x))
+        elif "20210101"<=d<"20220101" and hasattr(observer,"warm"):observer.warm(q[0])
         if d>='20190101':
             raw=z@models[year];m=s.regime(x)
             net=s.realized(q) if len(q)==21 else np.full(len(keys),np.nan)
