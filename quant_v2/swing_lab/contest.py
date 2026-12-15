@@ -22,7 +22,7 @@ def accounts(db, name, orders, task, targets=False, since=2019, brief=False):
                 rule = STAGES[target]
                 r = execute(db,orders,period,test,rule)
                 data = describe(db,r,period in DETAILED and test=='std' and not brief,rule)
-                emit('result', task=task, mode=name, period=period, test=test, target=target,
+                emit('result', task=task, mode=name, period=period, test=test, exitRule=target,
                      signalDays=sum(bool(row) for row in orders[start:end]),**data)
 
 

@@ -24,3 +24,18 @@ class HybridChecks(unittest.TestCase):
         self.assertAlmostEqual(v[4],5.)
         y[0] = np.nan
         self.assertFalse(np.isfinite(summarize_day(y,y)).any())
+
+    def test_account_output_contains_rule_and_count_even_when_no_orders(self):
+        from contextlib import redirect_stdout
+        import io, json
+        from .test_account import fixture, bar
+        from .contest import accounts
+        db = fixture({1:bar(100,120,120)},n=90)
+        for orders, count in (([[0]] + [[]]*89, 1), ([[]]*90,0)):
+            with redirect_stdout(io.StringIO()) as output:
+                accounts(db,'candidate',orders,'stock',targets=True)
+            result = [json.loads(line.split(' ',2)[2]) for line in output.getvalue().splitlines()]
+            data = [r for r in result if r['period']=='main' and r['test']=='std']
+            self.assertEqual([r['target'] for r in data],[count]*3)
+            self.assertEqual([r['exitRule'] for r in data],['all15','all13','all10'])
+            self.assertEqual([r['signalDays'] for r in data],[count]*3)

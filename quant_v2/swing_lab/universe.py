@@ -104,7 +104,7 @@ def report(db,top,table,daily,kind,source,p,prior,seeds):
     if source=='market':
         for label,r in [('date',day),('5',ranked_rows(table,p,db.days)),('60',high)]:
             result = execute(db,r,'long')
-            emit('result',task=source,mode=kind+'_'+label,period='long',test='std',target='all15',
+            emit('result',task=source,mode=kind+'_'+label,period='long',test='std',exitRule='all15',
                  signalDays=sum(bool(a) for a in r[:-1]),**describe(db,result,True))
     for j,seed in enumerate(SEEDS):
         mask[daily.t] = np.max(seeds[j].reshape(-1,10),axis=1)>=.60
