@@ -133,7 +133,7 @@ jobs:
           ENGI_REPORT: chart
           B_OUTPUT: ${{ runner.temp }}/chart-sealed.json
         run: /usr/bin/python3 -u b_publish.py
-      - name: Freeze pre-open rebound watchlist and mark the two virtual accounts
+      - name: Freeze pre-open rebound and VCP signals and mark three paper accounts
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}

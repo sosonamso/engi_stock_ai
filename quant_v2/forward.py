@@ -1,4 +1,6 @@
 """Append-only pre-open shadow accounts. No broker access, orders or user trades."""
+import copy
+import numpy as np
 import hashlib,json,math,os,re,traceback
 from pathlib import Path
 import swing_scores as scores
@@ -53,17 +55,43 @@ def signal(obj,frame,table,prev,clock):
         gate=gate,weak=weak,oversold=5*above<total,above=above,total=total,oldAbove=oldAbove,oldTotal=oldTotal,
         primary=primary,watch=watch[:10],count=len(watch),hints=hints)
 
-def step(acc,day,px,signal,combo):
+def vcp_candidates(frames,obj):
+    """Replay the research template with 220 bars and the last five setups."""
+    from korea_trend import Template
+    if len(frames)<225 or frames[-1][0][0]!=obj['date']:raise ValueError('VCP history')
+    model=Template();model.load(None,None)
+    for f,_ in frames[-225:-6]:model.warm(f)
+    for f,names in frames[-6:]:
+        # Evaluate the pattern even on wait days, then apply today's market gate separately.
+        ranks=np.arange(1,len(f[2])+1) if f[0]!=obj['date'] else np.array(
+            [obj['stocks'][k[1].decode()][1][0] for k in f[2]])
+        model.observe([f],None,None,3,ranks,None)
+    out=[]
+    for k,_ in model.rows[-1][3]['vcp']:
+        code=k[1].decode();close,(rank,stats,stop),_,_=obj['stocks'][code]
+        i=f[2].index(k);x=f[3][i];bar=f[1][k]
+        out.append(dict(code=code,market=b.factors.MARKETS[k[0]],name=names[k],rank=rank,
+            close=close,score=stats[0] if stats else None,stop=stop,segment=bar[0],adjClose=bar[2],
+            vol=float(x[40]),pivot=float(x[26])))
+    return out
+
+def step(acc,day,px,signal,combo,trio=False):
     """Use only the prior locked list, then resolve closing marks. No same-day reuse."""
     results=[];events=[]
     lots=acc['lots'];cash=acc['cash'];nav=acc['nav']
     if signal and signal['timely']:
-        extra=not signal['allow']
-        orders=signal['primary'] if not extra else signal['watch'] if combo and signal['gate'] else []
-        room=2-sum(p['extra'] for p in lots)
+        plans=[]
+        if signal['allow']:
+            if trio and signal.get('vGate'):plans.extend(('V',v) for v in signal['vcp'])
+            plans.extend(('B',v) for v in signal['primary'])
+        elif combo and signal['gate']:
+            plans.extend(('R',v) for v in signal['watch'])
+        room={'R':2-sum(p['extra'] for p in lots),'V':2-sum(p.get('vcp',False) for p in lots)}
         slot=min(nav*.1,cash/max(1,10-len(lots)))
-        for item in orders:
-            if len(lots)>=10 or (extra and room<=0):break
+        for role,item in plans:
+            if len(lots)>=10:break
+            if role!='B' and room[role]<=0:continue
+            extra=role=='R'
             code=item['code'];p=px.get(identity(item))
             reason=None
             if any(l['code']==code for l in lots):reason='held'
@@ -74,13 +102,13 @@ def step(acc,day,px,signal,combo):
                 qty=math.floor(min(cash,slot)/unit)
                 if qty<1:reason='cash'
             if reason:
-                if extra:events.append([item['name'],reason])
+                if extra or role=="V":events.append([item['name'],reason])
                 continue
             cost=qty*unit;cash-=cost
             lots.append(dict(code=code,name=item['name'],market=item['market'],segment=p[0],
                 date=day,basis=p[1],opening=p[5],qty=qty,cost=cost,mark=1.,stop=item['stop'],
-                age=0,pending=False,broken=False,extra=extra))
-            if extra:room-=1
+                age=0,pending=False,broken=False,extra=extra,vcp=role=="V"))
+            if role!="B":room[role]-=1
     kept=[]
     for l in lots:
         p=px.get(identity(l));l['age']+=1
@@ -94,7 +122,9 @@ def step(acc,day,px,signal,combo):
             op,cl,hi,lo=(v/l['basis'] for v in p[1:5])
             price=None
             if not (hi==lo and hi<.72*l['mark']):
-                if l['extra']:price=cl
+                if l.get('vcp'):
+                    if l['age']>=5:price=cl
+                elif l['extra']:price=cl
                 elif l['pending']:price=op
                 elif hi>=1.15-1e-10:price=max(op,1.15)
                 elif l['age']>=20:price=cl
@@ -106,8 +136,8 @@ def step(acc,day,px,signal,combo):
         if amt is None:kept.append(l)
         else:
             cash+=amt;acc['exits']+=1
-            if l['extra']:
-                results.append(dict(name=l['name'],code=l['code'],buy=l['date'],opening=l['opening'],
+            if l['extra'] or l.get('vcp'):
+                results.append(dict(vcp=l.get('vcp',False),name=l['name'],code=l['code'],buy=l['date'],opening=l['opening'],
                     close=close,qty=l['qty'],pnl=round(amt-l['cost']),net=amt/l['cost']-1))
     value=cash+sum(l['opening']*l['qty']*l['mark'] for l in kept)
     if not math.isfinite(value) or value<=0 or cash<-.01 or len(kept)>10:raise ValueError('account')
@@ -131,9 +161,19 @@ def settle(state,day,px):
         kind='late' if not prior or not prior['timely'] else 'signal' if active else 'base' if prior['allow'] else 'wait',
         candidates=[i['name'] for i in prior['watch']] if active else [],events=events,results=results,
         base=round(state['base']['nav']),combo=round(state['combo']['nav'])))
+    if 'trio' in state:
+        exits,skips=step(state['trio'],day,px,prior,True,True)
+        v=[r for r in exits if r['vcp']]
+        state['vTrades']+=len(v)
+        state['vWins']+=sum(r['net']>0 for r in v)
+        state['vProfit']+=sum(r['pnl'] for r in v)
+        state['history'][-1].update(trio=round(state['trio']['nav']),vResults=v,
+            vNames=[i['name'] for i in prior['vcp']] if prior and prior.get('vGate') and prior['timely'] else [],
+            vSkipped=skips if prior and prior.get('vGate') else [],
+            vBought=[l['name'] for l in state['trio']['lots'] if l.get('vcp') and l['date']==day])
     del state['history'][:-90]
 
-def update(store,key,obj):
+def update(store,key,obj,scan=vcp_candidates):
     day=obj['date']
     stamps=sorted(m[1] for name in store.assets if (m:=re.fullmatch(PREFIX+r'(\d{8})-\d+-[a-f0-9]{64}\.es1',name)))
     if len(stamps)!=len(set(stamps)) or (stamps and stamps[-1]>day):raise ValueError('ledger conflict')
@@ -142,13 +182,23 @@ def update(store,key,obj):
         last=stamps[-1]
         state=json.loads(store.read(PREFIX+last,key)['book.json'])
         if state['version']!=VERSION or state['next']['date']!=last:raise ValueError('ledger date')
-        if last==day:return state
+        if last==day:
+            if 'trio' not in state:
+                # Validate the upgrade without rewriting a previously frozen signal.
+                scan(b.latest_frames(store,key,225)[0],obj)
+                print('VCP_MIGRATION_CHECKED')
+            return state
     due=b.posting.sessions_after(stamps[-1],day) if stamps else []
-    frames,_,_=b.latest_frames(store,key,max(2,len(due)))
+    frames,_,_=b.latest_frames(store,key,max(225,len(due)))
     if due and [f[0] for f,_ in frames[-len(due):]]!=due:raise ValueError('data gap')
     for f,_ in frames[len(frames)-len(due):]:settle(state,f[0],f[1])
     frame,table=frames[-1]
+    candidates=scan(frames,obj)
     sig=signal(obj,frame,table,frames[-2][0],b.collect.today())
+    sig.update(vcp=candidates,vGate=sig['weak'] and sig['above']*10>=7*sig['total'])
+    if 'trio' not in state:
+        state.update(trio=copy.deepcopy(state['combo']),vTrades=0,vWins=0,vProfit=0,
+                     vStart=sig['entry'] if sig['timely'] else b.next_open(sig['entry']))
     state['next']=sig
     state.setdefault('start',sig['entry'] if sig['timely'] else b.next_open(sig['entry']))
     if len(store.assets)>=990:raise ValueError('capacity')

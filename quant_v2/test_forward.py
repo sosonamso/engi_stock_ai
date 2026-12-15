@@ -31,7 +31,33 @@ class Tests(unittest.TestCase):
         return d,self.px,self.keys,x,None
     def save(self):
         with patch.object(f.b,'latest_frames',return_value=(self.frames,None,None)),patch.object(f.b.collect,'today',return_value=self.clock):
-            return f.update(self.store,'test',self.obj)
+            return f.update(self.store,'test',self.obj,lambda frames,obj:[])
+    def test_trio(self):
+        a=self.save();sig=a['next']
+        v=[dict(x) for x in sig['primary'][:3]]
+        sig.update(allow=True,gate=False,vGate=True,vcp=v)
+        px=self.px.copy()
+        for n in range(1,6):
+            for k in self.keys:px[k]=('A',100,100+n,120,98,100)
+            f.settle(a,str(20261214+n),px)
+            if n==1:
+                self.assertEqual(len(a['trio']['lots']),2)
+                self.assertEqual(a['base'],a['combo'])
+                self.assertEqual(a['base']['exits'],10)
+            self.assertEqual(a['vTrades'],2 if n==5 else 0)
+        self.assertEqual(a['vWins'],2)
+        self.assertEqual(len(a['history'][-1]['vResults']),2)
+    def test_pattern(self):
+        fs=[]
+        for j in range(225):
+            frame=self.frame(str(20261000+j) if j<224 else self.obj['date'],12)
+            x=frame[3];x[-1,4]=1;x[-1,25]=.45;x[-1,26]=-.01;x[-1,41]=.5
+            if j==224:x[-1,26]=.03;x[-1,40]=2
+            c=100+j*.2;w=max(1,(225-j)*.4)
+            fs.append(((frame[0],{k:('A',c,c,c+w,c-w,c) for k in self.keys},*frame[2:]),self.names))
+        self.assertEqual([v['code'] for v in f.vcp_candidates(fs,self.obj)],['000011'])
+        fs[-1][0][3][-1,40]=1
+        self.assertFalse(f.vcp_candidates(fs,self.obj))
     def test_lock(self):
         a=self.save();sig=a['next']
         self.assertTrue(sig['gate'] and sig['oversold'] and sig['timely'])
