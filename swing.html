@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>장전 점검 · EngiStock</title>
+<link rel="stylesheet" href="./swing.css?v=1">
+<script src="./swing.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="./?tab=kr"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 26 12 5h7L8 26zm11 0L23 5h7L19 26zm11 0 5-10 4 10z"/></svg>Engi<span>Stock</span></a>
+<nav><b>장전 점검</b><a href="./b.html">수익률 추적</a><a href="./?tab=kr">스캐너</a></nav>
+<button id="refresh" aria-label="최신 순위 다시 확인"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button><button id="exit" hidden>잠그기</button>
+</div></header>
+<main class="wrap">
+<div id="notice" role="status"></div>
+<section id="gate">
+<div class="landing">
+<div class="eyebrow">KOREA &nbsp; / &nbsp; MODEL B</div>
+<h1>장전 점검</h1>
+<p>시장 조건부터 종목별 손절선까지<br>시가 진입 전에 확인하세요.</p>
+<div id="publicDate">최근 종가 확인 중</div>
+<svg viewBox="0 0 350 105" class="art" aria-hidden="true"><defs><pattern id="mesh" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25V0H25" stroke="#24403e" fill="none"/></pattern></defs><rect width="350" height="105" fill="url(#mesh)"/><path d="M3 86 27 74 45 81 85 50 108 56 136 38 163 63 183 55 205 62 230 42 251 46 277 24 306 36 344 10" stroke="#60e7bb" stroke-width="3" fill="none"/><circle cx="344" cy="10" r="5" fill="#60e7bb"/></svg>
+</div>
+<div class="login"><h2>내 대시보드 열기</h2>
+<p>기존 TOP 10의 <b>EngiStock-B.engikey</b> 파일을 선택하세요. 키는 이 브라우저 안에서만 사용됩니다.</p>
+<input type="file" id="keyFile" hidden>
+<button id="choose" class="main">키 파일로 열기</button>
+<label class="check"><input type="checkbox" id="saveKey"> 개인 기기에서 자동으로 열기</label>
+<button id="example">가상 종목으로 둘러보기 →</button>
+</div>
+</section>
+<section id="board" hidden>
+<div id="demo" hidden>연습 화면 · 가상 종목과 예시 금액입니다. 실제 매매에 사용하지 마세요.</div>
+<div class="title"><div><div class="eyebrow">KOREA &nbsp; / &nbsp; MODEL B</div><h1>장전 점검</h1></div><div class="when"><b id="date"></b><small id="updated"></small></div></div>
+<div class="summary card">
+<div class="signal"><div class="inline"><b id="badge"></b><span id="entry"></span></div><h2 id="headline"></h2><p id="reason"></p></div>
+<div class="breadth"><small>20일선 위 종목 비율</small><strong id="share"></strong><p id="ratio"></p></div>
+<div class="history"><div class="inline"><small id="historyLabel"></small><small>기준 50%</small></div><svg viewBox="0 0 320 78" role="img" aria-label="시장 참여 비율 추이"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#50e4bb" stop-opacity=".34"/><stop offset="1" stop-color="#50e4bb" stop-opacity="0"/></linearGradient></defs><path d="M0 39H320" stroke="#798a9c" stroke-dasharray="4 4"/><path id="area" fill="url(#fade)"/><path id="trend" fill="none" stroke="#5de2ba" stroke-width="2.2" stroke-linejoin="round"/><circle id="dot" r="4" fill="#6cf5cb"/></svg></div>
+</div>
+<button id="attention" hidden></button><div class="tabs"><button id="picksTab" aria-pressed="true">오늘의 순위</button><button id="bookTab" aria-pressed="false">내 매매 <span id="bookCount"></span></button><button id="infoTab" aria-pressed="false">점수 검증</button></div>
+<div id="bookView" hidden>
+<div class="card"><div class="sectionTitle"><h2>보유 종목</h2><button id="add">＋ 매수 기록</button></div><div id="holdings"></div><p class="help">매일 종가 기준으로 확인합니다. 점수 변화는 참고용이며 종가 손절 규칙과 별개입니다. 2% 이내 접근과 10점 이상 하락은 참고 경보입니다. 최근 22거래일 범위에서 종가를 확인하며 거래정지·분할·체결 여부는 증권사에서 확인하세요.</p></div>
+<details class="card"><summary>청산 기록</summary><div id="sold"></div></details>
+<div class="storage"><p>기록은 현재 브라우저에만 암호화해 저장됩니다. 기기를 바꾸거나 사이트 데이터를 지우기 전에 백업하세요. 백업 파일은 평문이므로 개인 저장 공간에 보관하세요.</p><button id="export">기록 내보내기</button><button id="import">백업 복원</button><input hidden type="file" id="backup" accept=".json"></div>
+</div>
+<section class="card methodology" id="infoView" hidden><h2>오늘 순위와 과거 기준 점수</h2>
+<p>순위는 오늘 적격 종목 안에서의 B 순서입니다. 점수는 2019~2025년 비슷한 신호가 낸 비용 차감 평균 수익률에 고정 기준을 적용합니다. 0%는 50점, +1%는 60점, −1%는 40점입니다. 0~100점으로 제한하며 승률과는 다릅니다.</p>
+<p>각 연도 직전까지 확정된 자료로 모델을 학습했습니다. B 원점수는 과거 전체 분포의 11개 구간으로, 시장 상황은 20일선과 60일선 위 종목 비율로 6가지로 나눴습니다. 같은 구간에 거래 100건과 신호일 40일이 모두 있어야 점수가 나옵니다.</p>
+<p>각 신호를 독립적으로 다음 시가에 진입해 +15% 익절, 2 ATR 종가 손절 후 다음 시가 청산, 최대 20거래일로 계산했습니다. 편도 수수료 0.015%, 슬리피지 0.05%, 매도세를 적용했습니다. 시장 진입 허용 여부와 무관하게 집계하며, 시가 갭 28% 초과, 가격 단절 등 미확정 표본은 제외합니다.</p>
+<h2>2026년 후속 구간 비교</h2><p>12월 11일까지 20거래일 관찰이 끝난 신호입니다. 동일 종목·기간이 겹치며 과거에 연구한 기간입니다. 2026년에는 TOP 10의 60점 이상 집단이 50~59점 집단보다 낮았습니다. 점수만으로 매수와 청산을 결정하지 마세요. 실계좌 성과나 미래 수익 보장이 아닙니다.</p><div id="checks"></div></section>
+<div class="layout" id="picksView">
+<section class="card ranks">
+<div class="sectionTitle"><h2>관심 종목 <span id="count"></span></h2><div class="filters"><button data-filter="all" aria-pressed="true">전체</button><button data-filter="new" aria-pressed="false">신규</button><button data-filter="up" aria-pressed="false">순위 상승</button></div></div>
+<div class="caveat">과거 기준 점수 · 2026년 검증에서 고득점 우위가 확인되지 않았습니다.</div><div class="grid labels"><span>순위</span><span>종목명</span><span>종가 · 등락률</span><span>점수</span><span>과거 평균</span></div>
+<div id="rows"></div>
+</section>
+<aside class="card" id="plan">
+<div class="inline"><small id="ticker"></small><button id="back">목록 ↑</button></div>
+<h2 id="company"></h2><p id="price"></p>
+<div class="scoreBox"><div class="inline"><strong id="score"></strong><b id="mean"></b></div><p id="stats"></p><p id="recent"></p></div>
+<div class="levels"><div><small>종가 손절선</small><b id="stop"></b></div><div><small>익절 기준 +15%</small><b id="take"></b></div></div>
+<label>예상 시가 또는 체결가 (원)<input id="open" inputmode="numeric" autocomplete="off"></label>
+<div id="gap"></div>
+<div class="pair"><label>계좌 평가액 (원)<input id="capital" inputmode="numeric" autocomplete="off" placeholder="직접 입력"></label><label>매수 가능 현금 (원)<input id="cash" inputmode="numeric" autocomplete="off" placeholder="직접 입력"></label></div>
+<label>한 종목의 계획 손실 한도<select id="risk"><option value="0.005">계좌의 0.5%</option><option value="0.0075">계좌의 0.75%</option><option value="0.0025">계좌의 0.25%</option><option value="0">비중 한도만 적용</option></select></label>
+<label class="check"><input id="held" type="checkbox"> 이미 보유 중이거나 매수할 수 없는 종목</label>
+<div class="result" aria-live="polite"><div class="inline"><span>예상 수량 상한</span><strong id="qty"></strong></div><div class="inline"><span>매수 금액</span><b id="amount"></b></div><div class="inline"><span>손절선 기준 손실</span><b id="loss"></b></div><p id="guard"></p></div>
+<button id="record" class="main">매수 체결 기록하기</button><p class="help">종목당 계좌의 10% 이내, 최대 10종목입니다. 보유 수와 다른 주문에 배정한 현금은 직접 확인하세요. 계좌 평가액과 현금은 저장하지 않습니다.</p>
+</aside>
+</div>
+<details class="card"><summary>시가 진입과 청산 기준</summary><p>장전에 생성된 최신 B 순위만 검토합니다. 적격 종목의 절반 이상이 20일선을 웃돌아야 하며, 기준 종가보다 시가가 28% 넘게 높으면 제외합니다. 예상 시가와 실제 체결가는 다를 수 있습니다.</p><p>손절 폭은 기준일 ATR의 2배를 종가로 나눈 값으로 4~12%입니다. 종가가 손절선 이하면 다음 거래일 시가에 매도하는 규칙입니다. +15%에서 전량 익절하고 최대 20거래일 보유합니다.</p><p>계획 손실 한도는 수량 계산용입니다. 호가 단위·세금·수수료·갭 하락을 반영하지 않아 실제 손실은 커질 수 있습니다. 개장 시간은 한국시간 오전 9시로 계산합니다. 특별 개장일에는 거래소 일정을 확인하세요.</p></details>
+</section>
+<footer>전일 종가 기반 · 실시간 호가 및 계좌 연동 없음 · 주문 기능 없음</footer>
+<dialog id="trade"><form id="tradeForm" method="dialog"><div class="inline"><h2 id="formTitle">매수 기록</h2><button type="button" id="cancel" aria-label="닫기">✕</button></div>
+<label>종목 코드<input id="code" maxlength="6" required pattern="[0-9A-Za-z]{6}"></label>
+<label>종목명<input id="name" maxlength="36" required></label>
+<label>매수일<input id="bought" type="date" required></label>
+<div class="pair"><label>매수 단가 (원)<input type="number" min="1" max="999999999" required id="cost"></label><label>수량 (주)<input id="shares" type="number" required min="1" max="9999999"></label></div>
+<label>고정 손절선 (원)<input id="line" type="number" min="1" max="999999999" required></label>
+<p id="tradeNote"></p><div id="sale" hidden><label>매도일<input id="sellDay" type="date"></label><label>전량 매도 단가 (원)<input id="soldPrice" type="number" min="1" max="999999999"></label></div>
+<button class="main" id="saveTrade">이 기기에 저장</button><button id="delete" type="button">기록 삭제</button></form></dialog>
+</main></body></html>

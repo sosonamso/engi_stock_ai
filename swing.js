@@ -1,0 +1,388 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const ROOT = 'sosonamso/engi_stock_ai';
+  const FEED = 'swing-latest.json';
+  const HOME = 'engi.b.home.v1';
+  const note = text => { $('notice').textContent = text; };
+  const won = value => Math.round(value).toLocaleString('ko-KR');
+  const change = value => (value > 0 ? '+' : '') + (value*100).toFixed(2) + '%';
+  const sign = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
+  const short = value => value.slice(4,6)+'.'+value.slice(6);
+  const label = value => {
+    const d = new Date(value.slice(0,4)+'-'+value.slice(4,6)+'-'+value.slice(6)+'T00:00:00Z');
+    return short(value)+' ('+'일월화수목금토'[d.getUTCDay()]+')';
+  };
+  const kst = t => new Date(t + 9*3600000).toISOString();
+  const stamp = t => kst(t).slice(0,16).replace(/\D/g, '');
+  let packet, key, data, selected, demo=false, busy=false, good=false, trades=[], filter="all", last=0, failed=false;
+  const algo = {name:'RSA-OAEP',hash:'SHA-256'};
+
+  // A non-exportable browser key is kept only after a successful trial decryption.
+  function localKey(task, value, id=ROOT) {
+    return new Promise((resolve,reject) => {
+      const req = indexedDB.open('engistock.personal.b',1);
+      req.onupgradeneeded = () => req.result.createObjectStore('keys');
+      req.onerror = req.onblocked = () => reject(new Error('storage unavailable'));
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction('keys', task === 'get' ? 'readonly' : 'readwrite');
+        const kv = tx.objectStore('keys');
+        let op;
+        try {
+          op = task === 'set' ? kv.put(value, id) : task === 'remove' ? kv.delete(id) : kv.get(id);
+        } catch (err) { db.close(); reject(err); return; }
+        tx.oncomplete = () => { db.close(); resolve(op.result); };
+        tx.onabort = tx.onerror = () => { db.close(); reject(new Error('storage unavailable')); };
+      };
+    });
+  }
+  async function readFeed() {
+    // GITHUB_TOKEN commits do not trigger a Pages rebuild. Use the live branch.
+    const urls = ['https://raw.githubusercontent.com/'+ROOT+'/main/'+FEED+'?t='+Date.now(),
+      'https://api.github.com/repos/'+ROOT+'/contents/'+FEED+'?ref=main'];
+    for (const [idx,url] of urls.entries()) {
+      const abort = new AbortController();
+      const timeout = setTimeout(()=>abort.abort(),8500);
+      try {
+        const res = await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+          signal:abort.signal,headers:idx ? {Accept:'application/vnd.github.raw+json'} : {}});
+        if (!res.ok) continue;
+        let data = await res.json();
+        if (data.encoding==='base64') data=JSON.parse(atob(data.content));
+        if (data.version==='engistock.swing.1' && /^20\d{6}$/.test(data.date) && typeof data.packet==='string' &&
+            data.packet.length<950000 && (!packet || (data.date>=packet.date && data.version>=packet.version))) return data;
+      } catch (_) { /* fall back to the other read-only endpoint */ }
+      finally { clearTimeout(timeout); }
+    }
+    throw Error('download');
+  }
+  const money=x=>won(x)+'원', pct=x=>(x>0?'+':'')+x.toFixed(2)+'%';
+  const text=(id,s)=>$(id).textContent=s;
+  const fmt=d=>d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6);
+  const iso=d=>fmt(d).replaceAll('.','-');
+  const today=()=>kst(Date.now()).slice(0,10);
+  const el=(tag,s='',cls='')=>{const node=document.createElement(tag);node.textContent=s;node.className=cls;return node};
+  const action=(s,fn)=>{const btn=el('button',s);btn.onclick=fn;return btn};
+  const value=id=>{const x=$(id).value.trim().replaceAll(',','');return /^\d{1,14}$/.test(x)?Number(x):NaN};
+  const rank=s=>data.stocks[s.code]?.[1];
+  const stats=s=>rank(s)?.[1];
+  const score=a=>a?a[0]+'점':'표본 부족';
+  const row=(a,b)=>{const r=el('div','','inline');r.append(el('span',a),el('b',b));return r};
+  const formatTime=t=>kst(t).slice(11,16);
+
+  async function decrypt(k,item){
+    const buf=Uint8Array.from(atob(item.packet),c=>c.charCodeAt(0));
+    if(buf.length!==700412)throw Error();
+    const aes=await crypto.subtle.unwrapKey('raw',buf.slice(0,384),k,{name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Swing/1')},aes,buf.slice(396));
+    const stream=new Blob([raw.slice(4,4+new DataView(raw).getUint32(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const d=await new Response(stream).json(),a=d.latest;
+    if(d.date!==item.date||a.date!==d.date||a.entry<=a.date||a.allow!==(2*a.above>=a.total)||
+       typeof a.timely!=='boolean'||a.stocks.length!==10||d.dates.at(-1)!==d.date||
+       a.stocks.some((s,i)=>d.stocks[s.code][1][0]!==i+1||s.close!==d.stocks[s.code][0]))throw Error();
+    return d;
+  }
+  function preview(){
+    const names=['가상테크','모의에너지','샘플제약','테스트로봇','연습전기','가상소재','모의산업','샘플반도체','테스트기계','연습정밀'];
+    const dates=Array.from({length:22},(_,i)=>new Date(Date.UTC(2026,11,14-i))).filter(t=>t.getUTCDay()%6).map(t=>t.toISOString().slice(0,10).replaceAll('-','')).reverse();
+    const stocks={},picks=names.map((name,i)=>{
+      const code='X0000'+i,close=[48200,15350,78900,22100,38250,61800,29500,141200,9120,50400][i];
+      const avg=[-.51,1.34,2.05,.67,-1.25,.3,1.01,.2,.05,.64][i];
+      const a=[Math.round(50+10*avg),avg,42+i,254+i*74,89+i*4,2];
+      stocks[code]=[close,[i+1,a,.065],[i+2,[55]],dates.map((_,j)=>Math.round(close*(1-j*.002)))];
+      return {name,code,close,market:i%2?'KOSDAQ':'KOSPI',change:[.035,-.021,.019,.048,-.016][i%5],stop:.065,previous:[2,0,6,1,4,9,3,0,8,10][i]};
+    });
+    return {date:'20261214',dates,stocks,checks:{},latest:{above:345,total:531,entry:'20261215',allow:true,timely:true,stocks:picks},breadth:[41,38,44,49,40,42,58,56,59,51,45,47,49,58,61,59,67,71,63,65]};
+  }
+  function eligible(){
+    if(demo)return true;
+    const t=stamp(Date.now()),d=data.latest;
+    return good&&d.timely&&d.allow&&t>=d.date+'1530'&&t<d.entry+'0900';
+  }
+  function status(){
+    if(!data)return;
+    const d=data.latest,active=eligible();
+    const msg=demo?['연습용','가상 종목으로 계산해 보세요','이 화면의 수치는 예시입니다.']:!good?
+      ['확인 필요','최신 자료를 확인하지 못했습니다','연결을 확인하고 새로고침하세요.']:
+      !d.timely?['사후 산출','장전에 생성되지 않은 순위입니다','시장 조건과 관계없이 신규 진입 계산을 중단합니다.']:
+      stamp(Date.now())>=d.entry+'0900'?['시가 지남','신규 진입 시간이 지났습니다','지난 순위로 진입하지 말고 보유 종목을 확인하세요.']:
+      !active?['진입 보류','시장 조건을 확인하세요','20일선 위 종목이 절반 미만이거나 아직 신호가 유효하지 않습니다.']:
+      ['조건 충족','시가 진입 조건을 확인하세요','갭 상승 28% 초과 · 보유 중 · 거래 불가 종목은 제외합니다.'];
+    ['badge','headline','reason'].forEach((id,i)=>text(id,msg[i]));
+    document.querySelector('.summary').classList.toggle('caution',!active);
+    text('updated',demo?'가상 데이터':(good?'확인 '+formatTime(last)+' KST':'연결 확인 필요'));
+    calculate();
+  }
+  function display(d){
+    data=d;
+    $('gate').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('demo').hidden=!demo;
+    text('exit',demo?'예시 닫기':'잠그기');
+    const a=d.latest;
+    text('date',fmt(d.date)+' 종가');text('entry',label(a.entry)+' 시가 기준');
+    text('share',(100*a.above/a.total).toFixed(1)+'%');text('ratio',a.above+' / '+a.total+'종목 · 기준 50%');
+    const pts=d.breadth.map((v,i)=>[4+312*i/(d.breadth.length-1),74-v*.7]);
+    const line='M'+pts.join(' L');
+    $('trend').setAttribute('d',line);$('area').setAttribute('d',line+' L316 78H4Z');
+    $('dot').setAttribute('cx',316);$('dot').setAttribute('cy',pts.at(-1)[1]);
+    text('historyLabel','최근 '+pts.length+'거래일');
+    $('checks').replaceChildren();
+    if(demo)text('checks','실제 검증 결과는 개인 키로 열면 확인할 수 있습니다.');
+    for(const [prefix,title] of [['top10','TOP 10'],['all','전체 적격 종목']]){
+      for(const [band,desc] of [['under50','50점 미만'],['50to59','50~59점'],['60plus','60점 이상']]){
+        const z=d.checks[prefix+'_'+band];
+        if(z)$('checks').append(row(title+' · '+desc+' ('+won(z[0])+'건)', '과거 '+pct(z[1])+' → 후속 '+pct(z[2])));
+      }
+    }
+    if(demo){$('capital').value='10,000,000';$('cash').value='4,000,000'}
+    filter='all';select(a.stocks[0]);book();status();
+  }
+  function showTab(name){
+    for(const t of ['picks','book','info']){
+      $(t+'View').hidden=t!==name;$(t+'Tab').setAttribute('aria-pressed',t===name);
+    }
+  }
+  for(const t of ['picks','book','info'])$(t+'Tab').onclick=()=>showTab(t);
+  function list(){
+    $('rows').replaceChildren();
+    document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
+    data.latest.stocks.forEach((s,i)=>{
+      if(filter==='new'&&s.previous||filter==='up'&&!(s.previous>i+1))return;
+      const btn=action('',()=>{select(s);if(innerWidth<=960)$('plan').scrollIntoView({block:'start'})});
+      btn.className='grid';btn.setAttribute('aria-pressed',selected===s);
+      const stock=el('span',s.name),price=el('span',won(s.close)),a=stats(s);
+      stock.append(el('small',(s.market==='KOSPI'?'코스피':'코스닥')+' · '+s.code+(s.previous===0?' · 신규':s.previous>i+1?' · ▲'+(s.previous-i-1):'')));
+      price.append(el('small',change(s.change),sign(s.change)));
+      btn.append(el('span',i+1),stock,price,el('span',a?a[0]:'—','score'+(!a||a[0]<50?' low':'')),el('span',a?pct(a[1]):'—',a?sign(a[1]):''));
+      $('rows').append(btn);
+    });
+    const n=$('rows').childElementCount;text('count',n);
+    if(!n)$('rows').append(el('p','해당 종목이 없습니다.','empty'));
+  }
+  function select(s){
+    selected=s;list();
+    text('company',s.name);text('ticker',s.market+'  /  '+s.code);text('price','기준 종가 '+money(s.close)+'  ·  손절 폭 '+(100*s.stop).toFixed(1)+'%');
+    const a=stats(s);
+    text('score',score(a));$('score').classList.toggle('low',!a||a[0]<50);
+    text('mean',a?'과거 평균 '+pct(a[1]):'산출 보류');
+    text('stats',a?'흑자 '+a[2]+'% · '+won(a[3])+'건 · '+won(a[4])+'일 · 제외 '+won(a[5])+'건':'유사 사례가 100건 또는 40일 미만입니다.');
+    const check=a&&data.checks['top10_'+(a[0]<50?'under50':a[0]<60?'50to59':'60plus')];
+    text('recent',check?'2026년 같은 점수대 TOP 10 평균 '+pct(check[2])+' · '+won(check[0])+'건':'');
+    $('open').value=s.close;$('held').checked=trades.some(t=>t.code===s.code&&!t.sale);
+    calculate();
+  }
+  function calculate(){
+    if(!selected)return;
+    const s=selected,p=value('open'),capital=value('capital'),cash=value('cash'),risk=Number($('risk').value);
+    const valid=p>0&&p<1e9,stop=Math.floor(p*(1-s.stop)+1e-7);
+    text('stop',valid?money(stop):'—');text('take',valid?money(Math.ceil(p*115/100)):'—');
+    const high=p*100>s.close*128;
+    text('gap',!valid?'가격을 입력하세요.':high?'갭 28% 초과 · 제외':'종가 대비 '+change(p/s.close-1)+' · 예상가 기준');
+    const open=trades.filter(t=>!t.sale);
+    const reason=!eligible()?'지금은 신규 진입 수량을 계산하지 않습니다.':!valid||high?'진입 가격 조건을 확인하세요.':
+      open.some(t=>t.code===s.code)||$('held').checked?'보유 또는 거래 제한 종목입니다.':open.length>=10?'보유 기록이 10건 이상입니다.':
+      !capital||!cash?'계좌 평가액과 매수 가능 현금을 입력하세요.':'';
+    const n=reason?0:Math.floor(Math.min(capital/10/p,cash/p,risk?capital*risk/(p-stop):Infinity));
+    text('qty',reason?'—':won(n)+'주');text('amount',reason?'—':money(n*p));text('loss',reason?'—':money(n*(p-stop)));
+    text('guard',reason||(!n?'한도 내 매수 가능한 수량이 없습니다.':stats(s)?.[1]<0?'과거 유사 신호의 평균이 음수입니다.':!stats(s)?'과거 표본이 부족합니다.':'비용·갭 하락에 따라 실제 손실이 커질 수 있습니다.'));
+  }
+  for(const id of ['capital','cash','open','held','risk'])$(id).oninput=calculate;
+  document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;list()});
+  $('back').onclick=()=>document.querySelector('.ranks').scrollIntoView();
+  const vaultID=ROOT+'.trades.v1';
+  let version=0,editing=null;
+  function validTrade(t){
+    const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&x<=today()&&new Date(x).toISOString().slice(0,10)===x;
+    const amount=n=>Number.isSafeInteger(n)&&n>0&&n<1e9;
+    return /^[A-Z0-9]{6}$/.test(t.code)&&typeof t.name==='string'&&t.name.trim()&&t.name.length<=36&&day(t.bought)&&
+      amount(t.cost)&&amount(t.shares)&&t.shares<=9999999&&amount(t.line)&&t.line<t.cost&&
+      (!t.sale||amount(t.sale.price)&&day(t.sale.day)&&t.sale.day>=t.bought);
+  }
+  async function loadTrades(){
+    if(demo)return;
+    const box=await localKey('get',null,vaultID);
+    version=box?.version||0;
+    if(!box){trades=[];return}
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:box.iv},box.key,box.cipher);
+    trades=JSON.parse(new TextDecoder().decode(clear));
+  }
+  async function store(next){
+    if(!next.every(validTrade))throw Error('invalid');
+    if(!demo){
+      if(failed)throw Error();
+      const save=async()=>{
+        const old=await localKey('get',null,vaultID);
+        if((old?.version||0)!==version)throw Error('conflict');
+        const k=old?.key||await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+        const iv=crypto.getRandomValues(new Uint8Array(12));
+        const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(next)));
+        await localKey('set',{key:k,iv,cipher,version:version+1},vaultID);
+        version++;
+      };
+      if(navigator.locks)await navigator.locks.request(vaultID,save);else await save();
+    }
+    trades=next;book();$('held').checked=trades.some(t=>t.code===selected.code&&!t.sale);calculate();
+    showTab('book');$('trade').close();
+  }
+  function book(){
+    const open=trades.filter(t=>!t.sale);
+    text('bookCount',open.length);
+    $('holdings').replaceChildren();$('sold').replaceChildren();
+    if(!open.length)$('holdings').append(el('p',failed?'저장소를 열 수 없습니다. 브라우저 설정을 확인하세요.':'매수 내역을 등록하면 TOP 10에서 빠져도 여기서 추적합니다.','empty'));
+    if(open.length===trades.length)$('sold').append(el('p','청산한 매매가 없습니다.','empty'));
+    let attention=0;
+    for(const t of trades){
+      const pos=el('article','','position');
+      pos.append(el('strong',t.name+' · '+t.code),el('p',t.bought+' 매수 · '+money(t.cost)+' × '+won(t.shares)+'주'));
+      if(t.sale){
+        pos.append(row(t.sale.day+' 전량 매도 · '+money(t.sale.price),money((t.sale.price-t.cost)*t.shares)+' (비용 전)'));
+      }else{
+        const quote=data.stocks[t.code],buy=t.bought.replaceAll('-',''),dates=data.dates;
+        const state=el('b','','low'),idx=dates.indexOf(buy),age=idx<0?0:dates.length-idx;
+        let reason='';
+        if(!good&&!demo)reason='갱신 실패 · 증권사에서 확인';
+        else if(buy>data.date)reason='매수일 종가 대기';
+        else if(!quote)reason='시세 없음 · 거래정지 및 코드 확인';
+        else{
+          const [close,a,prev,history]=quote;
+          const pnl=(close/t.cost-1)*100;
+          const prior=a?.[1]&&prev?.[1]?a[1][0]-prev[1][0]:null;
+          const gap=prior===null?'':prior===0?' · 전일 동일':' · 전일 대비 '+(prior>0?'+':'')+prior+'점';
+          if(!age||history.length<age)reason=idx<0&&buy<dates[0]?'20거래일 경과 · 청산 여부 확인':'시세 연속성 또는 매수일 확인 필요';
+          else{
+            const hit=history.slice(0,age).reverse().findIndex(c=>c<=t.line);
+            if(hit>=0)reason=fmt(dates[idx+hit])+' 손절선 이하 마감 · 다음 시가 매도 규칙 확인';
+            else if(close*100>=t.cost*115)reason='종가가 익절 기준 이상 · 체결 확인';
+            else if(age>=20)reason='20거래일 보유 기한 도달 · 청산 확인';
+            else if(close<=t.line*1.02)reason='손절선과 2% 이내 · 종가 확인';
+            else if(!a)reason='점수 산출 대상 이탈 · 종가 확인';
+            else if(!a[1])reason='과거 표본 부족 · 종가 확인';
+            else if(prior!==null&&prior<=-10)reason='점수 10점 이상 하락 · 조건 재점검';
+            else if(a[1][1]<0)reason='유사 신호 평균 음수 · 조건 재점검';
+            else{reason='종가 손절 미충족';state.className=''}
+          }
+          pos.append(row('기준 종가 '+money(close),history.length>=age&&age?pct(pnl)+' · '+money((close-t.cost)*t.shares):'수익률 보류'),
+            el('p',a?'현재 '+a[0]+'위 · '+score(a[1])+gap+(a[1]?' · 과거 평균 '+pct(a[1][1]):''):'오늘 B 순위와 점수 없음'));
+        }
+        if(state.className&&buy<=data.date)attention++;
+        state.textContent=reason;
+        pos.append(el('p',(age?age+'거래일 · ':'')+'손절선 '+money(t.line)+' · 익절 기준 '+money(Math.ceil(t.cost*115/100))),state,el('br'),action('전량 매도 기록',()=>edit(t,true)));
+      }
+      pos.append(action('수정',()=>edit(t,!!t.sale)));
+      $(t.sale?'sold':'holdings').append(pos);
+    }
+    $('attention').hidden=!attention;
+    text('attention','보유 기록 '+attention+'건 확인 필요 · 손절선과 점수 변화 보기 →');
+    $('attention').onclick=()=>showTab('book');
+  }
+  function edit(t=null,sell=false,s=null){
+    editing=t;
+    const d=$('trade');
+    text('formTitle',sell?'전량 매도 기록':t?'매수 기록 수정':'매수 기록');
+    $('tradeForm').reset();
+    $('sale').hidden=!sell;$('delete').hidden=!t;
+    $('sellDay').required=$('soldPrice').required=sell;
+    $('bought').max=$('sellDay').max=today();
+    $('bought').value=t?.bought||today();$('sellDay').value=t?.sale?.day||today();
+    $('soldPrice').value=t?.sale?.price||'';
+    $('code').value=t?.code||s?.code||'';$('name').value=t?.name||s?.name||'';
+    $('cost').value=t?.cost||'';$('shares').value=t?.shares||'';$('line').value=t?.line||'';
+    text('tradeNote','실제 체결가와 수량을 입력하세요. 손절선은 최초 계획으로 고정합니다. 주문은 실행되지 않습니다.');
+    $('cost').oninput=()=>{
+      if(!t&&s&&$('code').value===s.code&&!$('line').dataset.manual){
+        $('line').value=Math.floor(Number($('cost').value)*(1-s.stop)+1e-7)||'';
+        text('tradeNote','선택한 신호의 손절 폭을 적용한 예시입니다. 실제 매수 시 정한 손절선으로 확인하세요.');
+      }
+    };
+    delete $('line').dataset.manual;
+    $('line').oninput=()=>{$('line').dataset.manual='1'};
+    $('code').oninput=()=>{if(!t){$('line').value='';$('name').value=''}};
+    d.showModal();
+  }
+  $('record').onclick=()=>edit(null,false,selected);
+  $('add').onclick=()=>edit();
+  $('cancel').onclick=()=>$('trade').close();
+  const saveError='기록을 저장하지 못했습니다. 다른 탭의 변경 또는 브라우저 저장 권한을 확인하고 다시 열어 주세요.';
+  $('tradeForm').onsubmit=async e=>{
+    e.preventDefault();
+    const t={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim(),cost:value('cost'),shares:value('shares'),line:value('line'),bought:$('bought').value};
+    if(!$('sale').hidden)t.sale={day:$('sellDay').value,price:value('soldPrice')};
+    if(!validTrade(t)){text('tradeNote','매수일·매도일과 수량을 확인하고 손절선을 매수가보다 낮게 입력하세요.');return}
+    if(!editing&&!data.stocks[t.code]&&!confirm('현재 시세가 없는 종목입니다. 코드를 확인하셨나요?'))return;
+    $('saveTrade').disabled=true;
+    try{await store(editing?trades.map(x=>x===editing?t:x):[t,...trades])}catch(_){text('tradeNote',saveError)}
+    finally{$('saveTrade').disabled=false}
+  };
+  $('delete').onclick=async()=>{
+    if(confirm('이 매매 기록을 삭제할까요?'))try{await store(trades.filter(t=>t!==editing))}catch(_){text('tradeNote',saveError)}
+  };
+  $('export').onclick=()=>{
+    if(!trades.length||!confirm('매매 내역이 암호화되지 않은 파일로 저장됩니다. 다운로드할까요?'))return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,demo,trades})],{type:'application/json'}));
+    const a=el('a');a.href=url;a.download='EngiStock-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  };
+  $('import').onclick=()=>$('backup').click();
+  $('backup').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      if(f.size>3000000)throw Error();
+      const obj=JSON.parse(await f.text());
+      if(obj.demo!==demo||obj.version!==1||!Array.isArray(obj.trades)||!obj.trades.length||!obj.trades.every(validTrade))throw Error();
+      if(confirm('현재 기록 전체를 백업 '+obj.trades.length+'건으로 교체할까요?'))await store(obj.trades);
+    }catch(_){alert('복원하지 못했습니다. 백업 파일과 저장 권한을 확인하세요.')}
+  };
+  async function unlock(k,save=false){
+    const plain=await decrypt(k,packet);
+    if(demo)return;
+    key=k;
+    if(save)try{await localKey('set',k)}catch(_){note('자동 열기를 저장하지 못했습니다.')}
+    try{await loadTrades()}catch(_){failed=true;note('기기에 저장한 매매 내역을 읽지 못했습니다.')}
+    if(!demo)display(plain);
+  }
+  async function refresh(){
+    if(busy||demo)return;
+    busy=true;$('refresh').disabled=true;
+    try{
+      const next=await readFeed();
+      if(demo)return;
+      const changed=next.packet!==packet?.packet;
+      packet=next;last=Date.now();good=true;note('');
+      text('publicDate','최근 종가 · '+fmt(next.date));
+      if(key&&!data){try{await unlock(key)}catch(_){key=null;note('저장된 키를 확인하고 다시 열어 주세요.')}}
+      else if(key&&(changed||data.date!==next.date))display(await decrypt(key,next));
+      else if(data){status();book()}
+    }catch(_){
+      if(demo)return;
+      good=false;note('최신 자료를 확인하지 못했습니다. 잠시 후 새로고침하세요.');
+      if(data){status();book()}else text('publicDate','연결 확인 필요');
+    }finally{busy=false;$('refresh').disabled=false}
+  }
+  $('refresh').onclick=refresh;
+  $('choose').onclick=()=>$('keyFile').click();
+  $('keyFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      if(!packet)await refresh();
+      if(!packet||f.size<1000||f.size>4096)throw Error();
+      const k=await crypto.subtle.importKey('pkcs8',await f.arrayBuffer(),algo,false,['unwrapKey']);
+      note('');await unlock(k,$('saveKey').checked);
+    }catch(_){note('키 파일과 네트워크를 확인하세요. 최신 Chrome 또는 Safari가 필요합니다.')}
+  };
+  $('exit').onclick=async()=>{
+    if(!demo){
+      if(!confirm('이 브라우저에서 TOP 10과 장전 점검의 자동 열기를 해제할까요? 매매 기록은 남습니다.'))return;
+      try{await localKey('remove');localStorage.removeItem(HOME);localStorage.setItem('engistock.swing.lock',String(Date.now()))}catch(_){note('설정에서 사이트 데이터를 확인하세요.');return}
+    }
+    location.reload();
+  };
+  $('example').onclick=()=>{if(key||data)return;demo=true;key=null;note('');trades=[];$('refresh').hidden=true;display(preview())};
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  window.addEventListener('storage',e=>{if(((e.key===HOME&&!e.newValue)||e.key==='engistock.swing.lock')&&key)location.reload()});
+  async function init(){
+    try{key=await localKey('get')}catch(_){}
+    await refresh();
+    setInterval(()=>{if(!document.hidden&&!demo){status();if(Date.now()-last>=180000)refresh()}},15000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo){status();refresh()}});
+  }
+  init();
+})();
