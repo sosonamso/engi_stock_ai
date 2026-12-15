@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits]
+        options: [legacy, exits, net]
       horizon:
         description: Compare extended holding periods after a partial sale
         required: false
