@@ -198,6 +198,25 @@
     chart.href='https://www.tradingview.com/chart/?symbol=KRX:'+code;
     chart.target='_blank';chart.rel='noopener noreferrer';
     chart.title='TradingView · '+code;
+    if(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android'){
+      // Official launch scheme on mynamuhbegin.com and verified Android package
+      // from link.mynamuh.com/.well-known/assetlinks.json. No trading parameters.
+      const app=el('a','코드 복사 후 나무 열기 ↗','namuh');
+      app.href='intent://#Intent;scheme=txsmart;package=com.wooriwm.txsmart;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.wooriwm.txsmart;end';
+      const hint=el('small','나무 앱 종목 검색창에 '+code+' 붙여넣기');
+      hint.setAttribute('role','status');
+      app.onclick=async event=>{
+        event.preventDefault();
+        try{
+          await navigator.clipboard.writeText(code);
+        }catch{
+          hint.textContent='복사가 차단됐어요. 종목코드 복사 버튼을 이용하세요.';
+          return;
+        }
+        if(app.isConnected)location.assign(app.href);
+      };
+      box.append(app,hint);
+    }
     box.append(copy,chart);
     return box;
   }
