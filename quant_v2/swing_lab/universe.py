@@ -48,21 +48,21 @@ def model_for(kind,seed):
     return Network(53,hidden,seed,None if kind=='mlp' else (12,6))
 
 
-def inputs(db, train, test, kind):
+def inputs(db, train, test, kind,order=None):
     x = context(db,train)[0]
     z = context(db,test)[0]
     x,z = standardize(x,z)
     if kind=='mlp':
         return x,z,None,None
-    a,b = standardize(charts(db,train,False),charts(db,test,False))
+    a,b = standardize(charts(db,train,False,order),charts(db,test,False,order))
     return x,z,a,b
 
 
-def train_universe(db,table,kind,pool,source,first=2019):
+def train_universe(db,table,kind,pool,source,first=2019,*,initial=SEEDS,order=None,tag=None):
     """Same optimizer, precision, and evaluation dates for the two small pools."""
     p = np.full_like(table.y,np.nan)
     prior = p.copy()
-    seeds = np.tile(p,(len(SEEDS),1))
+    seeds = np.tile(p,(len(initial),1))
     for yr in range(first,2027):
         signal = np.flatnonzero(db.year[table.t]==yr)
         test = table.indices[signal]
@@ -73,19 +73,19 @@ def train_universe(db,table,kind,pool,source,first=2019):
             train = pool[source][db.t[pool[source]]+HOLD<boundary]
         assert max(db.t[train])+HOLD < boundary <= min(db.t[test])
         assert np.isfinite(db.net[train]).all()
-        x,z,a,b = inputs(db,train,test,kind)
+        x,z,a,b = inputs(db,train,test,kind,order)
         y = db.net[train].astype('f4')
         losses = []
-        for j,seed in enumerate(SEEDS):
+        for j,seed in enumerate(initial):
             m = model_for(kind,seed)
             losses.append(m.fit(x,y,a,epochs=8,batch=1024 if source=='market' else 384))
             seeds[j,signal] = m.predict(z,b)[:,0]
         p[signal] = np.mean(seeds[:,signal].astype('f4'),axis=0)
         prior[signal] = (y>0).mean()
-        emit('learn',task=source,mode=kind,year=yr,n=len(train),days=np.unique(db.t[train]).size,
+        emit('learn',task=tag or source,mode=kind,year=yr,n=len(train),days=np.unique(db.t[train]).size,
              last=db.dates[db.t[train].max()+HOLD],first=db.dates[db.t[test].min()],predicted=len(test),
              dims=x.shape[1],channels=0 if a is None else a.shape[-1],
-             params=sum(v.size for v in m.params),seeds=list(SEEDS),loss=losses)
+             params=sum(v.size for v in m.params),seeds=list(initial),loss=losses)
     return p,prior,seeds
 
 
