@@ -11,7 +11,7 @@ FEE=.00015
 def emit(tag,*fields,values):
     print('RB',tag,*fields,json.dumps([round(float(x),5) if np.isfinite(x) else None for x in values],allow_nan=False,separators=(',',':')),flush=True)
 
-def portfolio(stream,start,end,mode='base',life=5,slots=2,slip=.0005,cut=.3,lag=1,limit=1.28):
+def portfolio(stream,start,end,mode='base',life=5,slots=2,slip=.0005,cut=.3,lag=1,limit=1.28,fail_day=None):
     """Signal list is constructed at close. Entries precede all sales. No intraday recycling."""
     cash=nav=peak=1e8;dd=0.;lots={};returns=[];extra=[];frozen=busy=0
     curve=[];active=[];returns_by_day=[]
@@ -59,7 +59,7 @@ def portfolio(stream,start,end,mode='base',life=5,slots=2,slip=.0005,cut=.3,lag=
                     elif p['pending']:price=op
                     elif hi>=1.15-1e-10:price=max(op,1.15)
                     elif p['age']>=20 or t==end:price=cl
-                    elif cl<=1-p['stop']+1e-10:p['pending']=True
+                    elif cl<=1-p['stop']+1e-10 or (p['age']==fail_day and cl<1):p['pending']=True
                 if price is not None:amt=p['initial']*price*(1-slip)*(1-FEE-s.tax(d))
                 p['mark']=cl
             if amt is not None:
