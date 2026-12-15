@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 import swing_scores as s
 import chart_data as chart
+import forward as f
 from test_b_tracking import sample_history
 
 def main():
@@ -24,6 +25,13 @@ def main():
     def encode():
         return json.dumps(dict(date=a['date'],version=s.VERSION,packet=s.seal(payload,secret.public_key())))
     raw=encode()
+    def paper_data():
+        mock=f.new()
+        hints={v['code']:dict(vol=2,pivot=.01,trend=True,rankPrev=i+6) for i,v in enumerate(a['stocks'])}
+        mock.update(start=a['entry'],next=dict(a,primary=a['stocks'],gate=not a['allow'],hints=hints,
+            watch=[dict(a['stocks'][0],rank=1,old=93,score=44)],weak=True,oversold=False,
+            oldAbove=372,oldTotal=523,count=1,stamp='20261214074000'))
+        return json.dumps(dict(date=a['date'],version=f.VERSION,packet=s.seal(mock,secret.public_key(),size=f.SIZE,aad=f.AAD)))
     pairs={code:[[q[0]]*119,[[q[0],q[0],q[0],q[0],100,None,0,q[1][1][0],q[1][0],1]]*60] for code,q in stocks.items()}
     pairs[a['stocks'][1]['code']][1][-2]=[100,100,100,100,100,None,None,None,3,0]
     candles=dict(date=a['date'],days=[x['date'] for x in days[-60:]],stocks=pairs)
@@ -41,6 +49,8 @@ def main():
             if u.path.endswith('/swing-latest.json'):
                 if raw:route.fulfill(body=raw,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
                 else:route.abort()
+            elif u.path.endswith('/forward-latest.json'):
+                route.fulfill(body=paper_data(),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
             elif u.path.endswith('/chart-latest.json'):
                 route.fulfill(body=encrypted,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
             elif u.path[1:] in ('candles.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
@@ -60,6 +70,22 @@ def main():
         p.click('#tryWait')
         expect(p.locator('#badge')).to_have_text('관망')
         expect(p.locator('#qty')).to_have_text('—')
+        expect(p.locator('#alertName')).to_have_text('시장 과매도 경보')
+        expect(p.locator('#paperPicks button')).to_have_count(2)
+        p.locator('#paperPicks button').first.click()
+        expect(p.locator('#toPlan')).to_be_hidden()
+        p.click('#nextChart')
+        expect(p.locator('#nextChart')).to_be_disabled()
+        p.click('#closeChart')
+        p.click('#paperToggle')
+        expect(p.locator('#paperLog')).to_be_visible()
+        p.click('#paperToggle')
+        p.set_viewport_size(dict(width=390,height=850))
+        p.locator('#pulse').evaluate('el=>el.scrollIntoView()')
+        p.screenshot(path='/tmp/forward-demo.png')
+        p.click('[data-filter="focus"]')
+        assert 0<p.locator('#rows button').count()==p.locator('#rows .watchFlag').count()<10
+        p.click('[data-filter="all"]')
         p.screenshot(path='/tmp/swing-wait.png',full_page=True)
         p.click('#tryWait')
         for width in [320,375,390,768,962,1150]:
@@ -94,6 +120,8 @@ def main():
         p.check('#saveKey')
         p.set_input_files('#keyFile',k)
         expect(p.locator('#badge')).to_have_text('매수 검토')
+        expect(p.locator('#paperState')).to_contain_text('07:40 저장')
+        expect(p.locator('#rows .watchFlag')).to_have_count(10)
         ctx.grant_permissions(['clipboard-read','clipboard-write'])
         p.click('#links button')
         assert p.evaluate('navigator.clipboard.readText()')==a['stocks'][0]['code']
@@ -135,6 +163,7 @@ def main():
         p.reload()
         expect(p.locator('#badge')).to_have_text('관망')
         expect(p.locator('#qty')).to_have_text('—')
+        expect(p.locator('#paperPicks button')).to_have_count(1)
         p.click('#bookTab')
         expect(p.locator('#holdings')).to_contain_text('손절선 이하')
         expect(p.locator('#holdings .namuh')).to_be_visible()
