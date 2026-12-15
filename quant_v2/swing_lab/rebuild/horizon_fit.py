@@ -49,7 +49,8 @@ def fit(gram,rhs,dim,core,npath,parts,ridge=.10):
     matrices=[]
     for name in parts:
         selected={'classic':col<core, 'path':(col>=core)&(col<core+npath),
-                  'graph':col>=core+npath, 'union':col>=0}[name]
+                  'graph':col>=core+npath, 'noGraph':col<core+npath,
+                  'noPath':(col<core)|(col>=core+npath), 'union':col>=0}[name]
         a=gram[np.ix_(selected,selected)]
         p=np.zeros_like(rhs)
         p[selected]=np.linalg.solve(a+np.eye(len(a))*ridge*np.trace(a)/len(a),rhs[selected])
@@ -57,9 +58,12 @@ def fit(gram,rhs,dim,core,npath,parts,ridge=.10):
     return np.column_stack(matrices)
 
 
-def estimate(db,parts=PARTS,half=3.,ridge=.10,trace=False,cache=None):
+def estimate(db,parts=PARTS,half=3.,ridge=.10,trace=False,cache=None,variants=None):
     """One forward pass. Update moments at label maturity, freeze each January."""
     output={p:np.full((db.n,len(OBJECTIVES)),np.nan,dtype='f4') for p in parts}
+    variants=variants or {}
+    assert set(variants).isdisjoint(parts)
+    output.update({p:np.full(db.n,np.nan,dtype='f4') for p in variants})
     moments={}
     delayed={}
     last=0
@@ -91,10 +95,16 @@ def estimate(db,parts=PARTS,half=3.,ridge=.10,trace=False,cache=None):
         if yr!=last:
             eligible=[y for y in sorted(moments) if y<yr]
             assert eligible and max(eligible)<yr
-            gram,rhs=(sum((2**(-(yr-1-y)/half) if half else 1.)*moments[y][i]
-                          for y in eligible) for i in (0,1))
+            def history(h):
+                return [sum((2**(-(yr-1-y)/h) if h else 1.)*moments[y][i]
+                            for y in eligible) for i in (0,1)]
+            gram,rhs=history(half)
             coef=fit(gram,rhs,z.shape[1],core,npath,parts,ridge)
             assert np.isfinite(coef).all()
+            extra={}
+            for kind,(h,penalty) in variants.items():
+                a,b=history(h) if h!=half else (gram,rhs)
+                extra[kind]=fit(a,b,z.shape[1],core,npath,('union',),penalty)[:,OBJECTIVES.index('payoff')]
             if trace:
                 w=coef[:,-len(OBJECTIVES):].reshape(4,z.shape[1],-1)
                 ids=np.argsort(-np.abs(w[0,core:,:]),axis=0)[:5].T
@@ -102,9 +112,12 @@ def estimate(db,parts=PARTS,half=3.,ridge=.10,trace=False,cache=None):
                      leading={key:[[names[j],w[0,core+j,k]] for j in i]
                               for k,(key,i) in enumerate(zip(OBJECTIVES,ids))})
             last=yr
-        pred=basis(z,db.breadth[t])@coef
+        design=basis(z,db.breadth[t])
+        pred=design@coef
         for p,block in zip(parts,np.split(pred,len(parts),axis=1)):
             output[p][sl]=block
+        for kind,w in extra.items():
+            output[kind][sl]=design@w
     for matrix in output.values():
         assert np.isfinite(matrix[db.year[db.t]>=db.first]).all()
     print('REBUILD_SCORES',db.dates[-1],len(parts),len(OBJECTIVES),rows,flush=True)

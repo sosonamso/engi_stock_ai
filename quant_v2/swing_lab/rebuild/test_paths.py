@@ -71,3 +71,12 @@ class TestPaths(unittest.TestCase):
         for p in a:
             np.testing.assert_array_equal(a[p][:db.ptr[75]],b[p][:db.ptr[75]])
         self.assertTrue((a['union'][db.ptr[75]:]!=b['union'][db.ptr[75]:]).any())
+
+    def test_refit_and_variants(self):
+        db=fake()
+        cache=lambda t:(db.z[db.sl(t),:3],('x','y','z'),2)
+        a=estimate(db,cache=cache,parts=('noGraph','noPath','union'),
+                   variants={'copy':(3.,.1),'short':(2.,.05)})
+        b=estimate(db,cache=cache,parts=('union',),half=2.,ridge=.05)
+        np.testing.assert_allclose(a['short'],b['union'][:,5],atol=1e-7)
+        np.testing.assert_allclose(a['copy'],a['union'][:,5],atol=1e-7)
