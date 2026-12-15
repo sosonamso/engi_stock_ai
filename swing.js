@@ -103,8 +103,9 @@
       const code='X0000'+i,close=[48200,15350,78900,22100,38250,61800,29500,141200,9120,50400][i];
       const avg=[-.51,1.34,2.05,.67,-1.25,.3,1.01,.2,.05,.64][i];
       const a=[Math.round(50+10*avg),avg,42+i,254+i*74,89+i*4,2];
-      stocks[code]=[close,[i+1,a,.065],[[8,17,5,1,4,10,22,6,9,7][i],[i===1?94:i===4?91:50]],dates.map((_,j)=>Math.round(close*(1-j*.002)))];
-      return {name,code,close,market:i%2?'KOSDAQ':'KOSPI',change:[.035,-.021,.019,.048,-.016][i%5],stop:.065,previous:[8,0,5,1,4,10,0,6,9,7][i]};
+      const stop=Math.min(.12,2*[.031,.061,.024,.026,.032,.055,.04,.029,.033,.036][i]);
+      stocks[code]=[close,[i+1,a,stop],[[8,17,5,1,4,10,22,6,9,7][i],[i===1?94:i===4?91:50]],dates.map((_,j)=>Math.round(close*(1-j*.002)))];
+      return {name,code,close,market:i%2?'KOSDAQ':'KOSPI',change:[.035,-.021,.019,.048,-.016][i%5],stop,previous:[8,0,5,1,4,10,0,6,9,7][i]};
     });
     return {date:'20261214',dates,stocks,checks:{},latest:{above:390,total:531,entry:'20261215',allow:true,timely:true,stocks:picks},breadth:[41,38,44,49,40,42,58,56,59,51,45,47,49,58,61,59,67,71,75.71,73.45]};
   }
@@ -123,7 +124,7 @@
   }
   async function fetchPaper(){
     const d=data;
-    if(!d||demo||paper||loadingFor===d)return;
+    if(!d||demo||paper?.comparison||loadingFor===d)return;
     loadingFor=d;
     try{
       const item=await readFeed(true);
@@ -288,11 +289,15 @@
     text('share',level.toFixed(2)+'%');
     text('entry',label(d.entry)+' 시가 기준'+(demo?' · 연습':''));
     text('updated',demo?'가상 데이터':(good?'확인 '+formatTime(last)+' KST':'연결 확인 필요'));
+    if(comparison?.update(data,paper,{stale,expired}))list();
     calculate();
   }
   function display(d){
     $('chart').close();
+    const initial=!data;
     data=d;paper=demo?demoPaper(d):null;
+    comparison?.swap(demo);
+    if(initial)showTab(comparison&&['#compare','#paper','#research'].includes(location.hash)?'compare':'picks',false);
     text('paperBadge','');text('paperState','모의 기록 확인 중…');
     $('paperPicks').replaceChildren();$('paperLog').replaceChildren();
     if(paper)renderLedger();else fetchPaper();
@@ -317,12 +322,17 @@
     if(demo){$('capital').value='10,000,000';$('cash').value='4,000,000'}
     filter='all';select(a.stocks[0]);book();status();
   }
-  function showTab(name){
-    for(const t of ['picks','book','info']){
+  const tabs=['picks','compare','book','info'];
+  function showTab(name,link=true){
+    for(const t of tabs){
       $(t+'View').hidden=t!==name;$(t+'Tab').setAttribute('aria-pressed',t===name);
     }
+    $('pulse').hidden=name!=='picks';
+    $('comparePeek').hidden=!comparison||name!=='picks';
+    if(link)history.replaceState(null,'',location.pathname+location.search+
+      (name==='compare'?comparison.address():''));
   }
-  for(const t of ['picks','book','info'])$(t+'Tab').onclick=()=>showTab(t);
+  for(const t of tabs)$(t+'Tab').onclick=()=>showTab(t);
   function visiblePick(s,i){
     if(filter==='focus')return focusInfo(s,i).focus;
     return filter==='new'?!s.previous:filter==='up'?s.previous>i+1:true;
@@ -343,6 +353,7 @@
       if(focus)signals.append(el('span','★ 주목','watchFlag'));
       for(const msg of info)signals.append(el('span',msg,'factFlag'));
       for(const msg of risk)signals.append(el('span',msg,'riskFlag'));
+      comparison?.marker(s.code,signals);
       if(signals.childElementCount)btn.append(signals);
       $('rows').append(btn);
     });
@@ -366,23 +377,23 @@
     }
     throw Error('chart');
   }
-  function setPager(s,held,shadow){
-    const group=shadow==='vcp'?paper.next.vcp:shadow?paper.next.watch:held?trades.filter(t=>!t.sale):data.latest.stocks.filter(visiblePick);
+  function setPager(s,held,shadow,comparisonOrder){
+    const group=comparisonOrder||(shadow==='vcp'?paper.next.vcp:shadow?paper.next.watch:held?trades.filter(t=>!t.sale):data.latest.stocks.filter(visiblePick));
     const at=group.indexOf(s);
     $('pager').hidden=group.length<2||at<0;
-    text('chartPosition',(shadow==='vcp'?'VCP':shadow?'반등':held?'보유':'후보')+' '+(at+1)+' / '+group.length+' · 좌우로 밀기');
+    text('chartPosition',(comparisonOrder?'비교':shadow==='vcp'?'VCP':shadow?'반등':held?'보유':'후보')+' '+(at+1)+' / '+group.length+' · 좌우로 밀기');
     for(const [id,offset] of [['prevChart',-1],['nextChart',1]]){
       const item=group[at+offset];
       $(id).disabled=!item||at<0;
       $(id).onclick=()=>{
         if(!item||at<0)return;
         if(!held&&!shadow)select(item);
-        openChart(item,held?item:null,shadow);
+        openChart(item,held?item:null,shadow,comparisonOrder);
       };
     }
   }
-  async function openChart(s,held,shadow=false){
-    setPager(s,held,shadow);
+  async function openChart(s,held,shadow=false,comparisonOrder=null){
+    setPager(s,held,shadow,comparisonOrder);
     const d=data,code=s.code;
     const trade=held||trades.find(t=>!t.sale&&t.code===code);
     const cost=trade?trade.cost:value('open');
@@ -410,7 +421,7 @@
     }catch{window.candles.failed(ticket)}
   }
   $('chartBtn').onclick=()=>openChart(selected);
-  $('toPlan').onclick=()=>{$('chart').close();$('plan').scrollIntoView({block:'start'})};
+  $('toPlan').onclick=()=>{$('chart').close();showTab('picks');$('plan').scrollIntoView({block:'start'})};
   function stockLinks(code){
     const box=el('div','','stockLinks');
     if(demo||!/^[A-Z0-9]{6}$/.test(code))return box;
@@ -473,6 +484,9 @@
       !capital||!cash?'계좌 평가액과 매수 가능 현금을 입력하세요.':'';
     const n=reason?0:Math.floor(Math.min(capital/10/p,cash/p,risk?capital*risk/(p-stop):Infinity));
     text('qty',reason?'—':won(n)+'주');text('amount',reason?'—':money(n*p));text('loss',reason?'—':money(n*(p-stop)));
+    const half=comparison?.plan(s.code);
+    $('trimQty').hidden=!!reason||!half;
+    text('trimQty',reason||!half?'':'비중 축소형 비교 · 5% 한도 시 최대 '+won(Math.min(n,Math.floor(capital*.05/p)))+'주');
     text('guard',reason||(!n?'한도 내 매수 가능한 수량이 없습니다.':stats(s)?.[1]<0?'과거 유사 신호의 평균이 음수입니다.':!stats(s)?'과거 표본이 부족합니다.':'비용·갭 하락에 따라 실제 손실이 커질 수 있습니다.'));
   }
   for(const id of ['capital','cash','open','held','risk'])$(id).oninput=calculate;
@@ -683,6 +697,13 @@
     await refresh();
     setInterval(()=>{if(!document.hidden&&!demo){status();if(Date.now()-last>=180000)refresh()}},15000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo){status();refresh()}});
+  }
+  let comparison=null;
+  try{
+    comparison=window.EngiCompare?.({go:showTab,open:(s,order)=>{select(s);openChart(s,null,false,order)}})||null;
+  }catch{
+    // Comparison is an optional, read-only view. Never block the core dashboard.
+    $('compareTab').hidden=true;$('publicLab').hidden=true;
   }
   init();
 })();

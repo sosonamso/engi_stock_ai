@@ -55,7 +55,7 @@ def main():
                 route.fulfill(body=paper_data(),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
             elif u.path.endswith('/chart-latest.json'):
                 route.fulfill(body=encrypted,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
-            elif u.path[1:] in ('candles.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
+            elif u.path[1:] in ('candles.js','compare-history.js','compare.css','compare.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
                 route.fulfill(path=u.path[1:])
             else:route.abort()
         ctx.route('**/*',serve)
@@ -65,7 +65,7 @@ def main():
         p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T08:00:00+09:00'))
         for path in ['index.html','b.html']:
             p.goto('https://test.invalid/'+path,wait_until='commit')
-            p.wait_for_url('**/swing.html?v=2')
+            p.wait_for_url('**/swing.html?v=8')
         p.click('#example')
         expect(p.locator('#rows button')).to_have_count(10)
         expect(p.locator('#vPicks button')).to_have_count(2)
