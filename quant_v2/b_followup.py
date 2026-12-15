@@ -55,7 +55,7 @@ def restore():
     np.savez('followup.npz', **side)
 
 
-def account(bars, orders, atr, cap, tax, features, window, mode, slip=.0005, cut=.3, lag=1):
+def account(bars, orders, atr, cap, tax, features, window, mode, slip=.0005, cut=.3, lag=1, limit=None):
     start, end, power = window
     book = {}
     cash = nav = peak = 1e8
@@ -85,6 +85,14 @@ def account(bars, orders, atr, cap, tax, features, window, mode, slip=.0005, cut
                     continue
                 risk = min(.12,max(.04,2*atr[s,k]))
                 budget = min(slot, cash, nav*.005/risk if mode == 'risk05' else nav)
+                if limit is not None:
+                    ceiling = limit(s, k, book, risk)
+                    if not 0 <= ceiling <= .1:
+                        raise ValueError('position limit')
+                    if not ceiling:
+                        skips += 1
+                        continue
+                    budget = min(budget, nav*ceiling)
                 unit = price*(1+slip)*(1+fee)
                 qty = int(budget/unit)
                 if qty:
