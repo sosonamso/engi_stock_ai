@@ -98,6 +98,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           B_OUTPUT: ${{ runner.temp }}/b-sealed.json
         run: /usr/bin/python3 -u b_publish.py
+      - name: Calibrate and encrypt historical score groups and daily holdings marks
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/factors
+          OPENBLAS_NUM_THREADS: '1'
+          SWING_OUTPUT: ${{ runner.temp }}/swing-sealed.json
+        run: /usr/bin/python3 -u swing_scores.py
+      - name: Publish only the encrypted swing dashboard feed
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGI_REPORT: swing
+          B_OUTPUT: ${{ runner.temp }}/swing-sealed.json
+        run: /usr/bin/python3 -u b_publish.py
       - name: Restore features and check all 50 column counts in private SQLite
         if: inputs.verify_restore
         working-directory: quant_v2

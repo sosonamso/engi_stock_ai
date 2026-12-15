@@ -15,6 +15,12 @@ URL = 'https://api.github.com/repos/sosonamso/engi_stock_ai/contents/b-latest.js
 LENGTH = {'engistock.b.1': 24576, 'engistock.b.2': 262144}
 
 
+SWING = os.environ.get('ENGI_REPORT') == 'swing'
+if SWING:
+    URL = URL.replace('b-latest.json','swing-latest.json')
+    LENGTH = {'engistock.swing.1':700000}
+
+
 def validate(raw):
     data = json.loads(raw)
     if (set(data) != {'version', 'date', 'recipient', 'packet'} or data['version'] not in LENGTH
@@ -42,7 +48,7 @@ def api(body=None):
 
 def publish(raw):
     new = validate(raw)
-    body = dict(branch='main', message='Refresh encrypted B watchlist '+new['date'],
+    body = dict(branch='main', message=('Refresh encrypted swing dashboard ' if SWING else 'Refresh encrypted B watchlist ')+new['date'],
                 content=base64.b64encode(raw).decode('ascii'))
     for i in range(4):
         try:
@@ -56,7 +62,7 @@ def publish(raw):
                     return
                 body['sha'] = current['sha']
             result = api(body)
-            if result['content']['path'] != 'b-latest.json':
+            if result['content']['path'] != URL.split('/')[-1]:
                 raise ValueError('unexpected result')
             print('B_PUBLISHED', new['date'], flush=True)
             return
