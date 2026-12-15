@@ -96,21 +96,46 @@
     return {date:'20261214',dates,stocks,checks:{},latest:{above:345,total:531,entry:'20261215',allow:true,timely:true,stocks:picks},breadth:[41,38,44,49,40,42,58,56,59,51,45,47,49,58,61,59,67,71,63,65]};
   }
   function eligible(){
-    if(demo)return true;
+    if(demo)return data.latest.allow;
     const t=stamp(Date.now()),d=data.latest;
     return good&&d.timely&&d.allow&&t>=d.date+'1530'&&t<d.entry+'0900';
   }
   function status(){
     if(!data)return;
     const d=data.latest,active=eligible();
-    const msg=demo?['연습용','가상 종목으로 계산해 보세요','이 화면의 수치는 예시입니다.']:!good?
-      ['확인 필요','최신 자료를 확인하지 못했습니다','연결을 확인하고 새로고침하세요.']:
-      !d.timely?['사후 산출','장전에 생성되지 않은 순위입니다','시장 조건과 관계없이 신규 진입 계산을 중단합니다.']:
-      stamp(Date.now())>=d.entry+'0900'?['시가 지남','신규 진입 시간이 지났습니다','지난 순위로 진입하지 말고 보유 종목을 확인하세요.']:
-      !active?['진입 보류','시장 조건을 확인하세요','20일선 위 종목이 절반 미만이거나 아직 신호가 유효하지 않습니다.']:
-      ['조건 충족','시가 진입 조건을 확인하세요','갭 상승 28% 초과 · 보유 중 · 거래 불가 종목은 제외합니다.'];
+    const now=stamp(Date.now());
+    const level=100*d.above/d.total;
+    const gap=Math.abs(level-50);
+    const distance=gap>0&&gap<.01?'0.01%p 미만':gap.toFixed(2)+'%p';
+    const shortfall=Math.ceil(d.total/2)-d.above;
+    const expired=!demo&&now>=d.entry+'0900';
+    const stale=!demo&&(!good||now<d.date+'1530'||now>=d.entry+'1800');
+    let msg,tone;
+    if(stale){
+      tone='unknown';
+      msg=['확인 필요',good?'최신 종가 자료 대기':'최신 자료 확인 실패',
+        good?'표시된 순위는 과거 자료입니다. 갱신 전에는 신규 진입을 보류하세요.':'연결을 확인하고 새로고침하세요. 신규 진입 수량은 표시하지 않습니다.'];
+    }else if(!demo&&!d.timely){
+      tone='unknown';
+      msg=['확인 필요','장전 산출 기한이 지났습니다','사후 산출된 순위입니다. 신규 진입에 사용하지 마세요.'];
+    }else if(!d.allow){
+      tone='wait';
+      msg=['관망','오늘은 신규 매수를 쉽니다',
+        '시장 기준보다 '+distance+' 부족합니다. 순위는 참고만 하고 보유 종목의 손절선은 확인하세요.'];
+    }else if(expired){
+      tone='closed';
+      msg=['시가 지남','신규 진입 시간 종료','시장 조건은 충족했지만 시가 진입 시간이 지났습니다. 보유 종목을 확인하세요.'];
+    }else{
+      tone='review';
+      msg=['매수 검토','시장 조건을 충족했습니다','시가 갭 28% 초과 · 이미 보유 중 · 거래 불가 종목은 제외하세요.'];
+    }
+    const card=document.querySelector('.summary');
+    card.dataset.tone=tone;
     ['badge','headline','reason'].forEach((id,i)=>text(id,msg[i]));
-    document.querySelector('.summary').classList.toggle('caution',!active);
+    text('listName',active?'검토 후보':'참고 순위');
+    text('ratio',won(d.above)+' / '+won(d.total)+'종목 · '+(shortfall>0?'기준까지 '+shortfall+'종목':'기준 50% 충족'));
+    text('share',level.toFixed(2)+'%');
+    text('entry',label(d.entry)+' 시가 기준'+(demo?' · 연습':''));
     text('updated',demo?'가상 데이터':(good?'확인 '+formatTime(last)+' KST':'연결 확인 필요'));
     calculate();
   }
@@ -120,7 +145,7 @@
     text('exit',demo?'예시 닫기':'잠그기');
     const a=d.latest;
     text('date',fmt(d.date)+' 종가');text('entry',label(a.entry)+' 시가 기준');
-    text('share',(100*a.above/a.total).toFixed(1)+'%');text('ratio',a.above+' / '+a.total+'종목 · 기준 50%');
+
     const pts=d.breadth.map((v,i)=>[4+312*i/(d.breadth.length-1),74-v*.7]);
     const line='M'+pts.join(' L');
     $('trend').setAttribute('d',line);$('area').setAttribute('d',line+' L316 78H4Z');
@@ -159,7 +184,25 @@
     const n=$('rows').childElementCount;text('count',n);
     if(!n)$('rows').append(el('p','해당 종목이 없습니다.','empty'));
   }
+  function stockLinks(code){
+    const box=el('div','','stockLinks');
+    if(demo||!/^[A-Z0-9]{6}$/.test(code))return box;
+    const copy=action('종목코드 복사',async()=>{
+      try{
+        await navigator.clipboard.writeText(code);
+        copy.textContent=code+' 복사됨';
+        setTimeout(()=>copy.textContent='종목코드 복사',2500);
+      }catch{window.prompt('나무 종목 검색에 붙여넣을 코드를 복사하세요.',code)}
+    });
+    const chart=el('a','웹 차트 ↗');
+    chart.href='https://www.tradingview.com/chart/?symbol=KRX:'+code;
+    chart.target='_blank';chart.rel='noopener noreferrer';
+    chart.title='TradingView · '+code;
+    box.append(copy,chart);
+    return box;
+  }
   function select(s){
+    $('links').replaceChildren(stockLinks(s.code));
     selected=s;list();
     text('company',s.name);text('ticker',s.market+'  /  '+s.code);text('price','기준 종가 '+money(s.close)+'  ·  손절 폭 '+(100*s.stop).toFixed(1)+'%');
     const a=stats(s);
@@ -179,7 +222,7 @@
     const high=p*100>s.close*128;
     text('gap',!valid?'가격을 입력하세요.':high?'갭 28% 초과 · 제외':'종가 대비 '+change(p/s.close-1)+' · 예상가 기준');
     const open=trades.filter(t=>!t.sale);
-    const reason=!eligible()?'지금은 신규 진입 수량을 계산하지 않습니다.':!valid||high?'진입 가격 조건을 확인하세요.':
+    const reason=!eligible()?($('badge').textContent==='관망'?'관망일에는 신규 매수 수량을 표시하지 않습니다.':'지금은 신규 진입 수량을 계산하지 않습니다.'):!valid||high?'진입 가격 조건을 확인하세요.':
       open.some(t=>t.code===s.code)||$('held').checked?'보유 또는 거래 제한 종목입니다.':open.length>=10?'보유 기록이 10건 이상입니다.':
       !capital||!cash?'계좌 평가액과 매수 가능 현금을 입력하세요.':'';
     const n=reason?0:Math.floor(Math.min(capital/10/p,cash/p,risk?capital*risk/(p-stop):Infinity));
@@ -237,6 +280,7 @@
       if(t.sale){
         pos.append(row(t.sale.day+' 전량 매도 · '+money(t.sale.price),money((t.sale.price-t.cost)*t.shares)+' (비용 전)'));
       }else{
+        pos.append(stockLinks(t.code));
         const quote=data.stocks[t.code],buy=t.bought.replaceAll('-',''),dates=data.dates;
         const state=el('b','','low'),idx=dates.indexOf(buy),age=idx<0?0:dates.length-idx;
         let reason='';
@@ -374,6 +418,15 @@
       try{await localKey('remove');localStorage.removeItem(HOME);localStorage.setItem('engistock.swing.lock',String(Date.now()))}catch(_){note('설정에서 사이트 데이터를 확인하세요.');return}
     }
     location.reload();
+  };
+  $('tryWait').onclick=()=>{
+    if(!demo)return;
+    const d=data.latest;
+    d.allow=!d.allow;
+    d.above=d.allow?345:212;
+    data.breadth[data.breadth.length-1]=d.above/d.total*100;
+    text('tryWait',d.allow?'관망 예시 보기':'매수 검토 예시 보기');
+    display(data);
   };
   $('example').onclick=()=>{if(key||data)return;demo=true;key=null;note('');trades=[];$('refresh').hidden=true;display(preview())};
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

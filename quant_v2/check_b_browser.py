@@ -32,7 +32,7 @@ def serve(route):
     requests.append((p.hostname, p.path, req.method))
     if p.hostname == 'test.invalid' and p.path.startswith('/engi_stock_ai/'):
         name = p.path.split('/')[-1] or 'index.html'
-        if name in ['b.js', 'index.html', 'b.css', 'b.html']:
+        if name in ['b.js', 'index.html', 'b.css', 'b.html', 'b-route.js']:
             route.fulfill(path=name)
             return
     if p.hostname in ('raw.githubusercontent.com', 'api.github.com'):
@@ -59,7 +59,7 @@ def maincheck(b):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.on('console', lambda msg: print(msg.text[:150]) if msg.type == 'error' and 'Failed to load' not in msg.text else None)
     p.clock.set_fixed_time(datetime.fromisoformat('2026-12-14T14:42:00+09:00'))
-    p.goto(main)
+    p.goto(main+'?tab=kr')
     p.wait_for_selector('.b-entrance')
     check_width(p, 'home')
     p.locator('.b-link').click()
@@ -126,10 +126,10 @@ def maincheck(b):
     assert '10,000원' in p.locator('.marks').inner_text()
     p.set_viewport_size({'width': 390, 'height': 870})
     mode = 'fallback'
-    p.goto(main, wait_until='commit')
+    p.goto(main+'b.html?view=history', wait_until='commit')
     p.wait_for_selector('#board')
     mode = 'ok'
-    assert p.url.endswith('b.html')
+    assert p.url.endswith('b.html?view=history')
     p.locator('#day').select_option('20261207')
     assert p.locator('#ratio').inner_text() == '346 / 523종목'
     t = sample[-5]['stocks']

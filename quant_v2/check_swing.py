@@ -36,7 +36,7 @@ def main():
             if u.path.endswith('/swing-latest.json'):
                 if raw:route.fulfill(body=raw,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
                 else:route.abort()
-            elif u.path[1:] in ('swing.css','swing.js','swing.html'):
+            elif u.path[1:] in ('swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
                 route.fulfill(path=u.path[1:])
             else:route.abort()
         ctx.route('**/*',serve)
@@ -44,10 +44,17 @@ def main():
         p.set_default_timeout(5000)
         p.on('pageerror',lambda err:errors.append(str(err)))
         p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T08:00:00+09:00'))
-        p.goto('https://test.invalid/swing.html')
+        for path in ['index.html','b.html']:
+            p.goto('https://test.invalid/'+path,wait_until='commit')
+            p.wait_for_url('**/swing.html?v=2')
         p.click('#example')
         expect(p.locator('#rows button')).to_have_count(10)
         p.screenshot(path='/tmp/swing-demo.png',full_page=True)
+        p.click('#tryWait')
+        expect(p.locator('#badge')).to_have_text('관망')
+        expect(p.locator('#qty')).to_have_text('—')
+        p.screenshot(path='/tmp/swing-wait.png',full_page=True)
+        p.click('#tryWait')
         for width in [320,375,390,768,962,1150]:
             p.set_viewport_size(dict(width=width,height=850))
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
@@ -55,7 +62,11 @@ def main():
         p.click('#exit')
         p.check('#saveKey')
         p.set_input_files('#keyFile',k)
-        expect(p.locator('#badge')).to_have_text('조건 충족')
+        expect(p.locator('#badge')).to_have_text('매수 검토')
+        ctx.grant_permissions(['clipboard-read','clipboard-write'])
+        p.click('#links button')
+        assert p.evaluate('navigator.clipboard.readText()')==a['stocks'][0]['code']
+        assert p.locator('#links a').get_attribute('href').endswith('KRX:'+a['stocks'][0]['code'])
         p.fill('#capital','10000000')
         p.fill('#cash','2000000')
         p.fill('#open','10000')
@@ -67,8 +78,16 @@ def main():
             p.fill('#'+field,v)
         p.click('#saveTrade')
         expect(p.locator('#holdings')).to_contain_text('손절선 이하')
+        a.update(above=240,allow=False)
+        raw=encode()
         p.reload()
+        expect(p.locator('#badge')).to_have_text('관망')
+        expect(p.locator('#qty')).to_have_text('—')
         p.click('#bookTab')
+        expect(p.locator('#holdings')).to_contain_text('손절선 이하')
+        assert p.locator('#holdings a').get_attribute('href').endswith('KRX:991234')
+        a.update(above=346,allow=True)
+        raw=encode()
         expect(p.locator('#holdings')).to_contain_text('53위')
         p.get_by_text('전량 매도 기록',exact=True).click()
         p.fill('#soldPrice','9300')
@@ -78,6 +97,9 @@ def main():
         p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T09:00:00+09:00'))
         p.reload()
         expect(p.locator('#badge')).to_have_text('시가 지남')
+        p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T18:00:00+09:00'))
+        p.reload()
+        expect(p.locator('#badge')).to_have_text('확인 필요')
         raw=None
         p.click('#refresh')
         expect(p.locator('#badge')).to_have_text('확인 필요')
