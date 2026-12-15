@@ -35,3 +35,28 @@ class TestSwitch(unittest.TestCase):
         v,u=conditions(dict(fast=a,slow=b,delta=np.array([.1,-.04,.09,.07])))
         np.testing.assert_array_equal(v,[False,False,True,True])
         np.testing.assert_array_equal(u,[True,True,False,False])
+
+    def test_complete_transition_assembly(self):
+        from . import transition
+        from .test_specialist import sample
+        from .common import states
+        from ..data import Panel
+        from datetime import date,timedelta
+        from unittest.mock import patch
+        db=sample()
+        db.top=Panel.top.__get__(db)
+        db.allowed=db.breadth[:,0]>=.5
+        db.dates=[(date(2015,1,1)+timedelta(days=t)).strftime('%Y%m%d') for t in range(db.days)]
+        seen=[]
+        def collect(panel,label,options):
+            self.assertTrue(options)
+            seen.append(label)
+            for choice in options.values():
+                self.assertEqual(len(choice.orders),panel.days)
+            result=replay(db,next(iter(options.values())),(130,213))
+            self.assertTrue(np.isfinite(result.nav).all())
+        scores={key:db.z[:,i] for i,key in enumerate(['B','H3'])}
+        extra={key:db.z[:,i+2] for i,key in enumerate(['P','S','E','PH'])}
+        with patch.object(transition,'alt_scores',return_value=extra),patch.object(transition,'development',collect):
+            transition.extended(db,scores,states(db))
+        self.assertEqual(seen[-4:],['reaction_P','reaction_S','reaction_E','reaction_PH'])

@@ -2,8 +2,8 @@
 from dataclasses import replace
 import numpy as np
 
-from .book import replay, Strategy, TESTS
-from .common import development,truncate,train,audit,states,top
+from .book import Strategy
+from .common import development,truncate,train,audit,states,allow
 from .switch import Plan,switch,rank_lists
 from .regimes import policy
 
