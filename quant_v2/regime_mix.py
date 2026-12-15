@@ -102,7 +102,7 @@ class Mix(Template):
         self.prev=dict(zip(keys,score))
         prev=[(keys[i],0.) for i in np.argsort(ranks) if prior[i]][:10]
         V=p['vcp'];R=prev if weak and not allow else []
-        picks={}
+        picks={'break':p['break']}
         if not allow and weak:
             picks['Rall']=R
             picks['R'+band]=R
