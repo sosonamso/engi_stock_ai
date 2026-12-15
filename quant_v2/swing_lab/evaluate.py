@@ -80,7 +80,7 @@ def compare(db, specs, windows=None, stresses=True, fixed=False, family=None):
     assert next(iter(specs)) == 'B'
     for w, years in (windows or WINDOWS).items():
         variants = {'std': STANDARD}
-        if w in ['main', 'full'] and stresses:
+        if (w in ['main', 'full'] or (w == 'late' and windows and 'main' not in windows)) and stresses:
             variants.update(STRESSES)
         for test, costs in variants.items():
             results = {k: simulate(db, orders, years, rule, costs, **kw)

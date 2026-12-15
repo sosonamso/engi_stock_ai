@@ -1,5 +1,7 @@
 """Point-in-time features. Never commit, print or upload the local panel."""
 from functools import partial
+import csv
+import io
 import os
 from pathlib import Path
 import sys
@@ -55,8 +57,8 @@ def save_panel(frames, root, flow=None):
                 for k, p in px.items():
                     code = k[1].decode('ascii')
                     if p and code in flow[day] and p[9] > 0:
-                        foreign, inst = flow[day][code]
-                        stamps.append((len(dates)-1, ids[k], foreign/p[9], inst/p[9]))
+                        stamps.append((len(dates)-1, ids[k], *flow[day][code]))
+                del flow[day]
     assert dates[0] == START and dates[-1] == END
     lut = np.zeros((len(dates), len(ids)), dtype='i4')
     for t, js in enumerate(obs):
@@ -77,9 +79,15 @@ def restore(with_flow=False):
     key = os.environ['KRX_TOKEN'].strip()
     flow = None
     if with_flow:
-        from chart_data import flows, investor_input
-        flow = flows(store, key, sorted(investor_input.DATES))
+        import investor_input
+        flow = {day: {} for day in investor_input.DATES}
+        payload = store.read(investor_input.LABEL, key)['rows.csv']
+        for code, day, vol, foreign, inst, program in csv.reader(io.TextIOWrapper(io.BytesIO(payload), encoding='utf8')):
+            if day in flow and int(vol) > 0:
+                assert code not in flow[day]
+                flow[day][code] = (int(vol), int(foreign), int(inst), int(program))
         assert any(flow.values())
+        del payload
     frames = b.rank_ic.stream(store, key, reader=partial(b.data.frame, bars=True))
     save_panel(frames, root, flow)
 
@@ -176,7 +184,7 @@ class Panel:
         p, q = 2*self.breadth[t]-1
         return np.column_stack([a, a*a, a*a*a, a*p, a*q])
 
-    def train_b(self, variants=False, decay=None):
+    def train_b(self, variants=False, decay=None, history_only=False):
         """Sufficient statistics by signal year and maturity year.
         Train only on labels *fully matured* before January 1 of each test year.
         """
@@ -197,6 +205,8 @@ class Panel:
                 history[k] = [np.zeros((250, 250)), np.zeros(250)]
             history[k][0] += a.T@a/len(a)
             history[k][1] += a.T@(y[valid]-y[valid].mean())/len(a)
+        if history_only:
+            return history
         self.windows = {'B': self.base}
         if variants:
             for name in ['Y3', 'Y5', 'Y7', 'Y10', 'all', 'half3']:

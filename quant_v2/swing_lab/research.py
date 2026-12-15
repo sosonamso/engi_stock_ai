@@ -109,6 +109,8 @@ def study(db, mode):
     if mode == 'check':
         from .confirm import DECAY
         db.train_b(decay=DECAY)
+    elif mode == 'flow':
+        db.train_b(decay={'H3': (2011, 3, .03)})
     else:
         db.train_b()
     validate_returns(db, db.top(db.base))
