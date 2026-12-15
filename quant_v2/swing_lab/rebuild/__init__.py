@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode != 'relative':
+    if mode not in ('relative', 'net'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -16,6 +16,8 @@ def requested(mode):
 def run(db, mode):
     if mode == 'relative':
         from .regimes import study
+    elif mode == 'net':
+        from .discovery import study
     else:
         raise ValueError('unknown extended horizon')
     study(db)
