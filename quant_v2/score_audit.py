@@ -99,8 +99,9 @@ def main(observer=None):
                 gram[:]+=a.T@a/len(a)
                 rhs[:]+=a.T@(y[keep]-y[keep].mean())/len(a)
         q.popleft()
-    for f,_ in b.rank_ic.stream(store,key,reader=b.data.frame):
+    for f,labels in b.rank_ic.stream(store,key,reader=b.data.frame):
         day=f[0];year=day[:4]
+        if year>="2022" and hasattr(observer,"labels"):observer.labels(day,labels)
         if day<'20140101':continue
         if year>='2019' and year not in models:
             models[year]=np.linalg.solve(gram+np.eye(250)*(.03*np.trace(gram)/250),rhs)
