@@ -1,0 +1,38 @@
+name: Weak breadth follow-up and matched portfolio comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rebound_check.yml']
+permissions:
+  contents: write
+jobs:
+  research:
+    if: github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '3'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify pinned numerical runtime and offline factor tests
+        working-directory: quant_v2
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_factors.py
+          PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_web.py
+          PYTHONPATH="${{ runner.temp }}/factors" /usr/bin/python3 test_rebound.py
+      - name: Evaluate annual score cohorts on subsequent observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/factors
+        run: /usr/bin/python3 -u rebound_check.py
