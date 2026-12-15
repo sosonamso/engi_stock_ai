@@ -1,0 +1,37 @@
+name: Namuh paired session audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    environment: nh-quotes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: quant_v2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Plan completed session
+        run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py plan
+      - name: Check dated daily bars and investor flows across both markets
+        env:
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch
+      - name: Seal private observations and verify round trip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -u nh_pair.py save
+      - name: Clear scratch files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nh-private/"{plan,pair}.json

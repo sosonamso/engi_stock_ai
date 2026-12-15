@@ -123,15 +123,17 @@ class Quotes:
         with self.lock:
             if self.cancel.is_set() or time.monotonic()-self.started > 2700:
                 raise Unavailable('TIME_LIMIT')
-            time.sleep(max(0,self.last+.27-time.monotonic()))
+            time.sleep(max(0,self.last+.225-time.monotonic()))
             self.last=time.monotonic()
             self.count+=1
             return self.token
 
     def fetch(self, code, method='period', count=6):
-        if method not in ('currentDaily','period') or not CODE.fullmatch(code) or not 1<=count<=60:
+        if method not in ('currentDaily','period','currentInvestor') or not CODE.fullmatch(code) or not 1<=count<=60:
             raise Unavailable('INPUT')
         body=dict(market_cd='KRX',iem_cd=code,array_cnt=str(count),view_main_yn='Y')
+        if method=='currentInvestor':
+            body.pop('view_main_yn')
         if method=='period':
             body.update(gubun='1',fake_tick='0',out1_scale_change='0',out2_scale_change='0')
         payload=json.dumps(dict(Input_0=body)).encode()
