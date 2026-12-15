@@ -43,10 +43,10 @@ def timed(db,lists,st,plan,life=10):
     return replace(base,policy=action)
 
 
-def window_rows(db,items,spans):
+def window_rows(db,items,spans,execution=TESTS['std']):
     data=[]
     for a,b in spans:
-        result=replay(db,items,(a,b))
+        result=replay(db,items,(a,b),execution)
         wealth=result.nav
         data.append([100*(wealth[-1]/wealth[0]-1),
                      100*(wealth/np.maximum.accumulate(wealth)-1).min(),

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired'):
+    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -30,6 +30,8 @@ def run(db, mode):
         from .resilience import study
     elif mode == 'paired':
         from .combined import study
+    elif mode == 'audit':
+        from .frozen import study
     else:
         raise ValueError('unknown extended horizon')
     study(db)
