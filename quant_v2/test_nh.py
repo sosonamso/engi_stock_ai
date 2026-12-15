@@ -72,11 +72,50 @@ class Tests(unittest.TestCase):
                              {'KOSPI':['000010','005930'],'KOSDAQ':['035900']})
             self.assertFalse((folder/'quotes.tmp').exists())
 
+    def test_intraday_does_not_replace_completed_close(self):
+        items={'005930':('KOSPI','A',False),'035900':('KOSDAQ','B',False),
+               '000010':('KOSPI','C',False),'000020':('KOSDAQ','D',False)}
+        class Client:
+            def fetch(self,code,method='period',count=6):
+                a,b=fixture(code)
+                old,other=fixture(code,LAST)
+                a['Output_0']+=old['Output_0']
+                b['Output_1']+=other['Output_1']
+                b['Output_1'][0]['stck_prpr']='999'
+                return a if method=='currentDaily' else b
+        with patch.object(plug,'roster',return_value=items),patch.object(plug,'Quotes',Client), \
+             patch.dict(os.environ,{'NHPLUG_APP_KEY':'test','NHPLUG_APP_SECRET':'test'}), \
+             patch.object(stage,'fetch_one',return_value={'LIST_SHRS':1}), \
+             contextlib.redirect_stdout(io.StringIO()) as log:
+            with patch('posting.target',return_value=LAST):
+                plug.diagnostics()
+            self.assertIn('NH_PROBE_OK',log.getvalue())
+            with patch('posting.target',return_value='20261215'),self.assertRaises(plug.Unavailable):
+                plug.diagnostics()
+
+    def test_transient_gap(self):
+        class Client:
+            cancel=Event()
+            missing=True
+            def fetch(self,code,method,count):
+                if code=='000010' and self.missing:
+                    self.missing=False
+                    return {'Output_0':[]}
+                return fixture(code)[int(method=='period')]
+        items={'005930':('KOSPI','A',False),'035900':('KOSDAQ','B',False),
+               '000010':('KOSPI','C',False)}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            markets=stage.collect_day(Client(),items,DAY)
+        self.assertEqual(len(markets['KOSPI']),2)
+        self.assertIn('missing day',out.getvalue())
+        self.assertIn('unresolved 0',out.getvalue())
+        self.assertNotIn('000010',out.getvalue())
+
     def test_halts_only_on_same_day(self):
         today=stage.dt.datetime.now(stage.KST).strftime('%Y%m%d')
         items={'005930':('KOSPI','A',False),'035900':('KOSDAQ','B',False),
                '000010':('KOSPI','C',True)}
-        def fetch(client,code,item,day):
+        def fetch(client,code,item,day,issues=None):
             return None if code=='000010' else {'ISU_CD':code}
         class Client:
             cancel=Event()
@@ -128,6 +167,27 @@ class Tests(unittest.TestCase):
         x['Output_0'].append(r)
         with self.assertRaises(ValueError):
             result()
+
+    def test_turnover_is_nullable_only_for_crosschecked_close(self):
+        import collect
+        daily,series=fixture()
+        for value in ('0','17'):
+            daily['Output_0'][0]['acml_tr_pbmn']=value
+            row=stage.make_row(DAY,'005930',('KOSPI','A',False),daily,series)
+            self.assertIsNone(row['ACC_TRDVAL'])
+            self.assertEqual(row['NH_REPORTED_AMOUNT'],int(value))
+            parsed=collect.parse(DAY,'KOSPI',[row])[0]
+            self.assertIsNone(parsed[9])
+            self.assertEqual(parsed[-1],'')
+            row.pop('NH_PERIOD_CLOSE')
+            self.assertEqual(collect.parse(DAY,'KOSPI',[row])[0][-1],'CHECK')
+        series['Output_1'][0]['stck_prpr']='1009'
+        with self.assertRaisesRegex(ValueError,'period close'):
+            stage.make_row(DAY,'005930',('KOSPI','A',False),daily,series)
+        series['Output_1']=[]
+        series['Output_0']['stck_sdpr']='1000'
+        with self.assertRaisesRegex(ValueError,'period close'):
+            stage.make_row(DAY,'005930',('KOSPI','A',False),daily,series)
 
     def test_reference_checks(self):
         daily,series=fixture()

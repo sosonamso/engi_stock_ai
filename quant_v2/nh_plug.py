@@ -198,6 +198,9 @@ def diagnostics():
         return
     from nh_stage import make_row,number,fetch_one
     quotes=Quotes()
+    import posting
+    expected=posting.target(dt.datetime.now(KST))
+    print("NH_EXPECTED_CLOSE",expected,flush=True)
     ok=0
     anchors=sample_codes(items)
     dates=[]
@@ -212,8 +215,8 @@ def diagnostics():
               'header',trading_date(summary.get('bsop_date')) or 'unknown',flush=True)
         recent={trading_date(x.get('bsop_date')):x for x in daily if trading_date(x.get('bsop_date'))}
         history={trading_date(x.get('bsop_date')):x for x in rows if trading_date(x.get('bsop_date'))}
-        matched=sorted(recent.keys() & history.keys())
-        if not matched:
+        matched=sorted(d for d in recent.keys() & history.keys() if d<=expected)
+        if not matched or matched[-1]!=expected:
             continue
         same=valid=0
         for day in matched:

@@ -79,8 +79,13 @@ def parse(d,m,rows):
         if not re.fullmatch('[A-Za-z0-9]{6}',code) or code in codes:raise ValueError('ticker')
         codes.add(code)
         o,h,l,c,v,a,cap,sh=[number(r.get(f)) for f in FIELDS]
+        # Only Namuh records with two matching dated closes may omit turnover.
+        unpriced=(a is None and r.get('NH_TURNOVER_STATUS')=='UNVERIFIED'
+                  and r.get('NH_PERIOD_CLOSE')==c and isinstance(r.get('NH_REPORTED_AMOUNT'),int)
+                  and r['NH_REPORTED_AMOUNT']>=0)
         if not v:flag='NO_VOLUME'
-        elif None in (o,h,l,c,a) or min(o,h,l,c,v,a)<=0 or not l<=min(o,c)<=max(o,c)<=h: flag='CHECK'
+        elif (None in (o,h,l,c) or min(o,h,l,c,v)<=0 or not l<=min(o,c)<=max(o,c)<=h
+              or (not unpriced and (a is None or a<=0))): flag='CHECK'
         else:flag=''
         out.append((d,m,code,r['ISU_NM'],o,h,l,c,v,a,cap,sh,flag))
     return out

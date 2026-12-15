@@ -4,7 +4,7 @@ import datetime as dt
 import collect
 
 CLOSE_PROBE = dt.time(18, 0)
-RETRY_DEADLINE = dt.time(10, 15)
+RETRY_DEADLINE = dt.time(8, 15)
 
 
 def session(day):

@@ -23,6 +23,9 @@ jobs:
           sparse-checkout: |
             /quant_v2/nh_plug.py
             /quant_v2/nh_stage.py
+            /quant_v2/collect.py
+            /quant_v2/posting.py
+            /quant_v2/closed.txt
       - name: Verify regular-session closes, signed changes and sample coverage without persisting quotes
         env:
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}

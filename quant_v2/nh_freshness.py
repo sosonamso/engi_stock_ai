@@ -48,6 +48,7 @@ def main():
                 series={}
             row=stage.make_row(day,code,item,daily,series)
             c['valid']+=1
+            c['turnover_unverified']+=int(row.get('NH_TURNOVER_STATUS')=='UNVERIFIED')
             c['shares']+=int(bool(row.get('LIST_SHRS')))
         except (ArithmeticError,KeyError,TypeError,ValueError,nh.Unavailable) as e:
             reason=str(e)

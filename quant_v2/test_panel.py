@@ -69,7 +69,8 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(posting.target(now('20270104','0812')),'20261230')
         self.assertEqual(posting.sessions_after('20261230','20270104'),['20270104'])
         self.assertEqual(posting.target(now('20270720','0812')),'20270716')
-        self.assertFalse(posting.overdue(LAST,now(TODAY,'0842')))
+        self.assertFalse(posting.overdue(LAST,now(TODAY,'0814')))
+        self.assertTrue(posting.overdue(LAST,now(TODAY,'0815')))
         self.assertTrue(posting.overdue(LAST,now(TODAY,'1017')))
         self.assertEqual(posting.target(now(TODAY,'0812').astimezone(dt.timezone.utc)),LAST)
 
