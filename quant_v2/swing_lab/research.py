@@ -25,10 +25,10 @@ def context(db, ix):
     return np.column_stack([db.z[ix], db.breadth[db.t[ix]], np.log(db.x[ix, 32])]).astype('f4'), None
 
 
-def fit_years(db, configs, epochs=8, start=2014, first=2019, count=96):
+def fit_years(db, configs, epochs=8, start=2014, first=2019, count=96, last=2026):
     predictions, seeds = {}, {}
     prior = np.full((db.days, 4), np.nan)
-    for year in range(first, 2027):
+    for year in range(first, last+1):
         train = sample(db, year, start=start, count=count)
         test = np.flatnonzero(db.year[db.t] == year)
         assert db.t[train].max()+20 < db.t[test].min()

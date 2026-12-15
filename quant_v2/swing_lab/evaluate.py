@@ -142,6 +142,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'vintage':
+        from .vintage import vintage
+        vintage(db)
     elif mode == 'relative':
         from .relative import relative
         db.train_b()

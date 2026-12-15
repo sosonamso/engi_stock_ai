@@ -184,7 +184,7 @@ class Panel:
         p, q = 2*self.breadth[t]-1
         return np.column_stack([a, a*a, a*a*a, a*p, a*q])
 
-    def train_b(self, variants=False, decay=None, history_only=False):
+    def train_b(self, variants=False, decay=None, history_only=False, first=2019):
         """Sufficient statistics by signal year and maturity year.
         Train only on labels *fully matured* before January 1 of each test year.
         """
@@ -215,7 +215,8 @@ class Panel:
         if decay:
             for name in decay:
                 self.windows[name] = np.full(self.n, np.nan)
-        for yr in range(2019, 2027):
+        self.first = first
+        for yr in range(first, 2027):
             def fit(name):
                 start = (yr-int(name[1:]) if name.startswith('Y') else
                          2014 if name == 'B' else 2011)
@@ -234,12 +235,12 @@ class Panel:
                 values = self.design(t)@weights
                 for j, scores in enumerate(self.windows.values()):
                     scores[sl] = values[:, j]
-        assert np.isfinite(self.base[self.year[self.t] >= 2019]).all()
+        assert np.isfinite(self.base[self.year[self.t] >= first]).all()
 
     def top(self, scores, n=10, allowed=None, mask=None):
         result = [()] * self.days
         gate = self.allowed if allowed is None else allowed
-        for t in np.flatnonzero(gate & (self.year >= 2019)):
+        for t in np.flatnonzero(gate & (self.year >= self.first)):
             sl = self.sl(t)
             s = scores[sl]
             order = np.lexsort((-self.x[sl, 44], -s))
