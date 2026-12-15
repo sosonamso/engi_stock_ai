@@ -142,6 +142,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'overlap':
+        from .overlap import overlap
+        overlap(db)
     elif mode == 'capacity':
         from .capacity import capacity
         capacity(db)
