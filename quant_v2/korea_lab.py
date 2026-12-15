@@ -27,7 +27,7 @@ class Korea:
         rising=self.br is not None and br>self.br
         weak=self.br is not None and br<=self.br
         # Korean trend proxy: close > MA20 > MA60, MA60 rising,
-        # near 252-session high, above low, positive 60-day relative strength.
+        # near 252-session high, above low, positive 20-day relative strength.
         trend=(x[:,20]>0)&(x[:,22]>0)&(x[:,23]>0)&(x[:,24]>=-.25)&(x[:,25]>=.3)&(x[:,11]>0)
         tight=(x[:,31]<.75)&(x[:,41]<.8)&(x[:,26]>=-.08)&(x[:,26]<0)
         setup=trend&tight
