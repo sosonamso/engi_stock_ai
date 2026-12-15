@@ -50,6 +50,17 @@ def main():
             c['valid']+=1
             c['turnover_unverified']+=int(row.get('NH_TURNOVER_STATUS')=='UNVERIFIED')
             c['shares']+=int(bool(row.get('LIST_SHRS')))
+            if row['ACC_TRDVOL']:
+                extended=stage.by_date(q.fetch(code,'currentDaily',10,all_hours=True)['Output_0'],day)
+                investor=next((x for x in q.fetch(code,'currentInvestor',20)['Output_0']
+                               if nh.trading_date(x.get('bsop_date1'))==day),None)
+                if extended and investor:
+                    v=stage.number(investor['acml_vol'])
+                    c['compared']+=1
+                    c['date2_equal']+=int(nh.trading_date(investor.get('bsop_date2'))==day)
+                    c['same_close']+=int(stage.number(investor['stck_prpr'])==row['TDD_CLSPRC'])
+                    c['regular_equal']+=int(v==row['ACC_TRDVOL'])
+                    c['all_hours_equal']+=int(v==stage.number(extended['acml_vol']))
         except (ArithmeticError,KeyError,TypeError,ValueError,nh.Unavailable) as e:
             reason=str(e)
             safe=('integer','amount','turnover unit','array','duplicate','missing day','ohlcv',

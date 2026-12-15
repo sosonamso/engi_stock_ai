@@ -128,10 +128,12 @@ class Quotes:
             self.count+=1
             return self.token
 
-    def fetch(self, code, method='period', count=6):
+    def fetch(self, code, method='period', count=6, *, all_hours=False):
         if method not in ('currentDaily','period','currentInvestor') or not CODE.fullmatch(code) or not 1<=count<=60:
             raise Unavailable('INPUT')
         body=dict(market_cd='KRX',iem_cd=code,array_cnt=str(count),view_main_yn='Y')
+        if all_hours and method=='currentDaily':
+            body['view_main_yn']='N'
         if method=='currentInvestor':
             body.pop('view_main_yn')
         if method=='period':
