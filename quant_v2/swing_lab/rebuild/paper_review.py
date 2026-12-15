@@ -119,3 +119,7 @@ def review():
     # An independent screen of existing B snapshots. Never called by a daily job.
     from .forward_check import report
     report(store,os.environ['KRX_TOKEN'].strip(),collect.today())
+    # Schema-only check on an already observed example. No new decisions.
+    from ..joint.forward_eval import check_fixture
+    from four_review import Reader
+    check_fixture(Reader(store),os.environ['KRX_TOKEN'].strip(),collect.today())
