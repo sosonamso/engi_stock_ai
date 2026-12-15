@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage'):
+    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage', 'overlap'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -36,6 +36,8 @@ def run(db, mode):
         from .paper import study
     elif mode == 'vintage':
         from .forensics import study
+    elif mode == 'overlap':
+        from .diversify import study
     else:
         raise ValueError('unknown extended horizon')
     study(db)
