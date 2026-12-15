@@ -1,0 +1,32 @@
+name: Namuh previous session coverage
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nh-plug-check
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: nh-quotes
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /quant_v2/nh_plug.py
+            /quant_v2/nh_stage.py
+            /quant_v2/nh_freshness.py
+            /quant_v2/investor_input.py
+            /quant_v2/collect.py
+            /quant_v2/closed.txt
+            /quant_v2/posting.py
+      - name: Verify regular-session closes, signed changes and sample coverage without persisting quotes
+        env:
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: /usr/bin/python3 -ISBu quant_v2/nh_freshness.py
