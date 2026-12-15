@@ -59,7 +59,8 @@
     if(c.version!=='engistock.four.1'||c.capital!==1e8||n.cap!==.05||n.threshold!==.60||
       n.date!==d.date||n.entry!==a.entry||n.allow!==a.allow||n.sourceStamp!==p.next.stamp||
       !/^20\d{12}$/.test(n.stamp)||!/^20\d{6}$/.test(n.cutoff)||n.cutoff.slice(0,4)>=n.date.slice(0,4)||
-      n.timely!==(p.next.timely&&a.timely&&n.stamp>=n.sourceStamp&&n.stamp>=d.date+'153000'&&n.stamp<a.entry+'090000')||
+      (n.confirmed!==undefined&&(!/^20\d{12}$/.test(n.confirmed)||n.confirmed<d.date+'153000'))||
+      n.timely!==((n.confirmed||n.stamp)<a.entry+'090000'&&p.next.timely&&a.timely&&n.stamp>=n.sourceStamp&&n.stamp>=d.date+'153000'&&n.stamp<a.entry+'090000')||
       !same(n.primary.map(s=>s.code),codes)||n.primary.some((s,i)=>s.close!==a.stocks[i].close)||
       !vec(n.atr,v=>v>0)||!Number.isInteger(c.days)||c.days<0||c.missed<0||c.missed>c.days||
       !Array.isArray(c.history)||c.history.length!==Math.min(c.days,90)||
@@ -383,7 +384,7 @@
     }
     const n=c.next, allowed=n.allow, f=n.forecast, plans=n.plans, picks=d.latest.stocks;
     const findName=code=>picks.find(s=>s.code===code).name;
-    const meta=demo?'가상 예시':clock(n.stamp)+' KST 저장';
+    const meta=demo?'가상 예시':clock(n.confirmed||n.stamp)+' KST 저장';
     const line=short(n.entry)+' 시가 기준 · '+meta+' · '+day(n.cutoff)+'까지 학습';
     host.append(el('p',line,'fc-meta'));
     if(!allowed||expired){

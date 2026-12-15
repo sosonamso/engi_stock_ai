@@ -1,5 +1,6 @@
 """Four research questions, five isolated cash ledgers. No order API or holdings access."""
 import copy
+import datetime as dt
 from functools import partial
 import hashlib
 import json
@@ -91,7 +92,7 @@ def settle(book, day, px):
     active = valid and prior['allow']
     by_code = {v['code']:v for v in prior['primary']} if valid else {}
     row = dict(date=day, kind='missed' if not valid else 'open' if active else 'wait',
-               source=prior['date'] if prior else None, stamp=prior['stamp'] if prior else None,
+               source=prior['date'] if prior else None, stamp=prior.get('confirmed',prior['stamp']) if prior else None,
                accounts={})
     for name in NAMES:
         acc = book['accounts'][name]
@@ -136,6 +137,33 @@ def source(sig):
     return hashlib.sha256(b.encode(sig)).hexdigest()
 
 
+def receipt(store, book):
+    """Use the server's completion time as well as the model's decision time.
+
+    Never edit a sealed file. Reapply the same gate on read before settlement,
+    including when a process was interrupted immediately after upload.
+    """
+    n = book['next']
+    label = PREFIX+n['date']
+    assets = [name for name in store.assets if name.startswith(label+'-')]
+    if len(assets)!=1:
+        raise ValueError('ambiguous receipt')
+    name = assets[0]
+    meta = store.request('/releases/assets/'+str(store.assets[name]))
+    if meta['name']!=name or meta['state']!='uploaded':
+        raise ValueError('incomplete receipt')
+    updated = dt.datetime.fromisoformat(meta['updated_at'])
+    if updated.tzinfo is None:
+        raise ValueError('ambiguous time')
+    confirmed = updated.astimezone(b.collect.KST).strftime('%Y%m%d%H%M%S')
+    if confirmed<n['date']+'153000':
+        raise ValueError('receipt predates close')
+    n['confirmed'] = confirmed
+    if confirmed>=n['entry']+'090000':
+        n.update(timely=False,plans={k:[] for k in NAMES},forecast={})
+    return confirmed
+
+
 def update(store, key, sig):
     day = sig['date']
     stamps = sorted(m[1] for name in store.assets
@@ -149,6 +177,7 @@ def update(store, key, sig):
         if (book['version']!=VERSION or book['next']['date']!=last or set(book['accounts'])!=set(NAMES)
                 or book['capital']!=forward.START or book['next']['threshold']!=GATE or book['next']['cap']!=CAP):
             raise ValueError('journal schema')
+        receipt(store,book)
         if last==day:
             if book['source']!=source(sig):
                 raise ValueError('source changed')
@@ -165,12 +194,13 @@ def update(store, key, sig):
     locked = lock(sig,forecasts,atr,b.collect.today(),json.loads(ref['shadow.json']) if ref else None)
     book.update(next=locked, source=source(sig), revision=os.environ.get('GITHUB_SHA'),
                 run=os.environ.get('GITHUB_RUN_ID'))
-    book.setdefault('start',locked['entry'] if locked['timely'] else b.next_open(locked['entry']))
+    book.setdefault('start',locked['entry'])
     if len(store.assets)>=990:
         raise ValueError('capacity')
     data = {'book.json':b.encode(book)}
     store.write(PREFIX+day,key,data)
     if store.read(PREFIX+day,key)!=data:
         raise ValueError('readback')
-    print('FOUR_READY',day,locked['entry'],locked['stamp'],'on-time' if locked['timely'] else 'late',flush=True)
+    confirmed = receipt(store,book)
+    print('FOUR_READY',day,locked['entry'],confirmed,'on-time' if locked['timely'] else 'late',flush=True)
     return summary(book)

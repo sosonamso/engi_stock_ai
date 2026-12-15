@@ -1,6 +1,6 @@
 """Independent read-only check of one sealed set of pre-open orders.
 
-No predictions are recomputed. The 22 single-date portfolios start in cash
+The original seal is checked without refitting. Its 22 single-date portfolios start in cash
 and may open positions only at the first eligible open. Any unobserved part
 of the 20-session horizon makes every outcome pending. Private return tables
 are available to trusted local callers only. Never print tickers or scores.
@@ -156,6 +156,9 @@ def main():
         raise ValueError('no dated seals')
     day = dates[-1]
     outcome,n = read_private(store,os.environ['KRX_TOKEN'].strip(),collect.today(),day)
+    # Separately replay the new comparison from its encrypted annual cache.
+    import four_review
+    four_review.verify(store,os.environ['KRX_TOKEN'].strip())
     # Public metadata only. No selection, returns, holdings or private record.
     print('REVIEW_OK',day,horizon(day)[1],horizon(day)[-1],n,
           'MATURE' if outcome is not None else 'PENDING',flush=True)

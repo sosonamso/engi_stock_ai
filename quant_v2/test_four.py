@@ -7,6 +7,7 @@ import numpy as np
 import four as f
 import four_models as m
 import forward
+import four_review
 
 
 class Store:
@@ -20,7 +21,15 @@ class Store:
     def write(self,label,key,data):
         assert label not in self.files
         self.files[label] = data
-        self.assets[label+'-123-'+'a'*64+'.es1'] = 1
+        name=label+'-123-'+'a'*64+'.es1'
+        self.assets[name]=len(self.assets)+1
+
+    def request(self,url):
+        idx=int(url.rsplit('/',1)[1])-1
+        name=list(self.assets)[idx]
+        date=name.split('_')[1].split('-')[0]
+        stamp=dt.datetime.strptime(f.b.next_open(date),'%Y%m%d').replace(hour=8,minute=59,second=59,tzinfo=f.b.collect.KST)
+        return dict(name=name,state='uploaded',updated_at=stamp.isoformat())
 
 
 def forecasts():
@@ -143,6 +152,31 @@ class TestFour(unittest.TestCase):
             with self.assertRaises(ValueError): f.update(store,'key',self.sig)
             store.assets['four1_20261217-124-'+'b'*64+'.es1']=1
             with self.assertRaises(ValueError): f.update(store,'key',new)
+
+    def test_server_cutoff(self):
+        store=Store()
+        book=self.start()
+        store.write('four1_'+self.sig['date'],'key',{})
+        receipt=store.request('/releases/assets/1')
+        receipt['updated_at']='2026-12-16T00:00:00+00:00'
+        with patch.object(store,'request',return_value=receipt):
+            self.assertEqual(f.receipt(store,book),'20261216090000')
+        self.assertFalse(book['next']['timely'])
+        self.assertFalse(any(book['next']['plans'].values()))
+        self.assertFalse(book['next']['forecast'])
+        f.settle(book,'20261216',self.px)
+        self.assertEqual(book['accounts']['base']['bought'],0)
+        self.assertEqual(book['missed'],1)
+
+    def test_independent_reconciliation(self):
+        book=self.start()
+        four_review.reconcile(book)
+        f.settle(book,'20261216',self.px)
+        book['next']=dict(self.lock(),date='20261216')
+        four_review.reconcile(book)
+        book['accounts']['base']['cash']+=10.
+        with self.assertRaises(ValueError):four_review.reconcile(book)
+        with self.assertRaises(ValueError):four_review.Reader(Store()).write('label','test',{})
 
     def test_reference(self):
         x=np.zeros((150,50))

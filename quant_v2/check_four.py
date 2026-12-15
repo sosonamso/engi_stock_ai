@@ -62,6 +62,8 @@ def feeds(private, state):
     else:
         book['start']=a['entry']
     book['next']=four.lock(sig,forecasts(),atr,dt.datetime(2026,12,14,9 if state=='late' else 8,tzinfo=four.b.collect.KST))
+    if state=='receipt':
+        book['next'].update(confirmed='20261214090001',timely=False,forecast={},plans={k:[] for k in four.NAMES})
     if state=='bad':
         book['next']['plans']['edge'].reverse()
     if state=='missing':
@@ -184,7 +186,7 @@ def main():
         expect(get('#qty')).to_have_text('100주')
         expect(get('#trimQty')).to_contain_text('50주')
         p.click('#comparePlan')
-        for state in ['bad','missing','late','wait','settled']:
+        for state in ['bad','missing','late','receipt','wait','settled']:
             responses=feeds(secret,state)
             p.reload()
             expect(get('#board')).to_be_visible()
@@ -192,7 +194,7 @@ def main():
             expect(get('#paperState')).to_contain_text('06:50')
             if state in ('bad','missing'):
                 expect(get('#compareToday')).to_contain_text('확인 중')
-            elif state=='late':expect(get('#compareToday')).to_contain_text('모두 제외')
+            elif state in ('late','receipt'):expect(get('#compareToday')).to_contain_text('모두 제외')
             elif state=='wait':expect(get('#compareToday')).to_contain_text('모두 관망')
             if state!='settled':
                 expect(get('#compareToday button.fc-candidate')).to_have_count(0)
