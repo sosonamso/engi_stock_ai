@@ -106,7 +106,11 @@ def compare_models(db, configs, **kw):
 
 
 def study(db, mode):
-    db.train_b()
+    if mode == 'check':
+        from .confirm import DECAY
+        db.train_b(decay=DECAY)
+    else:
+        db.train_b()
     validate_returns(db, db.top(db.base))
     if mode == 'net':
         compare_models(db, [('linear', basic, (), 1, False),

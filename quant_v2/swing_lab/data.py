@@ -176,7 +176,7 @@ class Panel:
         p, q = 2*self.breadth[t]-1
         return np.column_stack([a, a*a, a*a*a, a*p, a*q])
 
-    def train_b(self, variants=False):
+    def train_b(self, variants=False, decay=None):
         """Sufficient statistics by signal year and maturity year.
         Train only on labels *fully matured* before January 1 of each test year.
         """
@@ -201,13 +201,20 @@ class Panel:
         if variants:
             for name in ['Y3', 'Y5', 'Y7', 'Y10', 'all', 'half3']:
                 self.windows[name] = np.full(self.n, np.nan)
+        if decay:
+            for name in decay:
+                self.windows[name] = np.full(self.n, np.nan)
         for yr in range(2019, 2027):
             def fit(name):
                 start = (yr-int(name[1:]) if name.startswith('Y') else
                          2014 if name == 'B' else 2011)
-                terms = [(2**(-(yr-1-m)/3) if name == 'half3' else 1, g, v)
+                h, alpha = (3 if name == 'half3' else None), .03
+                if decay and name in decay:
+                    start, h, alpha = decay[name]
+                terms = [(2**(-(yr-1-m)/h) if h else 1, g, v)
                          for (s, m), (g, v) in history.items() if s >= start and m < yr]
-                return solve(sum(w*g for w, g, v in terms), sum(w*v for w, g, v in terms))
+                gram, rhs = sum(w*g for w, g, v in terms), sum(w*v for w, g, v in terms)
+                return np.linalg.solve(gram+alpha*np.trace(gram)/250*np.eye(250), rhs)
             weights = np.stack([fit(name) for name in self.windows], axis=1)
             for t in np.flatnonzero(self.year == yr):
                 sl = self.sl(t)

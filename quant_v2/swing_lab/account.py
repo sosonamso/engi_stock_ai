@@ -75,6 +75,7 @@ class Lot:
         self.k, self.seg, self.basis, self.raw = db.sid[ix], bar[SEG], bar[O], bar[RAW]
         self.qty = self.left = qty
         self.cost = qty*(self.raw*(1+costs.slip)*(1+FEE))
+        self.late = False
         self.proceeds = 0.
         self.stop = 1 - db.stops[ix]*rule.stop_factor
         self.mark = self.peak = 1.
@@ -120,6 +121,10 @@ class Lot:
                 reason = 'break'
         else:
             op, cl, hi, lo = bar[O:L+1]/self.basis
+            # For an intraday limit fill we cannot know whether the high
+            # occurred before it. Do not count the old high or opening print.
+            if age == 1 and self.late:
+                op, hi = 1., cl
             if not (hi == lo and hi < .72*self.mark and not last):
                 if self.pending:
                     self.sell(self.left, op, t)
@@ -155,6 +160,8 @@ class Result:
     t0: int
     last: int
     length: float
+    offered: int = 0
+    late: int = 0
 
     def series(self):
         return self.nav[1:]/self.nav[:-1]-1
@@ -179,7 +186,7 @@ class Result:
             streak = streak+1 if r < 0 else 0
             longest = max(longest, streak)
         wealth = self.nav[-1]/self.nav[0]
-        return dict(total=100*(wealth-1), cagr=100*(wealth**(1/self.length)-1),
+        return dict(offered=self.offered, latefill=self.late, total=100*(wealth-1), cagr=100*(wealth**(1/self.length)-1),
                     dd=100*(self.nav/np.maximum.accumulate(self.nav)-1).min(),
                     sharpe=np.sqrt(252)*ret.mean()/ret.std() if ret.std() else np.nan,
                     n=len(a), win=100*len(win)/len(a) if len(a) else np.nan,
@@ -194,17 +201,19 @@ class Result:
                        ['target', 'stop', 'trail', 'stale', 'time', 'break', 'end']})
 
 
-def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None):
-    start, end = db.span(*years)
+def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, limit=None, span=None):
+    start, end = db.span(*years) if span is None else span
     cash = 100_000_000.
     nav = [cash]
+    offered = late = 0
     positions, trades, busy = {}, [], []
     for t in range(start, end+1):
         if t-start >= costs.lag and len(positions) < slots:
             s = t-costs.lag
             size = min((unit or 1/slots)*nav[-1], cash/(slots-len(positions)))
+            reserved = 0
             for ix in orders[s]:
-                if len(positions) >= slots:
+                if len(positions)+reserved >= slots:
                     break
                 assert db.t[ix] == s
                 k = db.sid[ix]
@@ -215,11 +224,29 @@ def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None):
                 if (not p[SEG] or p[SEG] != prior[SEG] or
                         p[SEG] != db.tape[db.lut[s, k], SEG] or not 0 < p[O] <= 1.28*prior[C]):
                     continue
-                qty = math.floor(min(size, cash)/(p[RAW]*(1+costs.slip)*(1+FEE)))
+                # Orders are committed by rank before seeing any intraday low.
+                # Each unfilled bid still occupies its slot that day.
+                offered += 1
+                intraday = False
+                cap = p[RAW]
+                if limit is not None:
+                    gap = limit(ix) if callable(limit) else limit
+                    bid = db.tape[db.lut[s, k], C]*(1-gap)
+                    if p[O] > bid and p[L] > bid*(1-costs.through):
+                        reserved += 1
+                        continue
+                    cap = bid*p[RAW]/p[O]
+                    if p[O] > bid:
+                        intraday = True
+                        p = p.copy()
+                        p[RAW], p[O] = cap, bid
+                qty = math.floor(min(size, cash)/(cap*(1+costs.slip)*(1+FEE)))
                 if qty <= 0:
                     continue
                 exit_rule = rule(ix) if callable(rule) else rule
                 lot = Lot(db, ix, t, p, qty, exit_rule, costs)
+                lot.late = intraday
+                late += intraday
                 cash -= lot.cost
                 positions[k] = lot
         assert len(positions) <= slots and cash >= -.01
@@ -235,7 +262,7 @@ def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None):
     assert not positions
     assert abs(nav[-1]-nav[0]-sum(x.proceeds-x.cost for x in trades)) < .1
     duration = (date.fromisoformat(db.dates[end])-date.fromisoformat(db.dates[start])).days/365.25
-    return Result(np.array(nav), np.array(busy), trades, start, end, duration)
+    return Result(np.array(nav), np.array(busy), trades, start, end, duration, offered, late)
 
 
 def matched(db, reference, rule):

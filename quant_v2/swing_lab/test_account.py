@@ -69,6 +69,22 @@ class TestAccount(unittest.TestCase):
             _, n = training_targets(db.lut[1:21], db.tape, np.ones(1), np.array([100]), db.stops[:1], db.tax[1:21])
             self.assertAlmostEqual(n[0], run(db).trades[0].pnl)
 
+    def test_bid_priority_and_intra_day_ambiguity(self):
+        db = fixture({1: bar(100, 99, 121, 96)})
+        a = run(db, limit=.03)
+        self.assertEqual((a.offered, a.late, a.trades[0].end), (1, 1, 20))
+        self.assertLess(a.trades[0].pnl, .04)
+        self.assertFalse(run(fixture({}), limit=.03).trades)
+        # An unfilled order uses the only slot. A lower rank cannot replace it.
+        db = fixture({})
+        db.sid[1], db.t[1] = 1, 0
+        db.lut = np.column_stack([db.lut, db.lut])
+        db.lut[1, 1] = 5
+        db.tape[5] = bar(97, 100, 104, 90)
+        orders = [[0, 1]] + [[]]*22
+        r = simulate(db, orders, (2024, 2024), limit=.03, slots=1)
+        self.assertEqual((r.offered, len(r.trades)), (1, 0))
+
     def test_block_intervals(self):
         a = run(fixture({2: bar(110, 114, 115)}, 88))
         self.assertEqual(uncertainty({'B': a}, a, 20)['B']['delta'], 0.)
