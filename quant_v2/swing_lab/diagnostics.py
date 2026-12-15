@@ -33,9 +33,9 @@ def spearman(y, score):
     return a@b/norm if norm > 0 else 0.
 
 
-def calendar(db, scores, pct=False):
+def calendar(db, scores, pct=False, first=2019):
     result = np.full(db.n, np.nan, 'f4')
-    for t in np.flatnonzero((db.year >= 2019) & db.allowed):
+    for t in np.flatnonzero((db.year >= first) & db.allowed):
         sl = db.sl(t)
         x = scores[sl]
         if not np.isfinite(x).all():

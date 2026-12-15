@@ -26,9 +26,9 @@ def targets(db, sample, per_day):
     return center(y, per_day).astype('f4')
 
 
-def learn(db, year, per_day=128):
+def learn(db, year, per_day=128, shift=0, individual=False):
     ids = []
-    rng = np.random.default_rng(year+841)
+    rng = np.random.default_rng(year+841+shift)
     for t in np.flatnonzero((db.year >= 2014) & (db.year < year)):
         if t+20 >= db.days or db.year[t+20] >= year:
             continue
@@ -83,7 +83,9 @@ def learn(db, year, per_day=128):
             losses.append(np.mean(errors))
         pred_test = np.vstack([m.forward(future[i:i+4096])[0] for i in range(0, len(test), 4096)])
         members.append(pred_test)
-        emit('loss', year=year, seed=seed, train=len(ii), test=len(test),
+        if individual:
+            pred[str(seed)] = pred_test
+        emit('loss', year=year, shift=shift, seed=seed, train=len(ii), test=len(test),
              last=db.dates[db.t[ii].max()+20], losses=losses)
     pred['crossNN'] = np.mean(members, axis=0)
     return test, pred
