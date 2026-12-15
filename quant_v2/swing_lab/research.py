@@ -119,6 +119,9 @@ def study(db, mode):
                             ('dense', basic, (64, 32, 16), 3, False),
                             ('ctx', context, (64, 32, 16), 3, False),
                             ('perm', basic, (64, 32, 16), 1, True)])
+    elif mode == 'audit':
+        from .audit import audit
+        audit(db)
     elif mode == 'chart':
         from .chart import chart_study
         chart_study(db)

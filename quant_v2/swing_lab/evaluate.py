@@ -142,7 +142,7 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
-    elif mode in ('net', 'chart', 'check', 'flow'):
+    elif mode in ('net', 'chart', 'check', 'flow', 'audit'):
         from .research import study
         study(db, mode)
     else:
