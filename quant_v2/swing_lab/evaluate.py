@@ -159,6 +159,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode in ('market_lstm', 'market_gru', 'market_cnn', 'market_mlp'):
+        from .universe import universe
+        universe(db,mode.split('_')[1])
     elif mode == 'hybrid':
         from .hybrid import hybrid
         hybrid(db)
