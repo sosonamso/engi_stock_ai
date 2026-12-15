@@ -21,7 +21,7 @@ CHART = os.environ.get('ENGI_REPORT') == 'chart'
 FORWARD = os.environ.get('ENGI_REPORT') == 'forward'
 if FORWARD:
     URL = URL.replace('b-latest.json','forward-latest.json')
-    LENGTH = {'engistock.forward.1':262144}
+    LENGTH = {'engistock.forward.1':262144, 'engistock.forward.2':262144}
 if CHART:
     URL = URL.replace('b-latest.json','chart-latest.json')
     LENGTH = {'engistock.chart.1':5500000,'engistock.chart.2':5500000}
@@ -68,7 +68,10 @@ def publish(raw):
             current = api()
             if current:
                 old = validate(base64.b64decode(current['content']))
-                if old['date'] > new['date'] or old['version'] > new['version']:
+                # A new day's core journal may arrive before the optional comparison.
+                # On the same day only a complete upgrade can supersede it.
+                core_only = FORWARD and new['date'] > old['date'] and new['version']=='engistock.forward.1'
+                if old['date'] > new['date'] or (old['version'] > new['version'] and not core_only):
                     raise ValueError('refuse regression')
                 if all(old[k] == new[k] for k in ('version','date','recipient')):
                     print('B_CURRENT', new['date'])

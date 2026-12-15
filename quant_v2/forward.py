@@ -1,7 +1,11 @@
 """Append-only pre-open shadow accounts. No broker access, orders or user trades."""
 import copy
-import numpy as np
 import hashlib,json,math,os,re,traceback
+if __name__=='__main__':
+    # The private research replay uses the same numerical kernels.
+    os.environ.update(OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1',
+                      OPENBLAS_CORETYPE='Haswell', NPY_DISABLE_CPU_FEATURES='AVX512F')
+import numpy as np
 from pathlib import Path
 import swing_scores as scores
 from swing_scores import b
@@ -75,7 +79,7 @@ def vcp_candidates(frames,obj):
             vol=float(x[40]),pivot=float(x[26])))
     return out
 
-def step(acc,day,px,signal,combo,trio=False):
+def step(acc,day,px,signal,combo,trio=False,*,caps=None,audit=None):
     """Use only the prior locked list, then resolve closing marks. No same-day reuse."""
     results=[];events=[]
     lots=acc['lots'];cash=acc['cash'];nav=acc['nav']
@@ -99,16 +103,20 @@ def step(acc,day,px,signal,combo,trio=False):
             elif p[1]>1.28*item['adjClose']:reason='gap'
             else:
                 unit=p[5]*(1+SLIP)*(1+FEE)
-                qty=math.floor(min(cash,slot)/unit)
+                limit=min(slot,nav*caps.get(code,.1)) if caps else slot
+                qty=math.floor(min(cash,limit)/unit)
                 if qty<1:reason='cash'
             if reason:
+                if audit is not None:audit['skip'].append([code,reason])
                 if extra or role=="V":events.append([item['name'],reason])
                 continue
             cost=qty*unit;cash-=cost
+            if audit is not None:audit['buy'].append([code,item['name'],p[5],qty,round(cost)])
             lots.append(dict(code=code,name=item['name'],market=item['market'],segment=p[0],
                 date=day,basis=p[1],opening=p[5],qty=qty,cost=cost,mark=1.,stop=item['stop'],
                 age=0,pending=False,broken=False,extra=extra,vcp=role=="V"))
             if role!="B":room[role]-=1
+    if audit is not None:audit['exposure']=1-cash/nav
     kept=[]
     for l in lots:
         p=px.get(identity(l));l['age']+=1
@@ -136,6 +144,11 @@ def step(acc,day,px,signal,combo,trio=False):
         if amt is None:kept.append(l)
         else:
             cash+=amt;acc['exits']+=1
+            if audit is not None:
+                why=('broken' if l['broken'] else 'stop' if l['pending'] else
+                     'target' if hi>=1.15-1e-10 else 'time')
+                audit['sell'].append(dict(code=l['code'],name=l['name'],buy=l['date'],
+                    qty=l['qty'],why=why,pnl=amt-l['cost'],net=amt/l['cost']-1))
             if l['extra'] or l.get('vcp'):
                 results.append(dict(vcp=l.get('vcp',False),name=l['name'],code=l['code'],buy=l['date'],opening=l['opening'],
                     close=close,qty=l['qty'],pnl=round(amt-l['cost']),net=amt/l['cost']-1))
@@ -209,10 +222,19 @@ def main():
     store=b.Draft();key=os.environ['KRX_TOKEN'].strip()
     obj=scores.create(store,key)
     state=update(store,key,obj)
+    # The original rebound and VCP journal is immutable and remains usable
+    # even if the optional model service fails. Never replay a missed signal.
+    try:
+        import four
+        comparison=four.update(store,key,state['next'])
+        state=dict(state,version='engistock.forward.2',comparison=comparison)
+    except Exception as exc:
+        print('FOUR_UNAVAILABLE',type(exc).__name__,
+              [(Path(t.filename).name,t.lineno) for t in traceback.extract_tb(exc.__traceback__)],flush=True)
     public=b.serialization.load_pem_public_key((b.ROOT/'b_web_public.pem').read_bytes())
     fp=hashlib.sha256(public.public_bytes(b.serialization.Encoding.DER,b.serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()
     packet=scores.seal(state,public,size=SIZE,aad=AAD)
-    Path(os.environ['B_OUTPUT']).write_bytes(b.encode(dict(version=VERSION,date=obj['date'],recipient=fp,packet=packet)))
+    Path(os.environ['B_OUTPUT']).write_bytes(b.encode(dict(version=state['version'],date=obj['date'],recipient=fp,packet=packet)))
     print('FORWARD_READY',obj['date'],state['days'],flush=True)
 
 if __name__=='__main__':

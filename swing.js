@@ -52,7 +52,7 @@
         let data = await res.json();
         if (data.encoding==='base64') data=JSON.parse(atob(data.content));
         if(forward){
-          if(data.version==='engistock.forward.1'&&data.date===packet.date&&typeof data.packet==='string'&&data.packet.length<351000)return data;
+          if(['engistock.forward.1','engistock.forward.2'].includes(data.version)&&data.date===packet.date&&typeof data.packet==='string'&&data.packet.length<351000)return data;
           continue;
         }
         if (data.version==='engistock.swing.1' && /^20\d{6}$/.test(data.date) && typeof data.packet==='string' &&
