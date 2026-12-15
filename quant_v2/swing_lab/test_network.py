@@ -50,3 +50,10 @@ class Gradients(unittest.TestCase):
         a, b = standardize(np.array([[0., 0], [2., 0]]), np.array([[22., 3.]]))
         np.testing.assert_array_equal(a[:, 0], [-1, 1])
         np.testing.assert_array_equal(b[0], [5, 5])
+
+class Ranking(unittest.TestCase):
+    def test_pairwise_center(self):
+        from .relative import center
+        a = np.arange(24).reshape(6, 4).astype(float)
+        np.testing.assert_allclose(center(a, 3), center(center(a, 3), 3))
+        np.testing.assert_allclose(center(a, 3), center(a+np.repeat([10, -10], 3)[:, None], 3))

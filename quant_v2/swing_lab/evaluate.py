@@ -142,6 +142,11 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'relative':
+        from .relative import relative
+        db.train_b()
+        validate_returns(db, db.top(db.base))
+        relative(db)
     elif mode == 'stable':
         from .stability import DECAY, stability
         db.train_b(decay=DECAY)
