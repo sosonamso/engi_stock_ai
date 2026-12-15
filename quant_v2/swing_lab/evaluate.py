@@ -142,6 +142,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'screen':
+        from .screen import screen
+        screen(db)
     elif mode == 'timing':
         from .timing import timing
         timing(db)

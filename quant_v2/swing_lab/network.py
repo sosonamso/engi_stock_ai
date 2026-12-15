@@ -184,9 +184,9 @@ class Network:
         return y
 
 
-def sample(db, year, start=2014, count=96):
+def sample(db, year, start=2014, count=96, shift=0):
     """Uniform per date, subsample names. Maturity is the last possible exit day."""
-    rng = np.random.default_rng(42000+year)
+    rng = np.random.default_rng(42000+year+shift)
     ii = []
     for t in np.flatnonzero((db.year >= start) & (db.year < year)):
         if t+20 >= db.days or db.year[t+20] >= year:

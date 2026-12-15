@@ -201,9 +201,9 @@ class Result:
                        ['target', 'stop', 'trail', 'stale', 'time', 'break', 'end']})
 
 
-def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, limit=None, span=None, risk_budget=None):
+def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, limit=None, span=None, risk_budget=None, capital=100_000_000.):
     start, end = db.span(*years) if span is None else span
-    cash = 100_000_000.
+    cash = float(capital)
     nav = [cash]
     offered = late = 0
     positions, trades, busy = {}, [], []
