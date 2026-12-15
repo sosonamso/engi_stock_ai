@@ -179,3 +179,26 @@ button.fc-candidate:hover,button.fc-grid:hover{background:#1c2838}
  .fc-line>b{font-size:12px}
  .fc-metrics b{overflow-wrap:anywhere}
 }
+#fcWindows{margin-top:14px}
+.fc-range-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fc-range-top h3{margin:0}
+.fc-range-top select{max-width:115px;min-height:40px;font-size:14px;margin:0;padding:7px 10px}
+.fc-range-split{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.fc-range-row{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;text-align:right;gap:6px;padding:10px 9px;font-size:13px;align-items:center}
+.fc-range-row>.fc-label,.fc-range-row>:first-child{text-align:left}
+.fc-range-row+.fc-range-row{border-top:1px solid var(--line)}
+button.fc-range-row{width:100%;min-height:44px;border-radius:0;font-weight:500;color:#ecf3ff}
+button.fc-range-row:hover{background:#1c2838}
+button.fc-range-row[aria-pressed=true]{background:#203146;border-radius:7px;box-shadow:inset 3px 0 var(--accent)}
+.fc-range-extra{padding:16px;background:#0f1724;border-radius:12px}
+.fc-range-extra .fc-callout{background:#172337}
+@media(max-width:980px){
+ .fc-range-split{grid-template-columns:1fr;gap:12px}
+}
+@media(max-width:660px){
+ .fc-range-top select{max-width:98px;font-size:13px;padding:8px 5px}
+ .fc-range-row{padding:10px 3px;grid-template-columns:1.16fr 1fr 1fr 1fr;font-size:12px;letter-spacing:-.3px;gap:4px}
+ .fc-range-row.fc-labels{font-size:11px}
+ .fc-range-extra{padding:12px}
+ .fc-range-extra .fc-metrics small{font-size:11px}
+}

@@ -55,12 +55,13 @@ def main():
                 route.fulfill(body=paper_data(),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
             elif u.path.endswith('/chart-latest.json'):
                 route.fulfill(body=encrypted,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
-            elif u.path[1:] in ('candles.js','compare-history.js','compare.css','compare.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
+            elif u.path[1:] in ('candles.js','compare-history.js','compare-ranges.js','compare.css','compare.js','swing.css','swing.js','swing.html','index.html','b.html','b-route.js'):
                 route.fulfill(path=u.path[1:])
             else:route.abort()
         ctx.route('**/*',serve)
         p=ctx.new_page()
         p.set_default_timeout(5000)
+        p.set_default_navigation_timeout(20000)
         p.on('pageerror',lambda err:errors.append(str(err)))
         p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T08:00:00+09:00'))
         for path in ['index.html','b.html']:
@@ -148,7 +149,8 @@ def main():
         expect(app).to_be_visible()
         assert app.get_attribute('href').startswith('intent://#Intent;scheme=txsmart;package=com.wooriwm.txsmart;')
         p.locator('#rows button').nth(1).click()
-        expect(p.locator('#dailyValues')).to_contain_text('점수 45')
+        # Match the chart download deadline for the full padded test packet.
+        expect(p.locator('#dailyValues')).to_contain_text('점수 45',timeout=30000)
         expect(p.locator('#dailyValues')).to_contain_text('외국인 —')
         expect(p.locator('#signalDay')).to_contain_text('B 2위')
         p.locator('#candles').press('ArrowLeft')

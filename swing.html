@@ -9,10 +9,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
 <link rel="stylesheet" href="./swing.css?v=7">
-<link rel="stylesheet" href="./compare.css?v=8">
+<link rel="stylesheet" href="./compare.css?v=9">
 <script src="./candles.js?v=6" defer></script>
 <script src="./compare-history.js?v=8" defer></script>
-<script src="./compare.js?v=8b" defer></script>
+<script src="./compare-ranges.js?v=9" defer></script>
+<script src="./compare.js?v=9" defer></script>
 <script src="./swing.js?v=8" defer></script>
 </head>
 <body>
@@ -107,11 +108,12 @@
       <div class="card fc-panel" id="fcContrast"></div>
     </div>
     <div id="fcInsight"></div>
+    <section class="card fc-panel" id="fcWindows" hidden></section>
     <details class="card fc-method"><summary>검증 방법과 해석할 때 주의할 점</summary>
       <p>같은 기간에 1억원씩 따로 시작한 국내 주식 모의계좌입니다. 종목당 기본 한도 10%, 최대 10종목, 현금 이자 0%입니다. 매수일을 포함해 최대 20거래일, +15% 전량 익절, 종가 손절 확인 뒤 다음 시가에 매도합니다. 매도대금은 같은 날 재사용하지 않습니다.</p>
       <p>기본 가정은 다음 시가 진입, 28% 초과 상승 갭 제외, 편도 수수료 0.015%와 슬리피지 0.05%, 시기별 매도세입니다. 체결이 불가능한 경우와 가격 단절 손실은 가정에 따라 달라지며 배당과 시장 충격은 완전히 반영하지 못합니다.</p>
       <p>2010.01.04~2026.12.14에 적격 종목과 날짜 조합 2,212,879건을 사용했습니다. 매년 직전 연도까지 결과가 확정된 자료로 학습했습니다. 기간별로 현금에서 새로 시작하고 종료일에 남은 종목은 정산합니다. 2026년은 12월 14일까지입니다. 1년 미만 구간의 연복리는 관측 기간을 1년으로 환산한 값입니다.</p>
-      <p>전략들을 같은 과거 자료에서 여러 번 비교했습니다. 독립적인 장전 기록은 ‘모의 성과’에서 별도로 확인하세요. 과거 승률은 개별 종목의 수익 확률을 보장하지 않습니다. <a href="https://github.com/sosonamso/engi_stock_ai/blob/main/quant_v2/swing_lab/HYBRID.md" target="_blank" rel="noopener noreferrer">연구 방법과 원자료 출처 ↗</a></p>
+      <p>전략들을 같은 과거 자료에서 여러 번 비교했습니다. 독립적인 장전 기록은 ‘모의 성과’에서 별도로 확인하세요. 과거 승률은 개별 종목의 수익 확률을 보장하지 않습니다. <a href="https://github.com/sosonamso/engi_stock_ai/blob/main/quant_v2/swing_lab/HYBRID.md" target="_blank" rel="noopener noreferrer">기존 연구 방법 ↗</a> · <a href="https://github.com/sosonamso/engi_stock_ai/blob/main/quant_v2/swing_lab/FOUR.md" target="_blank" rel="noopener noreferrer">계좌 비교와 검증 기록 ↗</a></p>
     </details>
   </section>
 </section>

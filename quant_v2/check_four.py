@@ -17,7 +17,7 @@ from test_b_tracking import sample_history
 from test_four import forecasts
 
 ROOT = Path(__file__).resolve().parent.parent
-PUBLIC = {'candles.js','compare-history.js','compare.css','compare.js','swing.css','swing.js','swing.html'}
+PUBLIC = {'candles.js','compare-history.js','compare-ranges.js','compare.css','compare.js','swing.css','swing.js','swing.html'}
 
 
 def encode(mock, private, day, paper=False):
@@ -94,6 +94,7 @@ def main():
         ctx.route('**/*',serve)
         p=ctx.new_page()
         p.set_default_timeout(7000)
+        p.set_default_navigation_timeout(20000)
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.clock.set_fixed_time(dt.datetime.fromisoformat('2026-12-14T08:10:00+09:00'))
         get=p.locator
@@ -111,6 +112,11 @@ def main():
             expect(get('#fcResults')).to_contain_text('20.57%')
             expect(get('#fcResults')).to_contain_text('15.71%')
             expect(get('#fcInsight')).to_contain_text('552건')
+            expect(get('#fcWindows')).to_contain_text('12개월 운용한 48개 구간')
+            expect(get('#fcWindows .fc-range-row')).to_have_count(6)
+            for span,number in [('1',59),('3',57),('6',54),('24',36),('12',48)]:
+                p.select_option('#fcWindows select',span)
+                expect(get('#fcWindows')).to_contain_text(span+'개월 운용한 '+str(number)+'개 구간')
             for width in (320,360,390,540,720,960,1051,1260):check(width)
             shot('research-desktop','#comparePast')
             p.locator('#fcContrast input').press('Home')
@@ -120,9 +126,13 @@ def main():
             for v,value in [('hard','9.65%'),('late','13.75%'),('cost','16.16%'),('mature','17.82%')]:
                 p.select_option('#fcScenario',v)
                 expect(get('#fcResults')).to_contain_text(value)
+                expect(get('#fcWindows')).to_be_hidden()
             p.select_option('#fcWindow','full')
             expect(get('#fcResults')).to_contain_text('22.32%')
-            p.click('[data-account="lstm"]')
+            expect(get('#fcWindows')).to_contain_text('12개월 운용한 84개 구간')
+            p.click('#fcWindows [data-account="lstm"]')
+            expect(get('#fcWindows .fc-range-extra')).to_contain_text('낙폭이 작은 구간은 82개')
+            expect(get('#fcResults [data-account="lstm"]')).to_have_attribute('aria-pressed','true')
             expect(get('#fcContrast')).to_contain_text('LSTM')
             expect(get('#fcContrast svg path[data-line]')).to_have_count(2)
             p.select_option('#fcWindow','2020')
@@ -134,6 +144,12 @@ def main():
             p.click('#fcResults [data-account="trim"]')
             check(390)
             expect(get('#fcResults .fc-extra').first).to_contain_text('노출 68.14%')
+            p.select_option('#fcWindows select','6')
+            get('#fcWindows [data-account="mlp"]').tap()
+            expect(get('#fcWindows .fc-range-extra')).to_contain_text('MLP · 6개월 결과')
+            get('#fcWindows [data-account="trim"]').tap()
+            p.select_option('#fcWindows select','12')
+            expect(get('#fcWindows .fc-range-extra')).to_contain_text('낙폭이 작은 구간은 48개')
             shot('research-mobile','#comparePast')
         p.goto('https://test.invalid/swing.html?v=8#research')
         expect(get('#gate')).to_be_visible()

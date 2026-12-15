@@ -197,6 +197,49 @@
       host.append(e);
     }
   }
+  function showRanges(w,scenario,span,focus,update,choose){
+    const panel=$('fcWindows'),data=window.EngiRanges?.[w];
+    if(!panel)return;
+    panel.hidden=!data||scenario!=='std';
+    if(panel.hidden)return;
+    const samples=data[span],base=samples.base,s=samples[focus];
+    const title=el('h3','시작한 달에 따라 성과가 달라졌을까?');
+    const period=el('select');
+    period.setAttribute('aria-label','모의계좌 운용 기간');
+    for(const m of [1,3,6,12,24])period.add(new Option(m+'개월씩',String(m)));
+    period.value=span;
+    period.onchange=()=>update(period.value);
+    const top=add(el('div','','fc-range-top'),title,period);
+    const first=w==='main'?2022:2019;
+    const caption=el('p',first+'년 1월부터 매달 1억원으로 새로 시작해 '+span+'개월 운용한 '+base.count+'개 구간입니다. 2026년 11월까지 온전히 끝난 구간만 사용했습니다.');
+    const table=el('div','','fc-range-table');
+    const header=el('div','','fc-range-row fc-labels');
+    for(const h of ['전략','수익 중앙값','수익 우위','동시 개선'])header.append(el('span',h));
+    table.append(header);
+    for(const k of keys){
+      const item=samples[k], v=item.returns[3];
+      const entry=btn('',()=>choose(k),'fc-range-row');
+      entry.dataset.account=k;
+      entry.setAttribute('aria-pressed',k===focus);
+      entry.append(label(k),el('b',pct(v,true),pos(v)),
+          el('span',k==='base'?'기준':item.above+'회'),el('span',k==='base'?'기준':item.both+'회'));
+      table.append(entry);
+    }
+    const box=el('div','','fc-range-extra');
+    const flags=el('div','','fc-metrics');
+    flags.append(tag('수익으로 종료',s.positive+'회'),tag('매수 없음',s.idle+'회'),tag('15% 이상 낙폭',s.dd15+'회'));
+    const values=el('div','','fc-metrics');
+    values.append(tag('최저 수익률',pct(s.returns[0]),pos(s.returns[0])),
+      tag('최고 수익률',pct(s.returns[6]),pos(s.returns[6])),
+      tag('최대낙폭 중앙값',pct(s.medianDD),'fc-neg'));
+    const what=focus==='base'?'표에서 다른 계좌를 누르면 같은 달에 시작한 B와 비교할 수 있습니다.':
+       base.count+'개 구간 중 B보다 낙폭이 작은 구간은 '+s.smallerDD+'개, 수익까지 높은 구간은 '+s.both+'개입니다.';
+    box.append(el('h3',titles[focus]+' · '+span+'개월 결과'),flags,values,el('p',what,'fc-callout'));
+    const split=add(el('div','','fc-range-split'),table,box);
+    panel.replaceChildren(top,caption,split,
+      el('p','수익 중앙값은 구간별 누적 수익률의 중앙값입니다. 수익 우위는 B보다 수익률이 높은 구간, 동시 개선은 그중 최대낙폭도 작은 구간입니다. 구간이 겹치므로 횟수를 미래 승률로 해석할 수 없습니다.','fc-note'));
+  }
+
   function initHistory(){
     const data=window.EngiHistory, period=$('fcWindow'), scenario=$('fcScenario');
     if(!data||!data.main){
@@ -204,7 +247,7 @@
       return;
     }
     for(let y=2026;y>=2019;y--)period.add(new Option(y+'년 한 해',String(y)));
-    let focus='trim';
+    let focus='trim', span='12';
     function render(){
       const w=period.value,t=scenario.value;
       const rows=data[t==='std'?w:'main_'+t], s=rows[focus], b=rows.base;
@@ -247,6 +290,34 @@
         row('낙폭이 가장 작은 계좌',titles[cushion]+' '+pct(rows[cushion].dd)),
         el('p','승률이 높아도 진입 기회가 적으면 현금 비중이 커집니다. 같은 날 산 여러 종목은 서로 독립적인 표본으로 보기 어렵습니다.','fc-note'));
       box.replaceChildren(stats,rule);
+      const evidence=window.EngiEvidence?.[w];
+      if(evidence&&t==='std'){
+        const i=keys.indexOf(focus),bound=evidence.paired['3'][focus];
+        const limits=detail('B의 상승·하락 구간과 수익률 차이 해석',
+          '각 달이 끝난 후 B의 수익률로 나눠 본 월평균 수익입니다. 보합은 제외했습니다. 과거를 설명하는 비교이며 앞으로 오를 달을 알려 주는 신호로 쓸 수 없습니다.');
+        for(const [title,n,field] of [['상승',evidence.bWinMonths,'up'],['하락',evidence.bLossMonths,'down']]){
+          const values=evidence[field];
+          limits.append(row('B '+title+' '+n+'개월', 'B '+pct(values[0],true)+(i?' · '+titles[focus]+' '+pct(values[i],true):'')));
+        }
+        if(bound){
+          limits.append(row('연복리 차이의 동시 95% 구간',diff(bound.low)+' ~ '+diff(bound.high)));
+          limits.append(el('p','같은 시기의 결과를 3개월씩 묶어 12,000회 재추출하고 B와 네 계좌의 차이를 함께 보정했습니다. 구간이 0을 포함해 연복리의 우열을 단정하기 어렵습니다. 앞선 전략 탐색 전체를 보정한 값은 아닙니다.'));
+        }
+        stats.append(limits);
+      }
+      function onRange(value){
+        span=value;
+        showRanges(w,t,span,focus,onRange,chooseRange);
+        $('fcWindows').querySelector('select')?.focus({preventScroll:true});
+      }
+      function chooseRange(k){
+        const panel=$('fcWindows'), before=panel.getBoundingClientRect().top;
+        focus=k;
+        render();
+        panel.querySelector('[data-account="'+k+'"]').focus({preventScroll:true});
+        window.scrollBy(0,panel.getBoundingClientRect().top-before);
+      }
+      showRanges(w,t,span,focus,onRange,chooseRange);
     }
     period.onchange=()=>{scenario.value='std';render()};
     scenario.onchange=()=>{if(scenario.value!=='std')period.value='main';render()};
@@ -443,6 +514,7 @@
     };
     initHistory();
     historyOnly(mode==='past');
+    if(mode==='past')requestAnimationFrame(()=>{if(!publicView.hidden)button.scrollIntoView({block:'start'})});
     for(const b of document.querySelectorAll('[data-four]'))b.onclick=()=>navigate(b.dataset.four);
     function swap(demo){
       preview=demo;

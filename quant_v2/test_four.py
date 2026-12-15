@@ -178,6 +178,26 @@ class TestFour(unittest.TestCase):
         with self.assertRaises(ValueError):four_review.reconcile(book)
         with self.assertRaises(ValueError):four_review.Reader(Store()).write('label','test',{})
 
+    def test_long_history_and_size(self):
+        import gzip
+        dates=f.b.posting.sessions_after('20260601','20261215')
+        self.assertGreater(len(dates),100)
+        book=f.new()
+        book['start']=dates[1]
+        first=self.lock()
+        for j,(prev,day) in enumerate(zip(dates,dates[1:])):
+            book['next']=dict(first,date=prev,entry=day,stamp=prev+'193000')
+            quotes={k:('1',1000,1050,1160 if (j+i)%3==0 else 1060,940,1000)
+                    for i,k in enumerate(self.px)}
+            f.settle(book,day,quotes)
+        book['next']=first
+        four_review.reconcile(book)
+        public=f.summary(book)
+        self.assertEqual(len(public['history']),90)
+        self.assertEqual(sum('sell' in row['accounts']['base'] for row in public['history']),15)
+        self.assertGreater(public['accounts']['base']['exits'],100)
+        self.assertLess(len(gzip.compress(f.b.encode(public))),forward.SIZE//2)
+
     def test_reference(self):
         x=np.zeros((150,50))
         old=dict(version='engistock.shadow.1',featureHash=f.hashlib.sha256(x.tobytes()).hexdigest(),
