@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'downside':
+        from .downside import downside
+        downside(db)
     elif mode == 'prospect':
         from .prospect import predict
         predict(db)
