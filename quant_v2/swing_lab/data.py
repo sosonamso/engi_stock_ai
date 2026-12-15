@@ -208,6 +208,7 @@ class Panel:
         if history_only:
             return history
         self.windows = {'B': self.base}
+        self.coefficients = {}
         if variants:
             for name in ['Y3', 'Y5', 'Y7', 'Y10', 'all', 'half3']:
                 self.windows[name] = np.full(self.n, np.nan)
@@ -226,6 +227,8 @@ class Panel:
                 gram, rhs = sum(w*g for w, g, v in terms), sum(w*v for w, g, v in terms)
                 return np.linalg.solve(gram+alpha*np.trace(gram)/250*np.eye(250), rhs)
             weights = np.stack([fit(name) for name in self.windows], axis=1)
+            for name, coef in zip(self.windows, weights.T):
+                self.coefficients[yr, name] = coef
             for t in np.flatnonzero(self.year == yr):
                 sl = self.sl(t)
                 values = self.design(t)@weights

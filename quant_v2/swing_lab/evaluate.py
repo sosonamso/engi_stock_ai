@@ -142,6 +142,11 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'stable':
+        from .stability import DECAY, stability
+        db.train_b(decay=DECAY)
+        validate_returns(db, db.top(db.base))
+        stability(db)
     elif mode in ('net', 'chart', 'check', 'flow', 'audit'):
         from .research import study
         study(db, mode)
