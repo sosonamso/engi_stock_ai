@@ -92,3 +92,15 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
  .markers span{font-size:11px;padding:3px 5px}
  .ranks .sectionTitle{gap:6px}
 }
+#vPanel{padding:13px 18px;border-top:1px solid var(--line)}
+#vPanel h2{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:15px}
+#vPanel h2 small{font-size:11px;padding:2px 7px;color:#8ad5fd;background:#203651;border-radius:6px;letter-spacing:0}
+#vPanel p{font-size:12px;margin:4px 0}
+#vBadge{font-size:13px;color:var(--sub)}
+#vPanel[data-active=yes]{background:linear-gradient(110deg,#163337,#151e2b)}
+#vPanel[data-active=yes] #vBadge{color:#84edcc}
+#vPicks:not(:empty){display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scroll-snap-type:x proximity}
+#vPicks button{flex:0 0 185px;scroll-snap-align:center;text-align:left;background:#11283a;color:var(--text);border:1px solid #315878}
+#vPicks small{display:block;font-size:11px;color:#98d7f6;margin:3px 0}
+#vPicks span{font-size:12px;color:#c5dbf4;margin-left:6px}
+@media(max-width:760px){#vPanel{padding:10px 13px}#vPicks button{flex-basis:max(150px,calc(50% - 4px));padding:8px}}

@@ -31,6 +31,8 @@ def main():
         mock.update(start=a['entry'],next=dict(a,primary=a['stocks'],gate=not a['allow'],hints=hints,
             watch=[dict(a['stocks'][0],rank=1,old=93,score=44)],weak=True,oversold=False,
             oldAbove=372,oldTotal=523,count=1,stamp='20261214074000'))
+        mock.update(trio=f.account(),vStart=a['entry'],vWins=1,vProfit=200,vTrades=1)
+        mock['next'].update(vGate=False,vcp=[dict(a['stocks'][0],rank=1,vol=2,pivot=.03)])
         return json.dumps(dict(date=a['date'],version=f.VERSION,packet=s.seal(mock,secret.public_key(),size=f.SIZE,aad=f.AAD)))
     pairs={code:[[q[0]]*119,[[q[0],q[0],q[0],q[0],100,None,0,q[1][1][0],q[1][0],1]]*60] for code,q in stocks.items()}
     pairs[a['stocks'][1]['code']][1][-2]=[100,100,100,100,100,None,None,None,3,0]
@@ -66,6 +68,18 @@ def main():
             p.wait_for_url('**/swing.html?v=2')
         p.click('#example')
         expect(p.locator('#rows button')).to_have_count(10)
+        expect(p.locator('#vPicks button')).to_have_count(2)
+        p.locator('#vPicks button').first.click()
+        expect(p.locator('#toPlan')).to_be_hidden()
+        p.click('#nextChart')
+        expect(p.locator('#chartPosition')).to_contain_text('VCP 2 / 2')
+        p.click('#closeChart')
+        p.click('#paperToggle')
+        p.set_viewport_size(dict(width=390,height=870))
+        p.locator('#pulse').evaluate('el=>el.scrollIntoView()')
+        p.screenshot(path='/tmp/trio.png')
+        p.click('#paperToggle')
+        p.set_viewport_size(dict(width=1360,height=940))
         p.screenshot(path='/tmp/swing-demo.png',full_page=True)
         p.click('#tryWait')
         expect(p.locator('#badge')).to_have_text('관망')
@@ -122,6 +136,8 @@ def main():
         expect(p.locator('#badge')).to_have_text('매수 검토')
         expect(p.locator('#paperState')).to_contain_text('07:40 저장')
         expect(p.locator('#rows .watchFlag')).to_have_count(10)
+        expect(p.locator('#vBadge')).to_have_text('관찰만')
+        expect(p.locator('#paperLog')).to_contain_text('VCP 실현손익')
         ctx.grant_permissions(['clipboard-read','clipboard-write'])
         p.click('#links button')
         assert p.evaluate('navigator.clipboard.readText()')==a['stocks'][0]['code']

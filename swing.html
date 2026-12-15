@@ -8,9 +8,9 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
-<link rel="stylesheet" href="./swing.css?v=6">
+<link rel="stylesheet" href="./swing.css?v=7">
 <script src="./candles.js?v=6" defer></script>
-<script src="./swing.js?v=6" defer></script>
+<script src="./swing.js?v=7" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -50,6 +50,10 @@
 <div><h2>단기 반등 <small>모의 전용</small> <b id="paperBadge"></b></h2><p id="paperState"></p></div>
 </div>
 <div id="paperPicks"></div>
+<div id="vPanel" hidden>
+<h2>한국형 미너비니 <small>VCP · 모의 전용</small> <b id="vBadge"></b></h2>
+<p id="vState"></p><div id="vPicks"></div>
+</div>
 <details id="paperDetails" hidden><summary id="paperToggle"></summary><div id="paperLog"></div></details>
 </section>
 <button id="attention" hidden></button><div class="tabs"><button id="picksTab" aria-pressed="true">오늘의 순위</button><button id="bookTab" aria-pressed="false">내 매매 <span id="bookCount"></span></button><button id="infoTab" aria-pressed="false">점수 검증</button></div>
