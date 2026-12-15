@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'volatility':
+        from .volatility import volatility
+        volatility(db)
     elif mode == 'mechanism':
         from .mechanism import mechanism
         mechanism(db)
