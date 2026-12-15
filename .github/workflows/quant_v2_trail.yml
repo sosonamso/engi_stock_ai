@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect]
       horizon:
         description: Compare extended holding periods after a partial sale
         required: false
@@ -65,6 +65,9 @@ jobs:
           rm -f trail_account.so entry_account.so risk_account.so bars.npy z.npy market.npy rows.npy days.json industries.json logitC.npy logitD.npy xgbD.npy lgbD.npy catD.npy
           rm -rf final
   lab:
+    concurrency:
+      group: ${{ inputs.study == 'prospect' && 'swing-lab-one-shadow' || github.run_id }}
+      cancel-in-progress: false
     if: inputs.study != 'legacy' && github.ref == 'refs/heads/main' && github.repository == 'sosonamso/engi_stock_ai' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -98,6 +101,12 @@ jobs:
         run: /usr/bin/python3 -u -m swing_lab.data "$STUDY"
       - name: Compare models offline and emit aggregates
         run: /usr/bin/python3 -u -m swing_lab.evaluate "$STUDY"
+      - name: Seal one requested pre-open research record in the existing private draft
+        if: inputs.study == 'prospect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u -m swing_lab.prospect
       - name: Clear ephemeral inputs
         if: always()
         run: /usr/bin/python3 -c 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"swing-lab-private"),ignore_errors=True)'

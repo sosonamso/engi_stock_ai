@@ -26,14 +26,14 @@ def folder():
     return Path(os.environ['RUNNER_TEMP']) / 'swing-lab-private'
 
 
-def save_panel(frames, root, flow=None):
+def save_panel(frames, root, flow=None, *, end=END):
     ids, dates, sid, lengths, obs, raw = {}, [], [], [0], [], []
     offsets = [0]
     stamps = []
     with (root / 'tape').open('wb') as tape:
         np.zeros(7, dtype=np.float64).tofile(tape)
         for (day, px, keys, x, _), _ in frames:
-            if day > END:
+            if day > end:
                 continue
             assert not dates or dates[-1] < day
             dates.append(day)
@@ -59,7 +59,7 @@ def save_panel(frames, root, flow=None):
                     if p and code in flow[day] and p[9] > 0:
                         stamps.append((len(dates)-1, ids[k], *flow[day][code]))
                 del flow[day]
-    assert dates[0] == START and dates[-1] == END
+    assert dates[0] == START and dates[-1] == end
     lut = np.zeros((len(dates), len(ids)), dtype='i4')
     for t, js in enumerate(obs):
         lut[t, js] = np.arange(1+offsets[t], 1+offsets[t+1])
@@ -71,12 +71,16 @@ def save_panel(frames, root, flow=None):
     print('PANEL_OK', dates[0], dates[-1], len(dates), sum(lengths), len(stamps), flush=True)
 
 
-def restore(with_flow=False):
+def restore(with_flow=False, prospect=False):
     os.umask(0o077)
     root = folder()
     root.mkdir(mode=0o700)
     store = b.Draft()
     key = os.environ['KRX_TOKEN'].strip()
+    if prospect:
+        from .prospect import prepare
+        import collect
+        return prepare(store,key,collect.today())
     flow = None
     if with_flow:
         import investor_input
@@ -253,7 +257,7 @@ class Panel:
 
 if __name__ == '__main__':
     try:
-        restore('flow' in sys.argv)
+        restore('flow' in sys.argv, prospect='prospect' in sys.argv)
     except Exception as exc:
         print('LAB_DATA_ERROR', type(exc).__name__, [t.lineno for t in traceback.extract_tb(exc.__traceback__)])
         raise SystemExit(1)

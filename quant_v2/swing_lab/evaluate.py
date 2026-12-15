@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'prospect':
+        from .prospect import predict
+        predict(db)
     elif mode in ('pairtime', 'retest'):
         from .head_to_head import head_to_head
         head_to_head(db,fresh=mode=='retest')
