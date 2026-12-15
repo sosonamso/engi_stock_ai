@@ -128,10 +128,14 @@ def synchronize(folder,store,key):
         prior=panel.batches_from(store.read(panel.DAILY+day,key),day)
         nh_sources.check_overlap(day,groups,prior)
         report=Counter()
+        seen=set()
+        traded=set()
         for m in collect.MARKETS:
             for row in collect.parse(day,m,prior[m]):
+                seen.add(row[2])
                 if row[-1]:
                     continue
+                traded.add(row[2])
                 r=data.get(row[2])
                 report['traded']+=1
                 if r and r.get('flow') and r.get('price'):
@@ -140,6 +144,9 @@ def synchronize(folder,store,key):
                     report['investor_equal']+=int(v==row[8])
                     report['close_equal']+=int(r['price']['TDD_CLSPRC']==row[7])
                     report['investor_higher']+=int(v>r['price']['ACC_TRDVOL'])
+        for code,r in data.items():
+            if r.get('price',{}).get('ACC_TRDVOL') and code not in traded:
+                report['extra_not_listed' if code not in seen else 'extra_without_trade']+=1
         print('PAIR_CONTROL',day,dict(report),flush=True)
     blob={'pair.json':dump(obj),'flow.csv':flows,'coverage.json':dump(dict(day=day,**audit))}
     old=store.read(LABEL+day,key)
@@ -162,6 +169,12 @@ def confirm(folder,store,key,now):
     if audit['day']!=day or len(saved['flow.csv'].splitlines())-1!=audit['paired']:
         raise ValueError('investors')
     print('PAIR_CURRENT',day,'both markets',audit['paired'],flush=True)
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as handle:
+            handle.write(f"### 나무 PLUG 일봉·수급 · {day}\n\n")
+            handle.write(f"- 체결 종목 {audit['paired']:,}개 · 무거래 {audit.get('not_traded',0):,}개\n")
+            handle.write(f"- 코스피 {audit['KOSPI_paired']:,}개 · 코스닥 {audit['KOSDAQ_paired']:,}개 수급 확인\n")
+            handle.write("- 수급의 누적 거래량과 정규장 거래량을 구분해 저장했습니다.\n")
     return audit
 
 
