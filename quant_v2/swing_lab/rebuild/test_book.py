@@ -71,3 +71,17 @@ class TestBook(unittest.TestCase):
             os.environ['GITHUB_EVENT_NAME']='workflow_dispatch'
             p.write_text('{"inputs":{"study":"relative","horizon":"false"}}')
             self.assertFalse(requested('relative'))
+
+    def test_closing_auction_never_receives_earlier_high(self):
+        db=fixture({1:bar(96,102,120),2:bar(100,100)})
+        db.x=np.ones((23,50))*np.log1p(1.e10)
+        policy=Strategy([[0]]+[[]]*22)
+        a=replay(db,policy,(0,22),TESTS['strict'])
+        b=replay(db,policy,(0,22),TESTS['closing'])
+        self.assertEqual(a.trades[0].reason,'target')
+        self.assertEqual(b.trades[0].reason,'time')
+        self.assertLess(b.trades[0].pnl,-.02)
+        self.assertEqual(a.trades[0].qty,b.trades[0].qty)
+        self.assertEqual(db.tape[1,1],96.)
+        db.tape[1,2]=107.
+        self.assertFalse(replay(db,policy,(0,22),TESTS['closing']).trades)

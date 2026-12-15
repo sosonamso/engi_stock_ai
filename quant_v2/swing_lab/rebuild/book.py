@@ -28,6 +28,7 @@ class Execution:
     # Only a fraction of trailing average traded value may be ordered.
     participation: float = 0.
     mature: bool = False
+    close: bool = False
 
 
 TESTS = {
@@ -37,6 +38,10 @@ TESTS = {
     'break': Execution(Costs(cut=1.)),
     'hard': Execution(Costs(slip=.002, lag=2, through=.002, cut=1.)),
     'strict': Execution(Costs(slip=.001, through=.001), .05, .005),
+    'closing': Execution(Costs(slip=.001, through=.001), .05, .005, close=True),
+    'capped': Execution(Costs(slip=.002, through=.002, cut=1.), .05, .005),
+    'fixed': Execution(STANDARD, .05),
+    'through': Execution(Costs(through=.002)),
     'mature': Execution(mature=True)
 }
 
@@ -55,6 +60,8 @@ def replay(db, strategy, span, execution=TESTS['std'], capital=1e8, *, skip=None
     trades, busy, held = [], [], {}
     costs, ceiling = execution.costs, execution.ceiling
     offered = 0
+    if execution.close and not ceiling:
+        raise ValueError('closing orders require a fixed quantity and ceiling')
     assert strategy.slots>0 and costs.lag>=1 and 0<=ceiling<.28
     for t in range(start, end+1):
         s = t-costs.lag
@@ -92,6 +99,12 @@ def replay(db, strategy, span, execution=TESTS['std'], capital=1e8, *, skip=None
                         or not 0 < p[O] <= 1.28*prior[C]):
                     continue
                 if ceiling:
+                    if execution.close:
+                        # The signal-day order is for the next closing auction.
+                        # No sale at a high that preceded that close is allowed.
+                        p=p.copy()
+                        p[RAW]*=p[C]/p[O]
+                        p[O]=p[C]
                     # Skip adjustment events and price-locked opens under stress.
                     if (not math.isclose(p[RAW]/p[O],then[RAW]/then[O],rel_tol=1e-6)
                             or p[RAW]>raw_limit or p[O]>limit
@@ -105,6 +118,7 @@ def replay(db, strategy, span, execution=TESTS['std'], capital=1e8, *, skip=None
                     committed += 1
                 rule = strategy.rule(ix) if callable(strategy.rule) else strategy.rule
                 lot = Holding(db,ix,t,p,qty,rule,costs)
+                lot.late = execution.close
                 lot.reassess = strategy.policy
                 assert lot.cost <= size+.01
                 cash -= lot.cost
