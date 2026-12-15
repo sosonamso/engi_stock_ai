@@ -168,6 +168,9 @@ def main(mode):
     elif mode == 'gate':
         from .gate import gate
         gate(db)
+    elif mode == 'choice':
+        from .choice import choice
+        choice(db)
     elif mode == 'duel':
         from .duel import duel
         duel(db)
