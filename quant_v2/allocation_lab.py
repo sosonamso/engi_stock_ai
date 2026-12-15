@@ -17,17 +17,29 @@ def policy(key,br,shift=0):
     cap={'both':(.6,.8,1.),'gentle':(.8,.9,1.)}.get(key,(1.,1.,1.))[tier]
     return (n if br>=.5 else 10),cap
 
-def replay(rows,plan,combo,slip=.0005,cut=.3,lag=1,shift=0,proportional=False,wide=False):
+def replay(rows,plan,combo,slip=.0005,cut=.3,lag=1,shift=0,proportional=False,wide=False,trim=False):
     cash=nav=peak=1e8;dd=busy=held=breaches=0;losses=0
+    trims=0
     lots={};daily=[];trades={'B':[],'R':[],'V':[]}
     for t,(d,px,_,_) in enumerate(rows):
+        reduce=set()
         if t>=lag:
             _,quotes,primary,p=rows[t-lag]
-            n,cap=policy(plan,p['br'],shift)
+            key=p['choice'] if plan=='rolling' else plan
+            n,cap=policy(key,p['br'],shift)
+            if trim and lots:
+                gate=cap if primary else .3 if trim=='protect' else 1.
+                # Whole B positions only. Freeze the sale list at the prior close.
+                marked=nav-cash
+                for k in sorted(lots,key=lambda k:p['rank'].get(k,10**6),reverse=True):
+                    if len(lots)-len(reduce)<=n and marked<=nav*gate+1e-6:break
+                    if lots[k]['role']!='B':continue
+                    marked-=lots[k]['initial']*lots[k]['mark']
+                    reduce.add(k)
             prior=rows[t-1][1]
             free=n-len(lots)
             if free<0:breaches+=1
-            if free>0:
+            if free>0 and not reduce:
                 budget=max(0.,cash-(1-cap)*nav) if primary else cash
                 slot=min(cap*nav*(1/n),budget/free)
                 v=p.get('Vall' if wide else 'Vhotdown',[]) if 'V' in combo else []
@@ -41,8 +53,8 @@ def replay(rows,plan,combo,slip=.0005,cut=.3,lag=1,shift=0,proportional=False,wi
                     if not q or not y or not quotes.get(k) or q[0]!=quotes[k][0] or q[0]!=y[0] or not 0<q[1]<=1.28*y[2]:continue
                     size=slot
                     if role!='B' and not proportional:size=min(.1*nav,slot)
-                    if role=='B' and plan=='rank':size=nav*(.15,.15,.12,.12,.12,.08,.08,.08,.05,.05)[i]
-                    if role=='B' and plan=='atr':size=nav*min(.2,1/stop/sum(1/a for _,a in primary))
+                    if role=='B' and key=='rank':size=nav*(.15,.15,.12,.12,.12,.08,.08,.08,.05,.05)[i]
+                    if role=='B' and key=='atr':size=nav*min(.2,1/stop/sum(1/a for _,a in primary))
                     unit=q[5]*(1+slip)*(1+FEE)
                     qty=math.floor(min(size,budget,cash)/unit)
                     if qty<1:continue
@@ -66,6 +78,9 @@ def replay(rows,plan,combo,slip=.0005,cut=.3,lag=1,shift=0,proportional=False,wi
                 if not (hi==lo and hi<.72*p['mark'] and not end):
                     if p['role']!='B':
                         if p['age']>=(1 if p['role']=='R' else 5) or end:price=cl
+                    elif k in reduce:
+                        price=op
+                        trims+=1
                     elif p['pending']:price=op
                     elif hi>=1.15-1e-10:price=max(op,1.15)
                     elif p['age']>=20 or end:price=cl
@@ -87,6 +102,7 @@ def replay(rows,plan,combo,slip=.0005,cut=.3,lag=1,shift=0,proportional=False,wi
     for role in ('R','V'):
         x=trades[role]
         stats.extend([len(x),100*np.mean(x) if x else np.nan])
+    if trim:stats.append(trims)
     return stats,y
 
 def replayall(rows,w,tag,opt,plans,combos):
