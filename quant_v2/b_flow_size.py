@@ -12,7 +12,7 @@ def run(rows,n,unit=None,slip=.0005,cut=.3,lag=1):
             _,signal,orders,_=rows[i-lag]
             prior=rows[i-1][1]
             size=min((unit or 1/n)*nav,cash/(n-len(lots)))
-            for k,stop in orders:
+            for k,stop,*target in orders:
                 if len(lots)==n:break
                 if k in lots:continue
                 p=px.get(k);y=prior.get(k)
@@ -22,7 +22,7 @@ def run(rows,n,unit=None,slip=.0005,cut=.3,lag=1):
                 if qty<1:continue
                 cash-=qty*cost
                 lots[k]=dict(seg=p[0],basis=p[1],initial=p[5]*qty,cost=cost*qty,mark=1.,
-                    pending=False,age=0,stop=stop,broken=False)
+                    target=target[0] if target else 1.15,pending=False,age=0,stop=stop,broken=False)
                 buys.append((i,k))
         assert len(lots)<=n and cash>=-.01
         busy+=1-cash/nav
@@ -40,7 +40,7 @@ def run(rows,n,unit=None,slip=.0005,cut=.3,lag=1):
                 price=None
                 if not (hi==lo and hi<.72*p['mark'] and not end):
                     if p['pending']:price=op
-                    elif hi>=1.15-1e-10:price=max(op,1.15)
+                    elif hi>=p['target']-1e-10:price=max(op,p['target'])
                     elif p['age']>=20 or end:price=cl
                     elif cl<=1-p['stop']+1e-10:p['pending']=True
                 if price is not None:amt=p['initial']*price*(1-slip)*(1-FEE-s.tax(d))
