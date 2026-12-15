@@ -35,3 +35,20 @@ class StopTests(unittest.TestCase):
         rows = [list(range(10)),[]]
         self.assertEqual(low_atr(db,rows),[[0,1,3,4,5,6,7,9],[]])
         self.assertEqual(gated(rows,[False,True]),[[],[]])
+
+    def test_rolling_excludes_short_windows_and_prior_orders(self):
+        from .exit_stability import monthly_windows, rolling
+        db = fixture({1:bar(100,115,115)},n=92)
+        windows = monthly_windows(db.dates,0,91,32)
+        self.assertEqual(windows,[(0,31),(30,61),(59,90)])
+        v = rolling(db,[[0]]+[[]]*91,10,windows,STAGES['all15'])
+        self.assertEqual([r[4] for r in v],[1,0,0])
+
+    def test_same_entries_attribute_saved_and_forgone_payoff(self):
+        from .exit_stability import passage
+        db = fixture({1:bar(100,112,113),2:bar(100,116,117),3:bar(100,91,113),4:bar(89,90)})
+        r = execute(db,[[0],[],[2]]+[[]]*20,'main')
+        v = passage(db,r,'all13')
+        self.assertEqual((v['n'],v['hit'],v['follow'],v['loss'],v['savedDays']),(2,2,1,1,1))
+        m = fixed_result(r,matched(db,r,STAGES['all13']))
+        self.assertAlmostEqual(v['uplift']+v['haircut'],m['delta'])
