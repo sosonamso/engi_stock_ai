@@ -85,6 +85,12 @@ class TestAccount(unittest.TestCase):
         r = simulate(db, orders, (2024, 2024), limit=.03, slots=1)
         self.assertEqual((r.offered, len(r.trades)), (1, 0))
 
+    def test_risk_limit(self):
+        d = fixture({2: bar(115)})
+        a = run(d, risk_budget=.004)
+        self.assertLessEqual(a.trades[0].cost, 5e6)
+        self.assertAlmostEqual(a.nav[-1], run(d, unit=lambda i: .05).nav[-1])
+
     def test_block_intervals(self):
         a = run(fixture({2: bar(110, 114, 115)}, 88))
         self.assertEqual(uncertainty({'B': a}, a, 20)['B']['delta'], 0.)

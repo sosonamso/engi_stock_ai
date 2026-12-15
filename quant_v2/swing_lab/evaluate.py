@@ -142,6 +142,9 @@ def main(mode):
     print('LAB_READY', mode, db.days, db.n, flush=True)
     if mode == 'exits':
         exits(db)
+    elif mode == 'timing':
+        from .timing import timing
+        timing(db)
     elif mode == 'blend':
         from .blend import blend
         blend(db)

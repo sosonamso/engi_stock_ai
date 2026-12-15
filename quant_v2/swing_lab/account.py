@@ -201,7 +201,7 @@ class Result:
                        ['target', 'stop', 'trail', 'stale', 'time', 'break', 'end']})
 
 
-def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, limit=None, span=None):
+def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, limit=None, span=None, risk_budget=None):
     start, end = db.span(*years) if span is None else span
     cash = 100_000_000.
     nav = [cash]
@@ -210,7 +210,7 @@ def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, 
     for t in range(start, end+1):
         if t-start >= costs.lag and len(positions) < slots:
             s = t-costs.lag
-            size = min((unit or 1/slots)*nav[-1], cash/(slots-len(positions)))
+            available = cash/(slots-len(positions))
             reserved = 0
             for ix in orders[s]:
                 if len(positions)+reserved >= slots:
@@ -240,6 +240,10 @@ def simulate(db, orders, years, rule=BASE, costs=STANDARD, slots=10, unit=None, 
                         intraday = True
                         p = p.copy()
                         p[RAW], p[O] = cap, bid
+                fraction = unit(ix) if callable(unit) else (unit or 1/slots)
+                if risk_budget is not None:
+                    fraction = min(fraction, risk_budget/db.stops[ix])
+                size = min(fraction*nav[-1], available)
                 qty = math.floor(min(size, cash)/(cap*(1+costs.slip)*(1+FEE)))
                 if qty <= 0:
                     continue
