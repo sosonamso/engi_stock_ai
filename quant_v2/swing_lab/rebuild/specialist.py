@@ -47,14 +47,14 @@ def design(z,rich):
     return np.column_stack((z,z*z,z*z*z,z*z[:,[32]],z*z[:,[44]],z*z[:,[5]]))
 
 
-def regimes(db):
+def regimes(db,low=.45):
     a,b=db.breadth.T
     delta=np.r_[0,np.diff(a)]
-    return np.where((b<.45)&(delta>0),0,np.where(a>=.5,1,2))
+    return np.where((b<low)&(delta>0),0,np.where(a>=.5,1,2))
 
 
-def models(db,rich=True,half_life=3.,ridge=.12,mix=.7):
-    sid=regimes(db)
+def collect_moments(db,rich=True,low=.45):
+    sid=regimes(db,low)
     grams={}
     for t in range(db.days-HOLD-1):
         if db.year[t]<2011 or db.ptr[t+1]-db.ptr[t]<80:continue
@@ -70,6 +70,11 @@ def models(db,rich=True,half_life=3.,ridge=.12,mix=.7):
         grams[key][0]+=z.T@z/len(z)
         grams[key][1]+=z.T@y/len(z)
         grams[key][2]+=1
+    return sid,grams
+
+
+def models(db,rich=True,half_life=3.,ridge=.12,mix=.7,history=None,trace=True):
+    sid,grams=history if history is not None else collect_moments(db,rich)
     result={name:np.full((db.n,len(TARGETS)),np.nan,dtype='f4') for name in ['special','pooled']}
     for year in range(db.first,db.year[-1]+1):
         sets={}
@@ -91,7 +96,7 @@ def models(db,rich=True,half_life=3.,ridge=.12,mix=.7):
             x=design(db.z[sl].astype(float),rich)
             result['special'][sl]=x@co[sid[t]]
             result['pooled'][sl]=x@pooled
-        emit('rSpecialFit',year=year,rich=int(rich),
+        if trace:emit('rSpecialFit',year=year,rich=int(rich),
              through=max(k[0] for k in grams if k[0]<year),stateWeight=[sets[i][2] for i in (0,1,2)])
     return result
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable'):
+    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -26,6 +26,8 @@ def run(db, mode):
         from .transition import study
     elif mode == 'stable':
         from .robustness import study
+    elif mode == 'capacity':
+        from .resilience import study
     else:
         raise ValueError('unknown extended horizon')
     study(db)
