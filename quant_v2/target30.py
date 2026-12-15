@@ -47,7 +47,7 @@ def main():
     g=np.zeros((3,250,250));r=np.zeros((3,250))
     counts=defaultdict(lambda:np.zeros(12))
     profiles=defaultdict(lambda:np.zeros((50,8)))
-    years=defaultdict(lambda:[0,0,0,0,0,0])
+    years=defaultdict(lambda:[0]*8)
     def consume():
         d,px,keys,x,_=q[0];year=d[:4]
         if len(keys)<2:
@@ -97,6 +97,12 @@ def main():
         c=years[year];c[0]+=1;c[1]+=len(f[1]);c[2]+=len(f[2])
         c[3]=c[3] or int(day);c[4]=int(day)
         if f[2]:c[5]=c[5] or int(day)
+        complete=np.isfinite(f[3]).all(axis=1)
+        if not complete.all():
+            assert year<"2014"
+            f=(day,f[1],[k for k,v in zip(f[2],complete) if v],f[3][complete],f[4][complete])
+        if len(f[2])>=2:
+            c[6]+=len(f[2]);c[7]=c[7] or int(day)
         if year>='2019' and year not in models:
             def solve(a,v):
                 return np.linalg.solve(a+np.eye(250)*(.03*np.trace(a)/250),v)

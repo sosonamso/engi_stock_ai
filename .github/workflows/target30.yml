@@ -31,6 +31,7 @@ jobs:
           PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_web.py
           PYTHONPATH="${{ runner.temp }}/factors" /usr/bin/python3 test_rebound.py
           PYTHONPATH="${{ runner.temp }}/factors" /usr/bin/python3 test_regime_mix.py
+          PYTHONPATH="${{ runner.temp }}/factors" /usr/bin/python3 test_target30.py
       - name: Evaluate fixed research grid
         env:
           GH_TOKEN: ${{ github.token }}
