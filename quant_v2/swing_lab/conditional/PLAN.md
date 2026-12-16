@@ -234,3 +234,14 @@ panic-day controls, five-session mean and seven-session high recovery.
 Include daily equal weighting, removal of unusually concentrated clusters,
 a 10-slot ledger with cash reservation and recent subperiods. Distances
 are descriptive tests, not the trader's proprietary parameters.
+
+## Filing drift after seeing the 20-day difference
+
+Matched controls are firms reporting on the very same event day, excluding
+non-reporters. Compare all peers, same exchange peers and a same-exchange
+nearest neighbor using return, momentum, volatility, liquidity. The common
+date is the first tradable session after publication (or five sessions
+later). Evaluate fixed 3/10/20 closes and blocked matched differences. Vary
+holding, actual order cost, first versus delayed disclosures, and capital
+priority vs B. Do not label this retrospective reconstruction a consensus
+surprise or imply that all superseded filings have been recovered.
