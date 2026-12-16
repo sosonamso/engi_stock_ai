@@ -7,6 +7,8 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_fitparts',
+        'leader_stop_fitalign',
         'leader_stop_exitstarts',
         'leader_stop_exitpaths',
         'leader_stop_seatclock',
@@ -127,6 +129,12 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_fitparts':
+        from ..conditional.fills.fitparts import study
+        return study(db)
+    if mode == 'leader_stop_fitalign':
+        from ..conditional.fills.fitalign import study
+        return study(db)
     if mode == 'leader_stop_exitstarts':
         from ..conditional.fills.exitstarts import study
         return study(db)
