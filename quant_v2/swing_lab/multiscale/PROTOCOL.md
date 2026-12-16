@@ -153,3 +153,25 @@ from scratch. It retains the entire unordered price/volume column set.
 Compare to the same daily/weekly numeric sequence model on the same sample,
 including the same mixed forecasts. No price series, raster or model file
 is exported. Numerical gradient and prefix invariance tested separately.
+
+## Frozen recognition task on Friday closes
+
+The sampling frame is all feasible daily handles present on an actually
+traded Friday. No future breakout condition. Each evaluated observation
+gets exactly one prediction. A separate, deduplicated first opportunity
+per symbol over ten sessions is used to compare trading performance.
+Train at the beginning of 2019, 2021 and 2024 (respective historical blocks
+2019–20, 2021–23, 2024–cutoff). Use data available through the preceding
+year only. Do not train on any evaluation block during the block itself.
+Use the same rule-defined labels for clean and shuffled histories. Upweight
+positives only in training (up to a quarter of 20,000 training examples), fit
+monotone calibration and score cutoff on the complete unbalanced preceding
+out-of-year predictions. The first block is for calibration only. Two seeds.
+Main image is 208 sessions so the whole left approach can be seen. Compare
+208 matching columns scrambled, 40 sessions, 40 calendar weeks including
+the just completed Friday, a numerical CNN, and a price-risk linear
+control. Primary metric is held-out average precision vs prevalence for
+the strict label. Check detection of rounded vs pointed bottoms among
+feasible comparators, confusion counts, calibration, change in the liveable
+historical upper decile and differences in actual net returns. No expensive
+or unmeasurable hand labeling, no inference on future winners.

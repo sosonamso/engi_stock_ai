@@ -76,3 +76,46 @@ class ImageTests(unittest.TestCase):
         p=scores(net,x,chart)
         self.assertGreater(p[y==1,0].mean()-p[y==0,0].mean(),.55)
         with self.assertRaises(ValueError):Conv2(0,(40,14,2),41)
+
+class Recognition(unittest.TestCase):
+    def test_auprc(self):
+        from .recognize import average_precision,result
+        y=np.array([1,0,1,0],bool)
+        p=np.arange(4.,0.,-1.)
+        self.assertAlmostEqual(average_precision(y,p),.5+.5*2/3)
+        self.assertAlmostEqual(average_precision(y,np.ones(4)),.5)
+        r=result(y,p/5,p>=3)
+        self.assertEqual((r['precision'],r['recall'],r['found']),(50.,50.,1))
+        self.assertIsNone(result(y,p/5,p<0)['precision'])
+
+    def test_historical_only(self):
+        from .recognize import balanced
+        y=np.arange(8000)%20==0
+        r=balanced(np.arange(4000),2020,y,3000)
+        self.assertEqual(len(r),3000)
+        self.assertEqual(y[r].mean(),.25)
+        self.assertTrue((r<4000).all())
+        y[4000:]=True
+        np.testing.assert_array_equal(r,balanced(np.arange(4000),2020,y,3000))
+        self.assertEqual(len(np.unique(r[~y[r]])),2250)
+
+    def test_block(self):
+        from .recognize import Blocks,BLOCKS
+        from .test_calendar import sample
+        from .walk import train,forecasts
+        from unittest.mock import patch
+        db=demo(2,2410)
+        panel=Blocks(db)
+        e=sample(db)
+        y=np.column_stack([e.sid==k%2 for k in range(4)]).astype('f4')
+        seq=pictures(db,calendar(db.dates),e.ix,'daily',40)
+        on=np.ones(len(e),bool)
+        with patch('swing_lab.multiscale.walk.emit') as log:
+            r=train(panel,e,on,y,seq,'im',years=BLOCKS,kinds=('image',),seeds=(71,),
+                    lag=0,epochs=1,learner=learn_image)
+            self.assertEqual(len(log.call_args_list),3)
+            for call,yr in zip(log.call_args_list,BLOCKS):
+                self.assertTrue(call.kwargs['through']<yr*10000+101)
+        f=forecasts(panel,e,on,y,dict(full=r),lag=0,years=BLOCKS)
+        self.assertTrue(np.isfinite(f['full'].p[db.year[e.t]>=2019]).all())
+        self.assertFalse(f['full'].pick[db.year[e.t]<=2020].any())
