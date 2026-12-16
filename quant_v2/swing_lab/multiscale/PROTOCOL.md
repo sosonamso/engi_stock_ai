@@ -521,3 +521,34 @@ and unfiltered last-Friday baskets against previously recorded results.
    market timing, fallback for missing inputs, exits, and opportunity costs.
    Report both controls even if image transfer fails. Reused data, no
    migration to the actual dashboard and no claim of forward validation.
+
+## Would the pivot still work for a person checking once a day?
+
+Recent strict daily cups, after a five-session buy stop, yielded 58 fills.
+55 needed an intraday cross. This motivated a separate, retrospective check
+on EXACTLY the same signals, including missed orders in the denominator.
+Keep a common 25-session maturity for all arms. Do not choose a parameter
+from this test to deploy. Only pooled outputs. Fix the slower +15/-7 for
+20 sessions, no reclamation requirement. Also scale notional by 4/7 to
+compare planned stop risk with the earlier +8/-4 ten-session trade.
+
+* First compare the original stop order and ordinary next-open purchase,
+  then trigger prices 0.5% and 1% higher without improving the cap or
+  assuming a favorable earlier fill. Check the stricter cost case.
+* Keep the original crossing and cancel conditions. At the end of its
+  first valid trigger day, consider buying at the NEXT open, within
+  3% of that close. Compare unconditional next open, only after a close
+  over the trigger, and after both a qualifying close and daily volume
+  >=1.5 times the 20-session mean ending the day before the crossing.
+  Retain a variant with the initial order's price cap and the stressed
+  close-confirmation case. These are follow-up rules conditional on the
+  first eligible cross. None may use a high before actual entry to realize
+  a profit. Execution, cancellations and outcome windows use only the
+  data known at the relevant step.
+* Assess a pre-specified proxy for price-range contraction before the
+  handle decision (three consecutive five-session high/low ranges narrow,
+  final <=70% of initial), with and without dry volume. Show its complement.
+  Compare against the same three-neighbour controls for each daily cup.
+  Keep the older interval and simultaneous tests, report loss concentration
+  and the number of contributors. One fixed eligible pool and no choice
+  of entry sequence based on any later outcome.
