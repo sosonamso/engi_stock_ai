@@ -7,6 +7,8 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_dip',
+        'leader_multi_resolution',
         'leader_protect',
         'leader_repay',
         'leader_challenge',
@@ -35,6 +37,12 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_dip':
+        from ..multiscale.dip import study
+        return study(db)
+    if mode == 'leader_multi_resolution':
+        from ..multiscale.resolution import study
+        return study(db)
     if mode == 'leader_protect':
         from ..lead.protect import study
         return study(db)
