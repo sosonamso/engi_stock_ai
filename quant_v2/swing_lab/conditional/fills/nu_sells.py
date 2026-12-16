@@ -171,7 +171,7 @@ class Staged:
         return cash,None
 
 
-def tape(db,src,span,capital,m,rule,supply):
+def tape(db,src,span,capital,m,rule,supply,*,position=Staged):
     """Single-session orders. Credit each sale after all today's buying."""
     if not (src.tag=='B' and src.size==0 and src.daily==src.seats==10 and src.auction is None
             and src.y is not None and src.flat<0 and src.y.start.wait==1):
@@ -216,7 +216,7 @@ def tape(db,src,span,capital,m,rule,supply):
             q=order.activate(db,t)
             if q is None:continue
             assert 0<q.cost<=order.reserve+.01 and k not in held
-            held[k]=Staged(q,rule,supply)
+            held[k]=position(q,rule,supply)
             cash-=q.cost
         assert cash>=-.01
         exposure.append(1-cash/nav[-1])

@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_nuextend',
         'leader_stop_nushadow',
         'leader_stop_nusale',
         'leader_stop_nuroute',
@@ -138,6 +139,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_nuextend':
+        from ..conditional.fills.nuextend import study
+        return study(db)
     if mode == 'leader_stop_nushadow':
         from ..conditional.fills.nushadow import study
         return study(db)
