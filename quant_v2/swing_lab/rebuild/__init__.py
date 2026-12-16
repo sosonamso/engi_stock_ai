@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_repay',
         'leader_challenge',
         'leader_distance',
         'leader_earnings',
@@ -33,6 +34,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_repay':
+        from ..lead.repay import study
+        return study(db)
     if mode == 'leader_challenge':
         from ..lead.challenge import study
         return study(db)

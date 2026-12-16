@@ -395,3 +395,23 @@ will be used. Do not add the newly inspected earnings information to it.
    reserved single slot. A time-only result without stops is only a risk
    illustration. Do not infer that an extreme high was tradeable after
    an earlier stop, or a winner was identifiable in advance.
+
+## Replication of the time exit, frozen after the challenge run
+
+The fixed stop with a ten-session uncapped sale is an exploratory result
+from the preceding comparisons. Do not retune entry, ranking or duration.
+Measure its difference vs +8 on identical completed 20-session windows
+across the existing seeds and linear baseline, and include simultaneous
+uncertainty over the existing peak, +30, 10- and 20-session exits. Diagnose
+the delayed entry on nominations, stop at the low, larger costs, market
+breadth off/on and matched permutations. No new entry filter from these
+comparisons. Study transfers from previously profitable exits to losses.
+In the account compare with B and the low-eight queue, with/without a
+reserved spot, and with other 10-session exits. Preserve the whole period
+through the final liquidation. Vary only the existing seeds, the equivalent
+linear selection, and trading frictions. Remove the best executed pullback
+orders (1/3/5) as a hindsight concentration stress and rerun the ledger.
+For the low-eight reserve book, permute flags among nominations in the
+same year, distance and ATR bins, including unfilled offers, 180 times.
+Dates and event scores are never permuted in production. Do not attribute a
+causal or independent discovery probability to any of these diagnostics.

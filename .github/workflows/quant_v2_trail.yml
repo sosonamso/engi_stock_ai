@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_industry, leader_trigger, leader_replica, leader_explain, leader_robust, leader_overlay, leader_paired, leader_earnings, leader_distance, leader_challenge, leader_forms]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_industry, leader_trigger, leader_replica, leader_explain, leader_robust, leader_overlay, leader_paired, leader_earnings, leader_distance, leader_challenge, leader_repay, leader_forms]
       horizon:
         description: Extended research. With pullback_checkpoint, seal one model in the private draft.
         required: false
@@ -95,7 +95,7 @@ jobs:
           /usr/bin/python3 -m unittest test_factors test_b_web test_target30
           /usr/bin/python3 -m unittest discover -s swing_lab -t .
       - name: Read pinned dated industry and statement references without credentials
-        if: (inputs.study == 'leader_industry' || inputs.study == 'leader_replica' || inputs.study == 'leader_explain' || inputs.study == 'leader_robust' || inputs.study == 'leader_overlay' || inputs.study == 'leader_paired' || inputs.study == 'leader_earnings' || inputs.study == 'leader_distance' || inputs.study == 'leader_challenge') && inputs.horizon
+        if: (inputs.study == 'leader_industry' || inputs.study == 'leader_replica' || inputs.study == 'leader_explain' || inputs.study == 'leader_robust' || inputs.study == 'leader_overlay' || inputs.study == 'leader_paired' || inputs.study == 'leader_earnings' || inputs.study == 'leader_distance' || inputs.study == 'leader_repay' || inputs.study == 'leader_challenge') && inputs.horizon
         run: |
           /usr/bin/python3 -u industries.py
           if [ "$STUDY" = leader_industry ]; then
