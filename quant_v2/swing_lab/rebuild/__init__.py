@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_refill',
         'leader_stop_rulecheck',
         'leader_stop_fitstops',
         'leader_stop_fitrules',
@@ -133,6 +134,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_refill':
+        from ..conditional.fills.refill import study
+        return study(db)
     if mode == 'leader_stop_rulecheck':
         from ..conditional.fills.rulecheck import study
         return study(db)
