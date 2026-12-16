@@ -12,6 +12,9 @@ from .reference import attach
 def build():
     import investor_input
     os.umask(0o077)
+    if os.environ.get('STUDY')=='leader_stop_nushadow':
+        from ..conditional.fills.nushadow import read
+        return read()
     root = data.folder()
     root.mkdir(mode=0o700)
     store = data.b.Draft()
