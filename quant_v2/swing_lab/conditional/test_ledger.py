@@ -76,3 +76,16 @@ class CashTest(unittest.TestCase):
         self.assertEqual(r.trades[0].end,2)
         self.assertEqual(r.trades[0].reason,'stop')
         self.assertLess(r.trades[0].pnl,-.09)
+
+    def test_routing(self):
+        from .combination import split
+        d=self.db
+        x=np.arange(len(d.t)).reshape(-1,3).tolist()
+        y=play(d,execute(d,np.arange(len(d.t)),Bid('plus1')))
+        raised=feed(d,y,tag='B',classic=TESTS['strict'])
+        base=original(d,x)
+        for k,ref in ((False,base),(True,raised)):
+            table=split(base,raised,np.full(d.days,k,bool))
+            a=simulate(d,table,(0,d.days-1))
+            b=simulate(d,[ref],(0,d.days-1))
+            np.testing.assert_allclose(a.nav,b.nav)

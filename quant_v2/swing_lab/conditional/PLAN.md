@@ -193,3 +193,13 @@ at least 15%, operating margin higher, positive comparative EPS and at least
 trading sessions, not the incomplete signal day. Shift filing knowledge back
 another five sessions as a check. Reported growth is not a forecast surprise.
 Rows with missing disclosures are not classified as disappointments.
+
+## Combined prior findings
+
+Two exploratory changes have now been identified: +1% conditional versus
+opening B and a recovery sleeve during B abstention at >=10% breadth.
+Freeze their 2x2, include daily T values, 8% and 12%, a 5→10% linear sizing
+ramp, small allocations, a three-order throttle and turnover ranking. At
+each close choose only one B route. No additional slots or leverage. Re-run
+the two broad windows and separate subperiods, with 10M and 100M won, extra
+friction and unknown exit losses. Full period results remain reuse tests.
