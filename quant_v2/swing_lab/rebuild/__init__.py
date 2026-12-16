@@ -6,7 +6,7 @@ from pathlib import Path
 
 def requested(mode):
     if mode not in (
-        'retest', 'transfer', 'market_mlp', 'duel', 'pullback_checkpoint', 'gate', 'check', 'calibration', 'stages', 'flow',
+        'choice', 'retest', 'transfer', 'market_mlp', 'duel', 'pullback_checkpoint', 'gate', 'check', 'calibration', 'stages', 'flow',
         'market_lstm', 'market_gru', 'market_cnn', 'chart', 'relative', 'net',
         'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit',
         'prospect', 'review', 'vintage', 'overlap', 'episodes', 'control',
@@ -20,6 +20,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'choice':
+        from ..pullback.inputs import study
+        return study(db)
     if mode == 'retest':
         from ..pullback.bid import study
         return study(db)

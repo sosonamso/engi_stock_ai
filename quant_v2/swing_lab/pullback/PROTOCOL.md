@@ -195,3 +195,20 @@ scores of the same limit-specific model, including the opening comparator.
 Each proposed order without a fill earns zero in the equal-nominal comparison.
 The cash book freezes quantity and slot at the prior close. This analysis was
 motivated by the first order comparison. It is not an independent test.
+
+## Information content and the other direction
+
+The extended choice study is exploratory. Fix the architecture, training
+dates, random numbers and input sizes. Retrain on the original first dips
+using the full inputs, chart alone (seven channels, no market breadth), 50
+cross-sectional factors alone, those 50 plus chart, and the 103 numerical
+features alone. Missing channels are zeroed before fitting. Never select
+an architecture by these outcomes. Contrast target and adverse exit forecasts
+using pooled AUC, Brier error and AUC averaged equally across days with both
+classes. Report full minus reduced. For each metric and head use paired
+calendar blocks of 20 and 60 sessions and simultaneous intervals over the
+four reductions. Pooled AUC uses an influence-function approximation.
+Also inspect the bottom and top historical risk deciles, overlap of low risk
+and high target score, a 75% adverse warning, and the first two with new
+initializations. These rank rules are not a replacement for the original
+55% target and are not live trading signals. No model persistence.
