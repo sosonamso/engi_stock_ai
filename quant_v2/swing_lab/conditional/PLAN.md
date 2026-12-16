@@ -245,3 +245,14 @@ later). Evaluate fixed 3/10/20 closes and blocked matched differences. Vary
 holding, actual order cost, first versus delayed disclosures, and capital
 priority vs B. Do not label this retrospective reconstruction a consensus
 surprise or imply that all superseded filings have been recovered.
+
+## Original screen comparison
+
+Use the existing annual fits through joint.fit with its original independent
+signal release checks. Compare 2019+, 2022+, 2024+ and the separate 2026
+Jan–Oct reset. Include the full B, 10/5 volatility trim, low-eight,
+two market-model gates, expected-PnL top five, simultaneous gates, overlap
+and the previous combination of signals. Reconcile every opening baseline
+against the original cash engine. Same order sizing, same ranking, then add
+1% and 2% buy stops and the shared RSI sleeve. Research only. Do not change
+the active model, dashboard, forward experiment or credential scope.

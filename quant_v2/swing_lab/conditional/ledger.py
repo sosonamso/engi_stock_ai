@@ -149,7 +149,8 @@ def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participat
                     assert s==db.t[ix]
                     k=db.sid[ix]
                     if k in opened or k in waiting:continue
-                    cap=source.cap if np.ndim(source.cap)==0 else source.cap[j]
+                    cap=(source.cap(ix) if callable(source.cap) else
+                         source.cap if np.ndim(source.cap)==0 else source.cap[j])
                     if source.y is None:
                         q=db.tape[db.lut[s,k]]
                         per=q[C]*(1+source.classic.ceiling)*q[RAW]/q[O]*(1+source.classic.costs.slip)*(1+FEE)
