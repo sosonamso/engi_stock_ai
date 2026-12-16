@@ -89,3 +89,53 @@ labels, seeds, splits, input transforms and loss with the 40-day CNN.
 A final paired diagnostic uses only a volatility and prior-peak distance
 linear reference, and timing by signal weekday. Controlled tests still do
 not identify a causal effect of changing the trading frequency.
+
+## Image and formation definitions set before the first scan for shapes
+
+* On a decision date, use the latest highest high in the last 25 sessions
+  as the right rim (five weekly bars for the weekly definition). Require
+  5–24 subsequent sessions in a handle or 1–4 weeks. Left rim is the most
+  recent maximum 30–120 sessions before the right rim (6–24 weeks), with no
+  intervening overrun above the higher rim by >3%. Left rim at least 20%
+  above the prior 60-close low (12 weeks). Right rim within 5% of the left.
+  Depth 12–35% measured from the left, trough in the middle 60% of elapsed
+  time, at least 15% of inner closes in the lower 30% of the depth. Low of
+  the handle in the upper half, drawdown 2–12%, final close at least 94%
+  of right rim. Test a less restrictive geometry and a distinct pointed
+  bottom comparison. No optimized tolerances.
+* Quiet handle means mean per-session volume since the right rim <=80%
+  of that in the last 50 sessions ending at that rim (10 weekly bars).
+  Inspect the existing daily trend template and the peer-only industry
+  condition on the actual decision date. Strong breakout means closing
+  above the right rim on >=1.5x prior 20-session volume, or average
+  per-day volume on Friday versus the prior four completed weeks.
+  Weekly screens use Fridays only. Observed sessions build the candles.
+  Setup decisions use through today. A closing breakout tests the shape
+  through yesterday (weekly through last completed week) and decides
+  after the confirming close. All ordinary purchases still use the next
+  session's auction. Ready patterns do not require a future breakout.
+  Separate first events with a 10-session per-symbol cooldown. The
+  breakout evaluation deduplicates all breakout candidates prior to
+  applying the shape, to retain honest whole-population comparators.
+* First compare all completed shape outcomes to broad handle-like
+  conditions and bar-level breakouts, with same-day matching among
+  non-shapes on observable trend, return, liquidity and volatility.
+  Secondary controls include upper-half, roundness, volume and prior rise.
+  Compare dates where matching is possible and report support. A full
+  periodic shape scan is separate from the matched daily retest task.
+* Supervise recognition of the DAILY mechanical label on an unbiased
+  Friday snapshot of plausible handles, including failures to break out.
+  Keep every eligible evaluation row from the predefined sampling frame.
+  Compare full-history grayscale/directional OHLCV raster with randomized
+  time columns and reduced-history controls, using class-balanced training
+  only within the historical window. Real inputs use no axes, tickers,
+  marks, dates or post-signal data. This label is a proxy, not a visual
+  annotation by a human. Evaluate PR, ROC and recognition yield, and test
+  the return on its independently selected scores separately.
+* Direct economic classifiers use 2-D convolutions on image pixels and
+  the same four trading outcomes as temporal inputs. Compare 40 daily,
+  40 weekly, their equal blend, a longer daily view, and controls that
+  preserve observations but destroy order. Price range is normalized
+  within the past chart only. Test transfer to the prior small peer
+  cohort, true Friday setups and breakouts without choosing the best
+  exit on each. Repeated chart tests are exploratory.
