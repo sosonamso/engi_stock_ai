@@ -89,3 +89,20 @@ dashboard edits, new scheduled jobs or changes to the frozen study.
    and extra-order capacity at the standard and stressed limits.
    A future paper-only observation is required before changing a
    live strategy. One held-back day cannot establish an advantage.
+
+### Earlier-market comparison detail
+
+At the time of this design the later 2022+ study with annual scores is
+known. Keep 2019–2021 as a chronological challenge in the opposite
+direction and label it an earlier backtest. Rebuild the same 11 raw
+thresholds by 6 regimes. Use 2016 onward for score cohorts, with all
+20 sessions matured strictly prior to each new year. There are no
+2016-era display scores archived. For a stitched 2019 onward ledger
+use the early replica for 2019–21 and the ordinary score starting in
+2022. Report a consistently expanded 2016-origin sample too, holding
+the 2016–18 reference fixed, yearly rolling three years, quarterly
+expansion and omitting the exceptional 2020 signal year. These are
+sensitivities and can be empty. Include an alternative that uses the
+T-close raw rank in the top ten or the top 5% of that date, regardless
+of the displayed points. All still require the same liquidity condition,
+R2 priority and B-off status. No full-sample thresholds.
