@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_forms]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_forms]
       horizon:
         description: Extended research. With pullback_checkpoint, seal one model in the private draft.
         required: false

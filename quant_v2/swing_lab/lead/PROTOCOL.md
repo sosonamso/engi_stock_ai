@@ -71,3 +71,23 @@ of reproducing SEPA, IBD RS ratings or discretionary entries.
   annualized growth. Compare fill-level changes and entry-day clusters on
   matched calendars, cost stress, equal-size controls and different start
   dates. No new policy will be adopted on this retrospective study.
+
+## B continuation details fixed before new B run
+
+* Keep the original market gate and B order. No promotion of rank 11. Compare
+  B, B ranks 1-8, lowest eight ATR among ten, half-size hot pair, excluding
+  the hot pair only above 4.5% ATR, allowing an exception for trend-template
+  leaders, and blocking the hot pair for five additional trading sessions
+  including on days when they are no longer hot. Labels follow original
+  ranks, not the other picks' fill status.
+* Attribute differences to identical buy signals, missing signals and new
+  orders enabled by changed capacity. Count subsequent admissions of skipped
+  hot entries. Measure realized per-trade losses, cash absorbed, and exposure
+  to a single loss worth >=0.8% of the account before entry. Show 5, 6, 8,
+  10 and 12% loss thresholds together. Account errors, gaps, daily carry and
+  each liquidation get independent replay checks. Test cost stress, complete
+  follow-up, smaller participation and an extra day of delay.
+* Synchronously resample 20/60 trading days and compare the strategies
+  against B and the low-eight policy. Form simultaneous 95% intervals within
+  each family. Separately permute excluded rank pairs across dates in the
+  same calendar year. This is a diagnostic placebo, never a trading rule.
