@@ -186,3 +186,24 @@ fundamental filter. Keep entry, success, stop, tax and costs unchanged.
   queue is likely to admit few industry signals on B days. Compare priority
   and independent sleeves to expose that selection effect. All results
   remain in research, including those with a positive point estimate.
+
+## Discrimination checks after first specialist results
+
+Separate forecast value from proximity to the dual target. Compare the
+retest model to a score equal to minus distance from signal close to
+the higher of the peak and 108% of that close. Also give a trainable
+control only target distance, ATR and their interactions. Train a
+fresh separate model on a uniform +8% target and a further specialist
+with the original target plus industry information. Keep identical price
+architecture and retrain with alternate seeds. Industry predictors are
+available only on their publication dates, with missingness flagged.
+A diagnostic payoff model predicts profit probability and conditional
+payoffs using the same out-of-year samples. Its rank and estimated
+positive-return rule remain distinct from the 55% barrier. All extensions
+are exploratory including split-sample results. No model artifacts are
+retained.
+The paired odds and payoff experiments start generating calibrating scores
+in 2019, after the first observed industry year. The price-only comparator
+uses the same shorter calibration history. Inspect the later 2021-2023
+and 2024-2026 periods. Training still uses every past eligible mature label.
+This avoids random weights on unobserved industry inputs in the first year.
