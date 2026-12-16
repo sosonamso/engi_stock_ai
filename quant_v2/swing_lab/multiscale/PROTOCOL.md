@@ -404,3 +404,25 @@ universe and adverse costs. Nonfills are zero on nominal return comparisons.
 equal weighting per decision date. These are independent nominations,
 not continuous portfolio returns. This newly specified comparison reuses
 the historical periods in all the earlier labs.
+
+## Shape recognition combined with realistic entry, and definition sensitivity
+
+Reproduce the frozen Friday pattern detectors exactly, including the original
+training split and model digests. Transfer each shape score without fitting a
+return model to the five-session pivot buy stop, +15/-7 over 20 sessions,
+and compare with the mechanical Friday label, same nonshape opportunities,
+union and intersection with the weekly score. Score all nominations before
+fill. Also reproduce the original 10-session next-open test as a check.
+Compare available cash in a stand-alone ledger and after low-ATR B.
+
+External definition check: StockCharts ChartSchool, "Cup With Handle"
+https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/cup-with-handle
+(accessed Dec 16 2026), attributes it to William O'Neil. Test a shallower
+handle (no deeper than 1/3 of the cup recovery), handle duration at most
+20 sessions and base depth relative to the preceding rally (up to half
+and up to a third). Compare dry volume, old Minervini-inspired moving
+average/trend condition and trade following a *known* high-volume closing
+breakout. Add yield from the first valid setup per symbol as a sensitivity
+to the broad cooldown. Both fixed swing exits and the slower rule. Same
+recent/earlier snapshots, no claims about a precise human chart annotation
+or a mechanical reproduction of any investor's method.
