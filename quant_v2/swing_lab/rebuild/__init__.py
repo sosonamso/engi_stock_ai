@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_nameseat',
         'leader_stop_fundmirror',
         'leader_stop_namepool',
         'leader_stop_nametest',
@@ -121,6 +122,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_nameseat':
+        from ..conditional.fills.nameseat import study
+        return study(db)
     if mode == 'leader_stop_fundmirror':
         from ..conditional.fills.fundmirror import study
         return study(db)
