@@ -491,3 +491,33 @@ different top-K choices as independent confirmations. Report issuer and
 calendar uncertainty separately and include the original two seeds, four
 additional seeds, and a fixed six-seed mean. No additional decision
 timing or holding interval is selected as part of this test.
+
+## Final transport check for the month-end signal
+
+The daily-pixel basket did well recently but results varied across initial
+seeds and historical intervals. Keep the two original fits, four repeats,
+fixed six-seed mean, volume-only model and the two numerical resolutions
+exactly as in the earlier last-Friday study. Do not fit to any additional
+days or optimize entries or exits. Transfer the scores to all eligible
+Fridays and to ordinary daily B shortlists. Only on non-Fridays the weekly
+input is the trading week through the signal close. Assert identical fits
+and unfiltered last-Friday baskets against previously recorded results.
+
+1. For each top-ten invitation find three nearest neighbours outside the
+   top ten on that same close, with replacement between invitations. Match
+   seven cross-sectional percentile features from the neutralization test
+   (including ATR, liquidity, trailing returns and moving average distances).
+   Keep failed fills, discontinuities and locked outcomes. Report calendar
+   intervals, match quality, ordinary and stressed excess, rate of breaks,
+   market gate splits and an outlier diagnostic clipping both sides at
+   30 percent. This diagnostic is descriptive, not randomized inference.
+2. Repeat the 100M-won 20-day ledger with and without B's market gate and
+   exactly the existing Friday slot limits. Pair on the same daily returns
+   and compare against B under that *same* calendar. Keep the all-day
+   production-style B simulation as a separate comparison.
+3. Apply the scores from the market sample directly to the daily B Top 10.
+   Either remove the bottom two while preserving the B priority of the
+   remaining eight, or reorder just the pre-existing low-ATR eight. Preserve
+   market timing, fallback for missing inputs, exits, and opportunity costs.
+   Report both controls even if image transfer fails. Reused data, no
+   migration to the actual dashboard and no claim of forward validation.
