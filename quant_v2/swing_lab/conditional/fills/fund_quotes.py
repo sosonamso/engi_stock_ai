@@ -38,7 +38,7 @@ def check(x,digest):
     return a
 
 
-def fetch(sym,reader=read):
+def fetch(sym,reader=read,references=None):
     if sym not in TICKERS:raise ValueError('unrecognized series')
     matches=re.findall(r'data="([^"]+)"',reader(PRICE.format(sym)).decode('latin1'))
     adj={t:list(map(int,q[:5])) for t,*q in (x.split('|')for x in matches) if EARLY<=t<=END}
@@ -50,6 +50,8 @@ def fetch(sym,reader=read):
             t=r['localTradedAt'].replace('-','')
             if not EARLY<=t<=END:continue
             if t in raw:raise ValueError('duplicate date')
+            if references is not None:
+                references[t]=int(r['closePrice'].replace(',',''))-int(r['compareToPreviousClosePrice'].replace(',',''))
             raw[t]=[int(r[k+'Price'].replace(',',''))for k in ('open','high','low','close')]+[
                 int(r['accumulatedTradingVolume'])]
         if EARLY in raw:break

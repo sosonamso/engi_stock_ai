@@ -63,7 +63,7 @@ def reserve(now,qty,cash,amount,bound,participation):
     return sell,buy,cap
 
 
-def execute(q,args,h,slip=.001,capital=1.e8,participation=True):
+def execute(q,args,h,slip=.001,capital=1.e8,participation=True,payments=None):
     w,fixed,band=args
     if (w.shape!=q.o.shape or np.any(w<0.) or not np.isfinite(w).all() or
         np.max(w.sum(1))>1.+1.e-8 or len(w)<2):raise ValueError('weights')
@@ -103,6 +103,10 @@ def execute(q,args,h,slip=.001,capital=1.e8,participation=True):
         assert cash>=-.01 and (sell<=qty).all()
         mincash=min(mincash,cash)
         cash+=earned.sum()
+        claim=0.
+        if payments is not None:
+            released,claim=payments.after_close(i,qty)
+            cash+=released
         qty=qty+buy-sell
         fees+=cost.sum()-earned.sum()+np.dot(sell-buy,raw)
         turn+=np.dot(sell+buy,raw)
@@ -118,11 +122,12 @@ def execute(q,args,h,slip=.001,capital=1.e8,participation=True):
             fees+=last*(1-(1-slip)*(1-FEE))
             exits+=int((qty>0).sum())
             qty[:]=0
-        value=cash+np.dot(qty,close)
+        value=cash+claim+np.dot(qty,close)
         v.append(value)
-        exposure+=1.-cash/value
+        exposure+=1.-(cash+claim)/value
     assert fees>=-.01 and mincash>=-.01 and np.min(v)>0 and not np.any(qty)
     series=np.array(v[1:])/v[:-1]-1.
     audit=dict(orders=filled+missed,fills=filled,exits=exits,miss=missed,paid=100*spent/capital,
         cost=100*fees/capital,turnover=turn/capital/h,exposure=100*exposure/(len(w)-1),minCash=mincash)
+    if payments is not None:audit.update(payments.reconcile())
     return SimpleNamespace(nav=np.array(v),x=series,stats={**audit,**snapshot(series,h)})
