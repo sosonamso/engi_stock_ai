@@ -225,3 +225,12 @@ These subsets use future information strictly for attribution. A lock at the
 with the prior cash ledger on completed positions. Compare admitting the
 first 1/2/3/5 available names with restricting the initial shortlist itself.
 Test an auction order with a similar 2.515% cap to separate gap selection.
+
+## Reversion review
+
+A single distance proxy was positive under the 3-day close comparison. Test
+its neighboring 12%, 15% and 18% distances, IBS, RSI, Double Seven, common
+panic-day controls, five-session mean and seven-session high recovery.
+Include daily equal weighting, removal of unusually concentrated clusters,
+a 10-slot ledger with cash reservation and recent subperiods. Distances
+are descriptive tests, not the trader's proprietary parameters.

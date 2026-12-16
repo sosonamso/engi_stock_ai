@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_reversion',
         'leader_stop_opportunity',
         'leader_stop_geometry',
         'leader_stop_combination',
@@ -73,6 +74,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_reversion':
+        from ..conditional.reversion import study
+        return study(db)
     if mode == 'leader_stop_opportunity':
         from ..conditional.opportunity import study
         return study(db)
