@@ -1,0 +1,54 @@
+# Pullback study, version 1
+
+Manual research only. No live dashboard changes, account calls, scheduled jobs or orders.
+The existing owner-only trail study selects these extensions only with the extra
+horizon flag. The ordinary choices keep their original meaning. The chart extension
+reports development outcomes ending in 2023 only. The price snapshot ends 2026-12-14.
+
+## Decision and test registered before looking at outcomes
+
+* Use eligible, fully observed domestic equities in the original 50-factor panel.
+  Signal close T is 2 to 10 sessions after a fresh closing high that exceeded all
+  prior 20 closes and advanced at least 20% from their minimum. First close 4–12%
+  below the peak, with no intervening close below that band. Ignore repeats and
+  skip the next ten sessions per symbol. Never use the future path to define an
+  event. Secondary decision waits at most five more sessions for a close above
+  the prior daily high, still below the old peak. A recovery or breakdown cancels it.
+* Submit at T close for T+1 opening auction up to 103% of close, skip changing
+  adjustment factors. Qualifying fills are the denominator. Pooled target is
+  the higher of 108% of the entry open and the former closing peak. A win
+  requires the target before the 96% intraday stop in ten sessions including
+  entry day. Known open precedence, otherwise adverse barrier first. Require
+  10 bp penetration at intraday targets. No target by expiry counts as a miss.
+  Report actual net-positive outcomes separately. Liquidate at expiry close.
+  Apply 10 bp slippage and 1.5 bp fee on each leg plus dated sell tax. Carry
+  locked exits, penalize unresolved discontinuities at expiry. Stress harsher
+  conditions. Omit incomplete windows regardless of apparent early outcome.
+* Use annual expanding training with full label maturity strictly before Jan 1.
+  The first forecasts start in 2016. Calibrate solely on earlier, out-of-fold,
+  mature scores. Primary evaluation 2024 through snapshot, secondary 2019
+  onward. Also freeze at Jan 2024 for an untouched-in-fit calendar check.
+  Other studies have seen this history. No claim of live or untouched market data.
+* Primary model uses equal contributions from a temporal CNN, LSTM and GRU
+  with tabular inputs. Other controls include an intercept, logistic regression,
+  MLP, all dips and simple price/volume conditions. Each network fits four
+  binary outcomes: joint target, adverse exit, net profit, and peak recovery
+  under the same stop. No class reweighting to manufacture high probabilities.
+* Primary rule is a past-calibrated target forecast at least 0.55. Abstention
+  is allowed. A separate diagnostic takes the highest historical score decile
+  using cutoffs fitted to previous forecasts only. Never backfill to reach a
+  quota. Also report rank discrimination, calibration and coverage. The 55%
+  claim requires at least 100 fills, 40 distinct signal dates, a 20-session
+  calendar-block 95% lower bound above 55%, positive cost-adjusted expectancy
+  with a positive lower bound, and stability at 60 sessions, with fresh weights
+  and higher costs. Do not infer success from accuracy including rejections.
+* Compare matched stocks/days, stop lengths and execution assumptions. Replay
+  cash accounts using fixed integer quantities submitted at the signal close,
+  no replacement of missed orders, max ten names and 10% per name, max 0.5%
+  of trailing traded value. Retain B and its original exit policy as comparator.
+  Additional signals, cutoffs, and regime analyses are diagnostic only.
+* A separate B study predicts net losses of 8% or worse among historically
+  eligible B Top 10, using only prior matured outcomes. Test a two-name
+  exclusion and half-size policy against B and simple highest-ATR controls.
+  Lag investor observations a full session and report their shorter scope.
+  Never convert a missing observation into observed neutral flow.

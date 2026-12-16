@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode not in ('relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage', 'overlap', 'episodes', 'control', 'pairtime', 'volatility', 'downside', 'hybrid', 'mechanism'):
+    if mode not in ('chart', 'relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage', 'overlap', 'episodes', 'control', 'pairtime', 'volatility', 'downside', 'hybrid', 'mechanism'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -14,6 +14,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'chart':
+        from ..pullback.pilot import study
+        return study(db)
     if mode == 'mechanism':
         from ..joint.control import study
         return study(db)
