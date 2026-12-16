@@ -67,13 +67,16 @@ def prepare(db,s,arm,end,begin):
     return out
 
 
-def play(instructions,start,mask=None,capital=1.e8,slots=10):
+def play(instructions,start,mask=None,capital=1.e8,slots=10,stop=None):
+    # stop < len(instructions) leaves positions marked to market only.
+    end=len(instructions) if stop is None else stop
+    if not 0<=start<=end<=len(instructions):raise ValueError('interval')
     free_cash=equity=peak=float(capital)
     series=[equity]
     draw=exposure=0.
     held={}
     n=nb=nr=offered=won=0
-    for t in range(start,len(instructions)+1):
+    for t in range(start,end+1):
         if t>start and len(held)<slots:
             is_b,daily,queue=instructions[t-1]
             if queue:
@@ -112,8 +115,9 @@ def play(instructions,start,mask=None,capital=1.e8,slots=10):
         peak=max(peak,equity)
         draw=min(draw,equity/peak-1.)
         series.append(equity)
-    assert not held and len(series)==len(instructions)-start+2
-    return dict(nav=series,n=n,b=nb,r=nr,dd=100*draw,win=100*won/max(1,n),
+    if end==len(instructions):assert not held
+    assert len(series)==end-start+2
+    return dict(nav=series,n=n,b=nb,r=nr,dd=100*draw,win=100*won/max(1,n) if not held else None,
                 exposure=100*exposure/(len(series)-1),offered=offered,total=100*(equity/capital-1.))
 
 

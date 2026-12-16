@@ -114,3 +114,33 @@ or are then up. Allocate up to that many names in prior B order at once,
 starting no earlier than the next minute. Compare buying all at that
 same time and buying only names that had touched. This is a short, ex-post
 pilot. Do not use a full-day count to decide any order.
+
+## After the monthly start test
+
+The all-period 100 million won fresh-account experiment unexpectedly
+favoured the delayed order in every 756-session window starting on a
+first trading day of the month. These overlap heavily. Before presenting
+this result, verify each such start with the full ledger. Compare
+
+* carrying the same portfolios into the window, starting from cash with
+  open positions marked at the end, and forcing a sale at the end;
+* every possible start day, the first trading day of each month, and
+  disjoint 252- or 756-session blocks from either endpoint;
+* ordinary cash, the tighter matched cap and a sensitivity where the
+  opening auction can buy more than the breakout. The asymmetric case
+  changes B tickets only, retaining regular R2 orders on both sides.
+  Repeat the last test with the advantage reversed. Do not assume the
+  more generous side actually receives the full amount.
+
+The within-day activation placebo motivates an exact decomposition on
+equal-weight offers. Separate the entry/exit change, the identity of
+the names picked within each date, the covariance between activated
+count and subsequent opening performance across dates, and the missing
+average exposure. Only the last three use counterfactual opening fills.
+This is not a before-the-open decision. Test forecasting the daily
+activation count from prior observations, never today's future prices.
+A fresh yearly ridge regression predicts the count, not P&L. Compare
+a rolling historical mean, last B day, prior five eligible days, and
+the ridge estimate. Evaluate whether those counts help when limiting
+opening or delayed entries in the same B ranking. A diagnostic using
+a realized count is forbidden as an input to the actual accounts.
