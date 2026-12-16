@@ -552,3 +552,26 @@ compare planned stop risk with the earlier +8/-4 ten-session trade.
   Keep the older interval and simultaneous tests, report loss concentration
   and the number of contributors. One fixed eligible pool and no choice
   of entry sequence based on any later outcome.
+
+## Audit what survives when a chart panel is blanked
+
+The original lower eight rows encode relative volume by height **and**
+close-vs-open sign by a second channel, as explicitly implemented in
+pixels.raster. Earlier modes labelled volume isolate that entire panel.
+They do not represent unsigned volume. For a sharper diagnostic, retrain
+on exactly the same data, architectures, initializations and outcomes.
+Split that panel into unsigned volume alone and direction alone (one
+fixed-height strip only, with no shape, price level or volume information).
+Also try the entire unsigned chart, a close-only chart and a last-five-bar
+simple moving average of closes drawn on that same resolution. For a 40-bar
+window the earliest one to four observations use expanding means only, no
+extra history. Draw an uncoloured line segment from the preceding point
+to each new close. Use the same two-channel size and 32-row log range.
+
+Run this audit on the original daily retest images, the full issuer- and
+calendar-blocked weekly shape task and the last-Friday daily-pixel market
+experiment. Reproduce the original full and signed lower panel to check
+hashes. Do not select a new model on these historical tests. The goal is
+to tell if simple smoothing, price geometry, magnitude of traded volume,
+and direction improve out-of-period discrimination for three separate
+endpoints. Multiple contrasts are diagnostics, not independent validation.

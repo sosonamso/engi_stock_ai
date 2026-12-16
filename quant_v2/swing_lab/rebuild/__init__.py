@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_ink',
         'leader_multi_confirmation',
         'leader_multi_bridge',
         'leader_multi_rankimage',
@@ -60,6 +61,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_ink':
+        from ..multiscale.ink import study
+        return study(db)
     if mode == 'leader_multi_confirmation':
         from ..multiscale.confirmation import study
         return study(db)
