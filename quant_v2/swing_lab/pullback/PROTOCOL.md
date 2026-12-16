@@ -108,3 +108,13 @@ compare the original ten, the eight lowest ATR names, a half cap for the two
 excluded, and a 0.5% nominal risk budget against a flat cap of equal average size.
 The fixed-stop portfolio retains its original B rankings. Random controls
 preserve B order and keep eight names per day. Selection is exploratory.
+
+## Patience and retiming
+
+The gate extension is an exploratory follow-up. The original peak must remain
+intact, with no closing low below 88% of that peak. Refit each ensemble at its
+new decision time. Compare waiting three more sessions, the first up candle
+after a local low with a higher low and a higher close, and a three-session
+range within 1.8 original ATRs with volume at most 60% of the five-session
+average ending at the peak. Search for the two chart conditions on sessions
+2–8 after the initial dip. Trade at the next opening auction after confirmation.
