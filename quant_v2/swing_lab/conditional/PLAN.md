@@ -339,3 +339,14 @@ own funding test. Exclude both 2020 and 2026 together and inspect recent data.
 Keep each day's number of flagged names, then shuffle the identities among
 the 8 candidates 200 times for a cash diagnostic with the original queue order.
 This is a descriptive negative control, not a randomization test of independence.
+
+## The 10% / 5% limits on the existing comparison screen
+
+Keep all ten B names and the original order, trimming only the two highest ATR
+admissions to 5% of NAV, as in the shared screenshot. Re-run the same factorial
+back to 2016. Reconcile 2019+ and 2024+ against the separate existing-screen run
+before comparing any new results. Retain the B opening version of this precise
+queue as the control. Inspect all triggers, a version requiring confirmation for
+only the high-ATR pair and the converse, and explicit cost/limit failure cases.
+Use the same opening RSI sleeve on separate B-off dates. No AI or new fitted
+risk thresholds; this is a backcast of the screen limits and not a new OOS.

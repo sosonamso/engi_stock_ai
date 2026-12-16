@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_display',
         'leader_stop_peers',
         'leader_stop_both',
         'leader_stop_tail',
@@ -83,6 +84,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_display':
+        from ..conditional.display import study
+        return study(db)
     if mode == 'leader_stop_peers':
         from ..conditional.peers import study
         return study(db)
