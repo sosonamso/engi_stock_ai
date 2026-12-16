@@ -36,7 +36,7 @@ jobs:
           echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
           printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
-          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues
+          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity
           /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
       - name: Read frozen daily inputs for the matched sample
         if: inputs.audit == 'bars'

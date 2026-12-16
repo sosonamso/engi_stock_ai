@@ -111,6 +111,12 @@ def tape(d,e,w=BASE):
     if i<0:return e.state if e.trigger<0 else 'noClose',()
     if w.first_close and d.c[i]<e.goal:return 'rejected',()
     t0=int(d.at[i])+w.reaction
+    return supplies(d,e,w,t0)
+
+
+def supplies(d,e,w,t0):
+    """Rest over [t0, t0 + duration), never reach the closing call."""
+    if t0<0:raise ValueError('start')
     end=min(t0+w.duration,CONT)
     if t0>=end:return 'late',()
     low,high=np.searchsorted(d.at,[t0,end])

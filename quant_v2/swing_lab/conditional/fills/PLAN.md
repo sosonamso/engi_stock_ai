@@ -71,3 +71,46 @@ For the order's fragility test random 10% failure and systematically missed
 fast moves as a labeled, deliberately nontradable stress. No permutation
 percentile will be interpreted as a confidence bound for future returns.
 The reduced cash engine must reconcile to the original ledger day by day.
+
+## Matched-volume follow-up after the first Namuh sample
+
+The 13 observed B-on sessions produced many partial fills. The old
+comparison gives the opening order unlimited auction liquidity and limits
+the intraday order to a small fraction of five minutes. This cannot settle
+the choice. Repeat with the same quote-only scope, keeping only aggregates.
+
+* Primary pair. Both use 5% of printed volume per minute for five clock
+  minutes. Compare a prearranged purchase over 09:00–09:04 to the
+  delayed first +1% touch. Use actual simulated cost for both barriers and
+  suppress intraday highs for exits on the entry day. An opening window
+  is not an auction order. Also omit minute zero, match the ceiling, extend
+  the window to 15 minutes or the end of continuous trading and tighten to 1%.
+  Check account sizes 10, 30, 100, 300 million won and fixed order sizes.
+  Report execution capacity, budget EV, notional participation and the
+  joint cash account with early terminal liquidations explicitly counted.
+  Only rank offers on B-enabled dates. No R overlay in the minute test.
+* Test the calendar of volume mismatches with the broker's distinct
+  regular and all-hours daily price requests for the exact same 233-code
+  mixed set. Never scale the volume of a particular minute up to a daily
+  total. A match at the daily level does not certify intraminute ordering.
+* Separate liquidity sample only. Test the 4% crossing, first five minutes
+  high, opening-volume surges and previous high using prior history and
+  fully closed minutes. Define high relative volume as cumulative volume
+  at least 2x the earlier 20-session mean at that time. Require a complete
+  prior calendar for the primary comparison. Keep EP as a gap and volume
+  proxy. Never identify an earnings release from price alone. Do not
+  transplant results from 80 large companies into B.
+* Longer history. A neutral approximation takes five out of 380 minutes
+  times 5% of prior 20-day mean traded value as a per-ticket capacity.
+  Test both entries with identical caps. This does not infer the unknown
+  T+1 volume or minute path. Also test daily seat rationing, recovery seat
+  limits and monthly restart stability. Keep results exploratory.
+
+A second diagnostic follows the within-day permutation result. The
+realized count cannot be known at the open. Test only observable versions,
+separately from the primary check. After the first five / thirty clock
+minutes count how many of the ten B names have touched +1% within cap
+or are then up. Allocate up to that many names in prior B order at once,
+starting no earlier than the next minute. Compare buying all at that
+same time and buying only names that had touched. This is a short, ex-post
+pilot. Do not use a full-day count to decide any order.

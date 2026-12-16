@@ -137,6 +137,12 @@ def run():
     follow(db,book,('rank','pass','off','strict'))
     follow(db,public,('sample','volume'))
     for key in ('pass','strict'):account(db,book,key)
+    from .basis import audit
+    from .parity import parity
+    from .intraday import breakout
+    audit(root,db)
+    parity(db,book)
+    breakout(db,public)
     print('LAB_COMPLETE nh_bars',flush=True)
 
 

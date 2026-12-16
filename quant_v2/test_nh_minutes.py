@@ -53,3 +53,16 @@ class CheckInput(unittest.TestCase):
         page=m.HeaderView(q)
         page.getresponse()
         self.assertFalse(page.more)
+
+    def test_volume_audit(self):
+        from nh_minute_sample import daily_check
+        quotes=Mock()
+        current=dict(bsop_date='20261216',stck_oprc=100,stck_hgpr=110,stck_lwpr=99,stck_clpr=108,
+                     acml_vol='11000',ignored='not stored')
+        quotes.fetch.return_value=dict(Output_0=[current,dict(current,bsop_date='20261217')])
+        q=daily_check(quotes,'005930')
+        self.assertEqual(q,{'regular':{'20261216':[100,110,99,108,11000]},'whole':{'20261216':[100,110,99,108,11000]}})
+        self.assertEqual([i.args for i in quotes.fetch.call_args_list],[('005930','currentDaily',40)]*2)
+        self.assertEqual([i.kwargs for i in quotes.fetch.call_args_list],[{'all_hours':False},{'all_hours':True}])
+        quotes.fetch.return_value['Output_0']=[current,current]
+        with self.assertRaises(ValueError):daily_check(quotes,'005930')
