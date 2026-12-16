@@ -19,6 +19,9 @@ def build():
     if os.environ.get('STUDY') in ('leader_stop_holdreview','leader_stop_holdai','leader_stop_reentry','leader_stop_tailcheck','leader_stop_unscored'):
         from ..conditional.fills.hold_points import load_check
         load_check(store,key,root)
+    if os.environ.get('STUDY')=='leader_stop_jumps':
+        from ..conditional.fills.score_tape import restore as chart_check
+        chart_check(store,key,root)
     if os.environ.get('STUDY')=='leader_stop_volumes':
         from ..conditional.fills.volumes import restore
         return restore(store,key,root)
