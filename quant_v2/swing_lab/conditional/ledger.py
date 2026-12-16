@@ -33,6 +33,7 @@ class Source:
     seats: int=10
     flat: float=-1.
     auction: object=None  # prior-known route, indexed by offer
+    on_fill: object=None  # optional research-only position constructor, after activation
 
     def __post_init__(self):
         # A vector is routed by local offer index j. A callable, if used,
@@ -86,6 +87,7 @@ class Order:
             return Lot(db,ix,t,bar,qty,BASE,terms.costs)
         x=src.y.start
         if x.day[j]!=t:return None
+        if src.on_fill is not None:return src.on_fill(self,db,t,bar)
         if src.classic is None:return Position(self,t)
         # Same original close-based B barriers, measured on the trigger or
         # opening print. Charge simulated tick slippage only on the purchase.
