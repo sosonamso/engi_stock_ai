@@ -337,3 +337,21 @@ to avoid attributing model capacity to the second time scale. Also test
 the joint encoders with the existing point-in-time tabular features. Use
 the same annual training window, seeds and predeclared thresholds. No
 aligning by a future weekly close. Exploratory after the simple baselines.
+
+## Attribution of B loss selection
+
+After inspection of the B ledger, address the gap between pooled loss AUC
+and investable outcomes. Refit original daily, weekly and tabular forecasts
+with identical seeds, retain the out-of-year ranks, compare to ATR and
+to each other on the same date, restrict to similar ATR within 0.5
+percentage points, and split by actual B entries. Compute a new past-only
+ridge logistic combination of the ATR input, rank, and out-of-year
+forecasts to test residual loss information. Freeze a comparison with the
+same prior fitting conventions using only ATR and rank. Retain the
+chronological 20-day maturity embargo. Disaggregate final ledger changes
+into removed, added and resized common positions. Compare the hard
+eight-name restriction with halving rather than blocking the hottest two
+positions. Examine repeated 12-month starts with complete calendar years
+and extra costs. Interpret the extent to which prediction on all
+opportunities represents the smaller set of executed orders. Do not pick
+a threshold, stop or execution rule from these comparisons.
