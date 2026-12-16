@@ -52,3 +52,14 @@ reports development outcomes ending in 2023 only. The price snapshot ends 2026-1
   exclusion and half-size policy against B and simple highest-ATR controls.
   Lag investor observations a full session and report their shorter scope.
   Never convert a missing observation into observed neutral flow.
+
+## Price models
+
+With horizon selected, market_lstm fits the three-branch ensemble on first dips.
+market_gru repeats with new initializations. market_cnn refits from scratch on
+the later confirmation sample. These existing manual selectors only route the
+study. Every deep ensemble uses all three families and two initializations per
+family. Networks use 40 daily bars plus 50 signal-day percentiles, 19 absolute
+factors and 34 path and market descriptors. Optimizer and seeds are fixed in
+model.py and walk.py. Inference never sees the execution flag. The hard
+threshold and the prior raw score decile are independent decisions.
