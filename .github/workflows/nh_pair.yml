@@ -5,7 +5,7 @@ on:
       audit:
         description: Scope of this owner-only manual check
         type: choice
-        options: [daily, range]
+        options: [daily, range, bars]
         default: daily
 permissions:
   contents: write
@@ -27,8 +27,23 @@ jobs:
           persist-credentials: false
           sparse-checkout: quant_v2
       - name: Check quote-only scope offline
-        if: inputs.audit == 'range'
+        if: inputs.audit == 'range' || inputs.audit == 'bars'
         run: /usr/bin/python3 -m unittest test_nh_minutes
+      - name: Prepare public reference and verify minute alignment without credentials
+        if: inputs.audit == 'bars'
+        run: |
+          export PYTHONPATH="$RUNNER_TEMP/factors"
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues
+          /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
+      - name: Read frozen daily inputs for the matched sample
+        if: inputs.audit == 'bars'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.recent inputs
       - name: Plan completed session
         if: inputs.audit == 'daily'
         run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py plan
@@ -41,6 +56,7 @@ jobs:
           case "$AUDIT" in
             daily) NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch ;;
             range) /usr/bin/python3 -ISBu nh_minutes.py ;;
+            bars) /usr/bin/python3 -ISBu nh_minute_sample.py ;;
             *) exit 1 ;;
           esac
       - name: Seal private observations and verify round trip
@@ -49,6 +65,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -u nh_pair.py save
+      - name: Replay anchored orders offline and emit aggregates only
+        if: inputs.audit == 'bars'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.replay
+      - name: Discard ephemeral daily and minute copies
+        if: always() && inputs.audit == 'bars'
+        run: /usr/bin/python3 -ISBc 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"nh-regular-minute-check"),ignore_errors=True)'
       - name: Clear scratch files
         if: always()
         run: rm -f "$RUNNER_TEMP/nh-private/"{plan,pair}.json

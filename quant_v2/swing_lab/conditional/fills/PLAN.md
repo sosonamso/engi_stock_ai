@@ -8,3 +8,33 @@ This is a new experiment on previously examined observations. No forward perform
 * Additional tests, exploratory. Vary price increments, caps, persistence, speed, partial fills and selective misses. Separate changes to paid price, target reference, order eligibility, and account turnover. Use price-only resting limits at T close or below, split entry, and opening-only as counterexamples. A hindsight best/worst day or trade path is a diagnostic, never a proposed strategy. Examine whether changing the exit or allocating to recovery adds more than the order type.
 * Validate path ambiguity on public minutes separately. Check session times, next-print delays, queueing, same-minute order, eligible volume, order expiry, gap cancellation, adverse selection and alternative close basis. This is a proxy on public securities. Match to research offers only if a separate lawful source and privacy-safe join are available. The trading day and the order are the units, not each minute bar.
 * Keep the existing production queue unless gains withstand paired uncertainty, harder assumptions and recent cohorts and are supported by independently logged forward fills. Do not use the best historical scenario as a deployment rule. A small number of new sessions cannot validate profitability.
+
+## Before inspecting later choices
+
+The full-period average advantage almost vanishes at the individual offer
+level once touch failures are counted. The group that missed the trigger
+lost money after an opening fill on average, but earned money in 2024–26.
+This is an observation using tomorrow's range, never an input.
+
+1. Test a prior-only decision. Use the previous 126 market sessions of
+   fully matured (T + 20 strictly earlier than today) B offers. Activate
+   the touch-inclusive order instead of an opening buy only if the past
+   mean difference, counting misses as zero, is positive. Test using 63
+   and 252 sessions as sensitivity checks. Equal weight by B date.
+   The simple alternative uses buy-at-open if at least half the cross
+   section is above its 60-day average. Also compare short and long breadth
+   against each other and frozen split sizing. No changes to rank.
+2. Test market and within-list information separately with an annual walk
+   forward and a purge of the 20 days of outcome. Keep the same priors for
+   all costs. A date-dependent rule is eligible for further paper study only
+   if it beats both static controls in the earlier and recent periods.
+3. If Namuh regular market minutes can be queried in the existing owner
+   check, compare at least one minute of reaction time with both the daily
+   proof and touch-inclusive estimates. Predeclare the base alternative as
+   activation on first continuous session touch, send after that full minute,
+   rest up to five continuous minutes including the first eligible one, no
+   closing auction or after-hours fills, a 5% participation cap per minute,
+   and no chase above the T ceiling. Subject missing observations to common
+   coverage controls. The daily B exit remains, price reference = actual
+   simulated paid price, no use of the entry day's high. These are still
+   trades inferred from bars, not order-book queue or broker fills.
