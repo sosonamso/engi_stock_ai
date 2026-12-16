@@ -122,3 +122,16 @@ exclusions and market states are exploratory. No capitalization of thousands
 of simultaneous signals. Frozen-order sizing is standard. Include a separate
 diagnostic approximating sizing at the realized opening price for the digest
 with no illiquidity cap. This is not an instruction available the prior night.
+
+## Momentum protocol
+
+Measure 4% orders based solely on yesterday's close, for the entire liquid
+universe. The price event, daily aggregate volume condition and completed
+strong close are different times. For *diagnostics only*, divide fills into
+those that could or could not ultimately meet the day volume criterion. This
+is neither an upper bound on return nor a trading filter. Re-enter only
+following the next complete close for confirmed Stockbee and gap shocks.
+Compare a 3-session time exit and a faster 8/4 rule. Matched ATR rank uses
+the same count as Stockbee in each market on each signal session, before
+observing the next day. Trade slots go to largest trailing median turnover
+for unconfirmed early orders or signal-day value for confirmed follow-ups.

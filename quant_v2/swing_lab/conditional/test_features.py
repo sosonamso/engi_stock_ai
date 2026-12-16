@@ -65,3 +65,16 @@ class Factors(unittest.TestCase):
         for k in vars(a):np.testing.assert_array_equal(getattr(a,k)[i],getattr(b,k)[i])
         for k in sig:np.testing.assert_array_equal(sig[k][i],sig2[k][i])
         self.assertEqual(len(sig),27)
+
+    def test_matched(self):
+        from .momentum import atr_mask
+        d=sample(430,15)
+        d.sl=lambda t:slice(15*t,15*(t+1))
+        d.exchange_data[1:,1]=d.sid%2
+        f=features(d)
+        m=atr_mask(d,f)
+        for b in range(2):
+            ref=(f.board==b)&f.only&f.stockbee
+            alt=(f.board==b)&m
+            np.testing.assert_array_equal(np.bincount(d.t[ref],minlength=d.days),
+                                          np.bincount(d.t[alt],minlength=d.days))
