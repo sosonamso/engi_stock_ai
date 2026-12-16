@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_learn',
         'leader_risk',
         'choice', 'retest', 'transfer', 'market_mlp', 'duel', 'pullback_checkpoint', 'gate', 'check', 'calibration', 'stages', 'flow',
         'market_lstm', 'market_gru', 'market_cnn', 'chart', 'relative', 'net',
@@ -22,6 +23,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_learn':
+        from ..lead.learn import study
+        return study(db)
     if mode == 'leader_risk':
         from ..lead.risk import study
         return study(db)

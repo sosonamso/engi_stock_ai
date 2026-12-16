@@ -91,3 +91,20 @@ of reproducing SEPA, IBD RS ratings or discretionary entries.
   against B and the low-eight policy. Form simultaneous 95% intervals within
   each family. Separately permute excluded rank pairs across dates in the
   same calendar year. This is a diagnostic placebo, never a trading rule.
+
+## Network details and exploratory specialists
+
+On the original first dips, augment the original 103 values with 51 context
+variables. They include two 40-return windows ending 20 and 60 sessions
+before the signal, signed volume pressure, directional heavy volume, drawdown,
+overhead supply, range contraction, price-vs-long-average structure, launch
+distance and strength. Keep the 40x8 tape, the out-of-year thresholds and
+the optimizer. Compare the identical structure with the 51 new channels
+replaced by zeros, a reproduction of the previous 103-input model, a seed
+change and logistic control. The primary neural comparison is the change
+in AUC and Brier score on the same eligible original fills. For diagnostics
+only, refit the models independently on all pivot retests and all two-pullback
+bases. The latter need a different layout to cover longer formations. No
+assumption that a dry-up is beneficial, and no trades inferred from a risk
+warning. Compare historical top decile and 55% separately. An asset with
+multiple candidate dates may trade only once at a time in the ledger.
