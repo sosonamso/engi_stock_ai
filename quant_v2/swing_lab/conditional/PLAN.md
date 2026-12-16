@@ -213,3 +213,15 @@ fixed entries when testing low-before-fill, adverse-low-first, confirmed
 closing stop, time only and a structure stop 0.3% under the prior five-session
 low clipped to 2–7%. Test 2R and a 0.4% account planning budget calculated
 at the maximum purchase price. Actual loss can exceed that budget on a gap.
+
+## Offer attribution and convenience
+
+For every closing B offer over the full 20-session outcome window, compare
+one unit bought under the original B accounting and following a conditional
+breakout. Decompose the mean order delta into price/exit changes for common
+fills, avoiding a previously available position, and incremental executions.
+These subsets use future information strictly for attribution. A lock at the
+20th session takes a haircut for this fixed-window label. Require a match
+with the prior cash ledger on completed positions. Compare admitting the
+first 1/2/3/5 available names with restricting the initial shortlist itself.
+Test an auction order with a similar 2.515% cap to separate gap selection.

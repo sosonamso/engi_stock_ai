@@ -89,3 +89,17 @@ class CashTest(unittest.TestCase):
             a=simulate(d,table,(0,d.days-1))
             b=simulate(d,[ref],(0,d.days-1))
             np.testing.assert_allclose(a.nav,b.nav)
+
+    def test_attribution(self):
+        from .test_features import sample
+        from .opportunity import labels,paired,flatix,stop
+        d=sample(340,3)
+        d.stops=np.full(d.n,.07)
+        grid=np.arange(d.n).reshape(-1,3)
+        ix=flatix(grid)
+        y=labels(d,original(d,grid),ix)
+        z=labels(d,stop(d,ix),ix)
+        result=paired(d,y,z,(1,339),np.ones(d.n,bool))
+        self.assertGreater(result['skipped'],0)
+        self.assertGreater(result['both'],0)
+        self.assertAlmostEqual(result['costBoth']+result['saved']+result['extra'],result['delta'])
