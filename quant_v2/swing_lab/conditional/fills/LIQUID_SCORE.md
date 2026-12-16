@@ -106,3 +106,40 @@ sensitivities and can be empty. Include an alternative that uses the
 T-close raw rank in the top ten or the top 5% of that date, regardless
 of the displayed points. All still require the same liquidity condition,
 R2 priority and B-off status. No full-sample thresholds.
+
+## Additional matched-control and size diagnostics
+
+The single deterministic nearest alternative returned more than the
+candidate while random near matches usually did not. That pattern and
+the unfavorable tail of individual trades are known before these tests.
+Do not promote a new favorite or claim a fresh validation.
+
+* Recreate the same primary offers from the last liquid-placebo study.
+  Choose the 1st through 5th closest eligible non-high substitute. Probe
+  nearby weights for the trailing five- and twenty-session returns.
+  Retain the same exchange, risk and trailing liquidity priority.
+  Add an alternative distance using today's known traded value. No
+  adjustments by fills, coverage after T or return realized. Show
+  diagnostics by period, substitutions, strict pool coverage and
+  fallback to the nearest when the pool is too small. Compare replacing
+  all high candidates only on signal dates, selecting weak returns
+  ignoring the score on these dates and doing so on all B-off dates.
+  Keep R2 first throughout. Distinguish prior order of candidates and
+  actual funded trades. Use randomized ties only with frozen seeds.
+* On the primary signal test caps of 2.5%, 5%, 7.5%, 10% per name,
+  10/20/30% total extra budget at reservation, up to 1/2/3 additional
+  holdings, one new supplemental order (after existing positions are
+  skipped), and a half-percent account budget divided by twice the
+  14-session ATR, clipped as in B. Exposure can exceed a limit after
+  prices move. The nominal risk limit is not a stop and never caps
+  losses. Include a narrower 10 billion won
+  liquidity diagnostic using the same tests. Retain 3 billion won as
+  primary even if another floor performs better. Preserve B and R2.
+* Stress an immediate 10%, 20% or 30% loss in the additional positions
+  as valued at each close plus simultaneous adverse quoted lows as a
+  diagnostic. For the intraday test keep B and R2 at their regular
+  closes and do not assume a recovery sale had exposure to later lows.
+  In all such diagnostics use the preceding / same close equity peak,
+  never claim to know observed intraday NAV. Record actual aggregate
+  weight at the close, evolution of the 20% stress loss, portfolio
+  tail, win rate and change vs B + R2 under ordinary and adverse costs.
