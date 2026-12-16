@@ -324,3 +324,18 @@ entry after penetration, and also on a touch. Keep the trigger as the B risk
 anchor. This is a cash drag sensitivity, not a statement that such transaction
 prices were observed. No extra costs on control or recovery orders. Contrast
 each with B opening + the identical recovery rule, including 2024 forward.
+
+## Separate market timing from name selection in the upper concentration
+
+Additional diagnostic after the upper probability bin. The score forecasts
+a price crossing only. Keep p>=.65 fixed in the rich classifier, and use a
+simple specification as a check. Lock days and names before reading outcomes.
+Use the very same B exit and opening or +1% admission. Estimate the return
+per offered order (including misses) on an equal-calendar-day basis for the
+selected names, all 8 on that day, the remainder, ordinary days, and 5 nearest
+non-B names per selection. Match within board and date, on lag-free 1- and
+20-day returns, volatility and liquidity, without replacing B names in their
+own funding test. Exclude both 2020 and 2026 together and inspect recent data.
+Keep each day's number of flagged names, then shuffle the identities among
+the 8 candidates 200 times for a cash diagnostic with the original queue order.
+This is a descriptive negative control, not a randomization test of independence.
