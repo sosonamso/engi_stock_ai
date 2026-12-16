@@ -207,3 +207,23 @@ in 2019, after the first observed industry year. The price-only comparator
 uses the same shorter calibration history. Inspect the later 2021-2023
 and 2024-2026 periods. Training still uses every past eligible mature label.
 This avoids random weights on unobserved industry inputs in the first year.
+
+## Follow-up sensitivity after the vintage and sector results
+
+Only a few exact-identity industry trades were observed in the 2018-20
+challenge. Report yearly code, name and four-other-peer coverage. As a
+diagnostic only, repeat with normalized legal suffixes on identical codes.
+Do not silently upgrade the exact sample or use a later sector list for
+earlier years. Compare to a separate history of ten closest return peers,
+using 120 market-demeaned daily log returns through T-20, selected before
+measuring T-20 to T momentum. This is a correlation proxy, not an industry
+classification. Its 2012-2017 results are only a test of transfer.
+
+On the unchanged exact linkage, vary one criterion at a time: number of
+other firms, peer statistic and date, rank cut, breadth cut, impulse volume,
+relative volume of the test, and RS at impulse. Assess median and
+outlier-resistant returns and a one-day lag in peer performance with signal-day membership. Compute
+a joint maximum-statistic interval across the eligible sector/flow
+comparisons inspected in the first peer study. Also perturb calendar-cluster
+membership under a quarter-stratified permutation null and check date and
+ticker concentration. No thresholds are promoted using these outcomes.

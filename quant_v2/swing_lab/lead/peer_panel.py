@@ -25,6 +25,9 @@ def build():
     assert any(flow.values())
     del raw
     frames = data.b.rank_ic.stream(store,key,reader=partial(data.b.data.frame,bars=True))
+    if os.environ.get("STUDY") == "leader_robust":
+        from .identity import coverage
+        frames = coverage(frames,root)
     data.save_panel(attach(frames,root),root,flow)
 
 
