@@ -166,3 +166,32 @@ to hold the trigger. Diagnose touch-only, failed activation only, and a
 one-day unconditional delay with the same cash reservation. The holding
 age for B begins at purchase. Do not use the first month's forward record
 for any selection, and do not alter the 17 December experiment.
+
+## Liquidity mechanism after seeing the hybrid result
+
+A fixed prior turnover rule was the strongest of the small retrospective
+routing family. Stress it before considering even paper adoption. Keep
+the cut at a notional 100m won times the original per-name cap, with
+five minutes at a uniform 5% of 20-session mean close times volume.
+Buy at the open above the cut and require the same delayed trigger below.
+This is an exploratory choice after observing results. It will not be
+applied to the sealed next session, the dashboard or any live order.
+
+1. Test its direct spread on all mature opportunities, including missed
+   orders, and on the fixed original cash submissions. Report the same
+   decomposition as the primary experiment. Does it work specifically
+   because the high-turnover stocks should be bought directly?
+2. Compare mechanically permuting the open versus delayed designations
+   among the same day's names, also within identical risk caps. Preserve
+   every day's counts, ranking, costs, entry/exit mechanics and R2 rules.
+   Test a separate calendar-year by prior-rank permutation to keep rank
+   and approximate market period constant, relaxing the daily count. The
+   latter is non-executable. Reconcile both engines. No random percentile
+   constitutes a statistical proof for the historically selected winner.
+3. Vary the notional used to decide the route between 10 and 300m, keeping
+   the initial cash at 100m unless explicitly testing that size. Cross-check
+   an equal order reference, choosing by turnover rank only, omitting the
+   illiquid names, and paying the intraday ceiling. Test fresh three-year
+   intervals, hard costs and a deliberately symmetric five-minute volume
+   cap. Also test asymmetric auction/delayed caps. Report results even if
+   the original fixed rule fails. No discovery threshold is substituted.
