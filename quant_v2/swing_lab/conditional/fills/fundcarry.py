@@ -40,7 +40,7 @@ def inspect(db,series,spec,arm,p):
     assert np.isfinite(q.c).all() and np.isfinite(q.o).all()
     orders=targets(db.allowed[start-19:last+1],*weights)
     rights,counts=schedule(dates)
-    emit('rsCarrySource',period=p,counts=counts.ravel(),official=counts[:,0].sum()==counts[:,1].sum())
+    emit('rsCarrySource',period=p,counts=counts.ravel(),official=int(counts[:,0].sum()==counts[:,1].sum()))
     record=raw.copy()
     for (k,x),w in zip(raw.items(),weights):
         for y,s in shifts(x,w,dates,h):emit('rsCarryStock',period=p,mode=k,annual=y,**s)

@@ -71,3 +71,27 @@ class Carry(unittest.TestCase):
         w=np.array([[1.,0],[0,0],[1,0]])
         a=dict(shifts(np.array([0.,0]),w,['20210101','20210104','20210105'],4/365.25))
         self.assertAlmostEqual(a[2]['cagr'],100*(1.02**.75-1))
+
+    def test_whole_summary_is_json(self):
+        from datetime import date,timedelta
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from io import StringIO
+        import json
+        from . import fundcarry as fc
+        n=81
+        dates=[(date(2024,1,1)+timedelta(i)).strftime('%Y%m%d')for i in range(n+19)]
+        base=SimpleNamespace(dates=dates,allowed=np.ones(n+19,bool))
+        raw={k:np.zeros(n-1)for k in ('B','standard','zoneWait')}
+        paths=[np.full((n,2),.25)for _ in range(3)]
+        tape=np.full((n+19,2,10),1.e4)
+        tape[:,:,4]=1.e7
+        due=({9:[(1,12,100,70)]},np.ones((2,5)))
+        with patch.object(fc,'period',return_value=(19,19+n-1)),patch.object(fc,'REPS',16), \
+             patch.object(fc,'streams',return_value=(raw,paths)),patch.object(fc,'schedule',return_value=due), \
+             redirect_stdout(StringIO()) as f:
+            fc.inspect(base,tape,None,None,'all')
+        rows=[json.loads(line.split(' ',2)[2])for line in f.getvalue().splitlines()]
+        self.assertEqual(rows[0]['official'],1.)
+        self.assertEqual(len(rows),1+3*4+len(fc.WATCH)*len(fc.CASES)+2*len(fc.MATCH))
