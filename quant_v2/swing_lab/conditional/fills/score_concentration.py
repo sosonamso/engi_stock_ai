@@ -9,6 +9,7 @@ def fresh(a):
     """The old history grows only when 20 labels are available.
     Reproduce it for diagnosis. Only the session clock is used downstream.
     """
+    from score_audit import Freshness
     top=a.sets['high']
     stop=a.db.days-20
     lag=a.lag
@@ -16,6 +17,13 @@ def fresh(a):
     old=top&(np.minimum(stop,a.t)-np.minimum(stop,prior)>20)
     true=top&(lag>20)
     assert np.array_equal(true,a.sets['once'])
+    # Evaluate the corrected legacy counter on every decision.
+    independent=Freshness()
+    boundaries=np.flatnonzero(np.r_[True,a.t[1:]!=a.t[:-1],True])
+    for left,right in zip(boundaries[:-1],boundaries[1:]):
+        independent.advance()
+        for j in left+np.flatnonzero(top[left:right]):
+            assert independent.first(a.k[j])==true[j]
     assert not (old&~true).any()
     one=old_net(a,1)
     five=old_net(a,5)

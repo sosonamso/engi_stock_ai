@@ -35,13 +35,30 @@ def report(split,groups):
           *[round(float(x),3) for x in (np.median(v),100*np.mean(v>0),100*np.mean(v<=-5),min(v),np.mean(delta),100*np.mean(delta>0))],
           int(np.isfinite(a[:,4]).sum()),int(np.isfinite(a[:,2]).sum())]))
 
+class Freshness:
+    """Session clock independent of label maturity at the end of a replay."""
+    def __init__(self):
+        self.step=-1
+        self.last={}
+
+    def advance(self):
+        self.step+=1
+
+    def first(self,key):
+        if self.step<0:raise ValueError('no decision close')
+        prior=self.last.get(key,-100)
+        self.last[key]=self.step
+        return self.step-prior>20
+
+
 def main(observer=None):
     store=b.Draft();key=os.environ['KRX_TOKEN'].strip()
     if observer is not None:observer.load(store,key)
     q=deque();gram=np.zeros((250,250));rhs=np.zeros(250);models={}
-    history=[];refs={};prev={};last={};ids={};groups=defaultdict(list);yearly=defaultdict(list)
+    history=[];refs={};prev={};clock=Freshness();ids={};groups=defaultdict(list);yearly=defaultdict(list)
     def consume():
         nonlocal prev
+        clock.advance()
         d,px,keys,x,_=q[0];year=d[:4]
         z=b.design(x)
         if hasattr(observer,"prehistory"):
@@ -79,8 +96,7 @@ def main(observer=None):
                             tags+=['90','allowed' if m>=3 else 'wait','top90' if ranks[i]<=10 else 'outside']
                             if x[i,20]<0:tags.append('below20')
                             if x[i,20]<0 and x[i,21]<0:tags.append('belowBoth')
-                            if len(history)-last.get(k,-100)>20:tags.append('fresh')
-                            last[k]=len(history)
+                            if clock.first(k):tags.append('fresh')
                         for jump in [10,20,30]:
                             if v-p>=jump:tags.append('jump'+str(jump))
                         if p>=90:

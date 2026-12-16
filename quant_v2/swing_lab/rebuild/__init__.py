@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_scoreguard',
         'leader_stop_pointdrift',
         'leader_stop_scorecash',
         'leader_stop_jumps',
@@ -108,6 +109,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_scoreguard':
+        from ..conditional.fills.scoreguard import study
+        return study(db)
     if mode == 'leader_stop_pointdrift':
         from ..conditional.fills.pointdrift import study
         return study(db)
