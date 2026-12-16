@@ -29,6 +29,7 @@ class Rules:
     worst_bar: bool = False
     order: str = 'open'
     favorable_entry: bool = False
+    discount: float = .02
 
     @property
     def maturity(self):
@@ -83,7 +84,8 @@ def play(db, e, rule=PRIMARY, *, support=None):
     if rule.order == 'limit':
         # Buy at the better opening print or on a sufficient intraday cross.
         # This limit replaces the opening auction cap.
-        bid = start[:, C]*.98
+        assert 0 < rule.discount < .10
+        bid = start[:, C]*(1-rule.discount)
         late = entry>bid
         fill &= (~late | (bar[:,L]<=bid*(1-rule.through)))
         safe = np.where(late,bid,safe)

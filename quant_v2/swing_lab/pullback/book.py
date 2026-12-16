@@ -15,7 +15,8 @@ from .report import masks, WINDOWS, STRESS
 
 
 class DipLot:
-    def __init__(self,db,ix,t,bar,qty,rule,high):
+    def __init__(self,db,ix,t,bar,qty,rule,high,late=False):
+        self.late = late
         self.db,self.ix,self.t,self.rule = db,ix,t,rule
         self.k,self.seg = db.sid[ix],bar[SEG]
         self.basis,self.raw = bar[O],bar[RAW]
@@ -38,6 +39,10 @@ class DipLot:
         if not self.broken:
             op,close,hi,lo = q[O:L+1]/self.basis
             blocked = hi == lo and hi < self.mark*(.86 if self.db.year[t] <= 2015 else .72)
+            if self.late and t==self.t:
+                op = 1.
+                if not r.favorable_entry:
+                    hi = max(1.,close)
             self.mark = close
             self.peak = max(self.peak,hi)
             stop = 1-r.stop
@@ -78,13 +83,14 @@ def instructions(db,e,selection,score):
 
 def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
     """Slots and quantities fixed at the prior close; no late substitutions."""
-    if rule.lag != 1 or rule.order != 'open':
-        raise ValueError('auction on next day only')
+    if rule.lag != 1 or rule.order not in ('open','limit'):
+        raise ValueError('next-day opening or limit only')
     bcost = Costs(slip=rule.slip, through=rule.through, cut=rule.cut)
     a,b = span
     cash,nav = capital,[capital]
     legs,usage,book = [],[],{}
     offered = verified = 0
+    late_fills = 0
     dip = {}
     for t in range(a,b+1):
         slots = 10-len(book)
@@ -104,7 +110,8 @@ def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
                 if k in names:
                     continue
                 p = db.tape[db.lut[s,k]]
-                limit = p[C]*(1+(rule.cap if j is not None else .05))
+                bid = j is not None and rule.order=='limit'
+                limit = p[C]*(1-rule.discount) if bid else p[C]*(1+(rule.cap if j is not None else .05))
                 raw = limit*p[RAW]/p[O] if j is None else limit*(p[RAW]/p[O])
                 size = min(available,cash,.10*nav[-1],.005*math.expm1(db.x[ix,44]))
                 qty = math.floor(size/(raw*(1+rule.slip)*(1+FEE)))
@@ -114,8 +121,15 @@ def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
                 offered += 1
                 reserved += 1
                 q = db.tape[db.lut[t,k]]
-                fill = (q[SEG] == p[SEG] and 0 < q[O] <= limit and q[RAW] <= raw and
+                ceiling = p[C]*(1+rule.cap) if bid else limit
+                raw_ceiling = ceiling*(p[RAW]/p[O]) if bid else raw
+                fill = (q[SEG] == p[SEG] and 0 < q[O] <= ceiling and q[RAW] <= raw_ceiling and
                         math.isclose(q[RAW]/q[O],p[RAW]/p[O],rel_tol=1.e-6))
+                late = bid and q[O]>limit
+                if late:
+                    fill = fill and q[L]<=limit*(1-rule.through)
+                    q = q.copy()
+                    q[O],q[RAW] = limit,raw
                 if j is not None and checks is not None and checks.mature[j]:
                     assert fill == checks.fill[j]
                 if not fill:
@@ -123,8 +137,9 @@ def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
                 if j is None:
                     lot = Lot(db,ix,t,q,qty,BASE,bcost)
                 else:
-                    lot = DipLot(db,ix,t,q,qty,rule,e.peak[j])
+                    lot = DipLot(db,ix,t,q,qty,rule,e.peak[j],late)
                     dip[ix] = j
+                    late_fills += int(late)
                 assert lot.cost <= size+.01
                 cash -= lot.cost
                 book[k] = lot
@@ -145,7 +160,7 @@ def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
         nav.append(cash+sum(v.raw*v.left*v.mark for v in book.values()))
     assert not book and abs(nav[-1]-capital-sum(v.proceeds-v.cost for v in legs))<.1
     years = (date.fromisoformat(db.dates[b])-date.fromisoformat(db.dates[a])).days/365.25
-    r = Result(np.asarray(nav),np.asarray(usage),legs,a,b,years,offered)
+    r = Result(np.asarray(nav),np.asarray(usage),legs,a,b,years,offered,late_fills)
     chosen = [u for u in legs if u.ix in dip]
     data = dict(pulls=len(chosen),checked=verified,pullWon=sum(u.reason=='target' for u in chosen),
                 pullMoney=sum(u.proceeds-u.cost for u in chosen)/capital*100,

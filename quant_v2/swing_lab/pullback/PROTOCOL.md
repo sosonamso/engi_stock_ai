@@ -185,3 +185,13 @@ AI account and to new accounts starting each month for 12 and 24 complete
 months through November 2026. The windows overlap. Also prohibit new purchases
 whose full observation horizon would extend past the last available session.
 These are sensitivity checks on the same market history.
+
+## Secondary bid audit
+
+The retest extension checks whether the 2% limit result survives a second
+initialization, a fixed cash budget, adverse intraday sequencing, skipped
+fills, size caps and higher costs. All order variants use the decision-time
+scores of the same limit-specific model, including the opening comparator.
+Each proposed order without a fill earns zero in the equal-nominal comparison.
+The cash book freezes quantity and slot at the prior close. This analysis was
+motivated by the first order comparison. It is not an independent test.
