@@ -300,3 +300,25 @@ to real candidates. No trade selection based on future prices. Compare
 the measured rule itself with the opposite side, and the upper score half
 with lower (threshold from earlier held-out scores), under the same policy.
 These are explanatory experiments, not an investment signal.
+
+## Distinguish a pattern from the slower payout policy
+
+Exploratory after the 58 recent daily setup fills using +15/-7 and 20
+sessions. No data here are new. Compare all eight combinations of 10/20
+sessions, +8/+15% targets and -4/-7% stops. Apply identical price triggers
+to each, including the five-session waiting window. Hold the decision
+and last eligible date fixed between cells. Assess gain, loss, volatility,
+and each coordinate's marginal change with joint calendar intervals. No
+optimization of the eight cells. Stress 20bp each way and use sell-stop
+friction. Check the old B market gate as a diagnostic, plus independent
+evaluation by subperiod. For the two predesignated payout policies, compare
+each daily strict ready nomination to three nearest non-strict handle-like
+candidates observable that same day by price dynamics, ATR, liquidity,
+RS, handle depth and distance to pivot. Match order feasibility (known
+price ceiling) before any fill is observed; include unfilled offers as
+zeros. Report support. Do not assume conditional independence or matched
+future trade dates. Compare same-day average, and high-quality overlap
+subset by observed distance. Also replay full cash ledgers giving B or the
+low ATR reference first access to capital, then using free slots on strict
+pivot orders, with waiting cash actually reserved. Original reference and
+retest policies remain unchanged.

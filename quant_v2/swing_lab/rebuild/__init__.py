@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_slowpivot',
         'leader_multi_contour',
         'leader_multi_fusion',
         'leader_multi_bqueue',
@@ -48,6 +49,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_slowpivot':
+        from ..multiscale.slowpivot import study
+        return study(db)
     if mode == 'leader_multi_contour':
         from ..multiscale.contour import study
         return study(db)
