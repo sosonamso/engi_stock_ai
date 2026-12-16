@@ -86,3 +86,13 @@ class CheckInput(unittest.TestCase):
         self.assertEqual(q['minutes'],[[390,12000,12000,10800,11000,150]])
         r.quotes.fetch.return_value={'Output_0':[]}
         self.assertEqual(quote(r,'000000')['daily'],[])
+
+    def test_ordinary(self):
+        from nh_orb_sample import checks
+        q=Mock()
+        rec=dict(bsop_date='20261216',stck_oprc=100,stck_hgpr=110,stck_lwpr=99,stck_clpr=108,
+                 acml_vol=11000,prdy_vrss=-7,extra='forbidden')
+        q.fetch.return_value={'Output_0':[rec,dict(rec,bsop_date='20261217')]}
+        z=checks(q,'000000')
+        self.assertEqual(z,{'20261216':[100,110,99,108,11000,7]})
+        q.fetch.assert_called_once_with('000000','currentDaily',40,all_hours=False)

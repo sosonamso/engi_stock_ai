@@ -5,7 +5,7 @@ on:
       audit:
         description: Scope of this owner-only manual check
         type: choice
-        options: [daily, range, bars, stamp, forward, confirm]
+        options: [daily, range, bars, stamp, forward, confirm, opening]
         default: daily
 permissions:
   contents: write
@@ -36,8 +36,13 @@ jobs:
           echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
           printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
-          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity swing_lab.conditional.fills.test_forward
-          /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
+          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity swing_lab.conditional.fills.test_forward swing_lab.conditional.fills.test_opening
+      - name: Verify mixed public reference
+        if: inputs.audit == 'bars' || inputs.audit == 'stamp' || inputs.audit == 'forward' || inputs.audit == 'confirm'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
+      - name: Verify the independent public size sample
+        if: inputs.audit == 'opening'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.opening prepare
       - name: Read frozen daily inputs for the matched sample
         if: inputs.audit == 'bars'
         env:
@@ -70,6 +75,7 @@ jobs:
             range) /usr/bin/python3 -ISBu nh_minutes.py ;;
             bars) /usr/bin/python3 -ISBu nh_minute_sample.py ;;
             forward) /usr/bin/python3 -ISBu nh_next_close.py ;;
+            opening) /usr/bin/python3 -ISBu nh_orb_sample.py ;;
             *) exit 1 ;;
           esac
       - name: Seal private observations and verify round trip
@@ -84,6 +90,9 @@ jobs:
       - name: Summarise the one subsequent session without credentials
         if: inputs.audit == 'forward'
         run: /usr/bin/python3 -u -m swing_lab.conditional.fills.forward assess
+      - name: Compare public opening-range breaks on the same dates and markets
+        if: inputs.audit == 'opening'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.opening run
       - name: Discard ephemeral daily and minute copies
         if: always() && inputs.audit != 'daily' && inputs.audit != 'range'
         run: /usr/bin/python3 -ISBc 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"nh-regular-minute-check"),ignore_errors=True)'
