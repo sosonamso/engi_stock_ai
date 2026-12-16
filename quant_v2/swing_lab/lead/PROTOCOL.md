@@ -227,3 +227,14 @@ a joint maximum-statistic interval across the eligible sector/flow
 comparisons inspected in the first peer study. Also perturb calendar-cluster
 membership under a quarter-stratified permutation null and check date and
 ticker concentration. No thresholds are promoted using these outcomes.
+
+### Vintage coverage correction
+
+Review found a 2020 floor in the peer aggregation loop inherited from
+the first, shorter listing study. The first replica therefore did not
+score 2018 or 2019, even when their listings were attached. Supersede
+the first replica and re-run the same protocol from the first valid
+listing, with a regression test for scoring 2018-19 and keeping absent
+years unknown. The industry study's comparisons start after 2020 and
+the separate neural benchmark scores the listing day-by-day directly.
+The vintage results remain retrospective.

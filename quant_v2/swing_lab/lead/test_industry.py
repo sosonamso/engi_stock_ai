@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import numpy as np
 from .reference import join_row, previous
-from .industry import peers, partition, limit_rows, flow
+from .industry import peers, partition, limit_rows, flow, history
 from .test_signals import panel
 
 
@@ -31,6 +31,16 @@ class Industry(unittest.TestCase):
         self.assertEqual(p[2,1],.50)
         self.assertLess(p[0,0],p[3,0])
         self.assertEqual(limit_rows([list(range(len(g)))],g)[0],[0,1,5,6,9,10,11,12,13,14])
+
+    def test_early_vintage(self):
+        db = panel(3,5)
+        db.year[:] = (2017,2018,2019)
+        sector = np.repeat([-1,7,7],5)
+        db.x[:,20] = 1.
+        a = history(db,sector)
+        self.assertTrue(np.isnan(a[:5]).all())
+        self.assertTrue(np.isfinite(a[5:]).all())
+        np.testing.assert_array_equal(a[5:,1],np.ones(10))
 
     def test_partition(self):
         z=np.array([1,1,0],bool)

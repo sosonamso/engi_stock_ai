@@ -49,14 +49,22 @@ def flow(db):
     return joint
 
 
+def history(db,sector):
+    """Use every dated listing as of T, including the 2018 vintage."""
+    z = np.full((db.n,2),np.nan)
+    for t in range(db.days):
+        sl = db.sl(t)
+        if not (sector[sl] >= 0).any():
+            continue
+        z[sl] = peers(sector[sl],db.x[sl,2],db.x[sl,20]>0)
+    return z
+
+
 def tags(db):
     side = np.memmap(db.root/'peers',dtype='f8',mode='r').reshape(-1,3)
     assert len(side)==db.n
     sector, sales, margin = side.T
-    z = np.full((db.n,2),np.nan)
-    for t in np.flatnonzero(db.year>=2020):
-        sl = db.sl(t)
-        z[sl] = peers(sector[sl],db.x[sl,2],db.x[sl,20]>0)
+    z = history(db,sector)
     measured = np.isfinite(z[:,0])
     up = (z[:,0]>=.70)&(z[:,1]>=.50)
     money = flow(db)
