@@ -60,7 +60,7 @@ def fetch(sym,reader=read):
 
 
 def location():
-    return Path(os.environ['RUNNER_TEMP'])/'swing-lab-private'/'fixed_funds.json'
+    return Path(os.environ['RUNNER_TEMP'])/'public-fund-quotes'/'fixed_funds.json'
 
 
 def save():

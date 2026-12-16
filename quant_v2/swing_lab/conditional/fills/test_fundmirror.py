@@ -64,6 +64,19 @@ class Mirror(unittest.TestCase):
         self.assertEqual(a.stats['fills'],2)
         self.assertGreater(a.stats['minCash'],0)
 
+    def test_preflight_location(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from . import fund_quotes
+        from ...data import folder
+        with TemporaryDirectory() as path:
+            with patch.dict('os.environ',RUNNER_TEMP=path),patch.object(fund_quotes,'fetch',return_value=[]):
+                with patch('builtins.print'):
+                    fund_quotes.save()
+                self.assertTrue(fund_quotes.location().is_file())
+                self.assertFalse(folder().exists())
+                folder().mkdir(mode=0o700)
+
     def test_no_network(self):
         with self.assertRaises(ValueError):fetch('other',None)
         with self.assertRaises(ValueError):check([],'')
