@@ -40,6 +40,7 @@ class Result:
     tie: np.ndarray
     unknown: np.ndarray
     duration: int
+    sale_slip: float=.001
 
     @property
     def t(self):return self.start.t
@@ -77,7 +78,7 @@ def play(db,x,rule=SLOW,risk=None):
     loss=np.broadcast_to(rule.risk if risk is None else risk,(n,))
     if not ((loss>0)&(loss<=1)).all():raise ValueError('risk')
     y=Result(x,loss,np.zeros(n,'i1'),np.full(n,-1,int),np.zeros(n),
-             *[np.zeros(n,bool) for _ in range(4)],rule.hold+x.wait-1)
+             *[np.zeros(n,bool) for _ in range(4)],rule.hold+x.wait-1,rule.slip)
     basis=x.basis
     mark=np.ones(n)
     pending=np.zeros(n,'i1')

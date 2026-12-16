@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_books',
         'leader_stop_cup',
         'leader_multi_ink',
         'leader_multi_confirmation',
@@ -62,6 +63,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_books':
+        from ..conditional.books import study
+        return study(db)
     if mode == 'leader_stop_cup':
         from ..conditional.cup import study
         return study(db)

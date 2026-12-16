@@ -62,6 +62,7 @@ class Fills:
     rested: np.ndarray
     cancel: np.ndarray
     wait: int
+    closed: np.ndarray=None  # first release session (not available to sizing)
 
     @property
     def fill(self):return self.day>=0
@@ -117,6 +118,7 @@ def execute(db,ix,bid,pivot=None):
             np.full(n,-1,int),np.zeros(n),*[np.zeros(n,bool) for _ in range(3)],
             np.full(n,'',dtype='U12'),bid.wait)
     x.cancel[price>cap]='cap'
+    x.closed=np.where(price>cap,t,t+bid.wait)
     for k in range(1,bid.wait+1):
         i=np.flatnonzero((x.cancel=='')&~x.fill&(t+k<db.days))
         if not len(i):break
@@ -169,6 +171,7 @@ def execute(db,ix,bid,pivot=None):
         if bid.abandon and pivot is not None:mark(~ok&(a[:,C]<.94*np.asarray(pivot)[i]),'lost')
         if k==bid.wait:mark(~ok,'expire')
         x.cancel[i]=status
+        x.closed[i]=np.where(ok|(status!=''),u,x.closed[i])
     x.cancel[~x.fill&(x.cancel=='')]='immature'
     assert ((x.cancel=='')==x.fill).all() and (x.day[x.fill]>x.t[x.fill]).all()
     return x
