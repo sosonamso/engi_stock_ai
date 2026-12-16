@@ -143,3 +143,14 @@ Do not promote a new favorite or claim a fresh validation.
   never claim to know observed intraday NAV. Record actual aggregate
   weight at the close, evolution of the 20% stress loss, portfolio
   tail, win rate and change vs B + R2 under ordinary and adverse costs.
+
+### Risk portability
+
+The earlier replica now shows larger losses in 2020, including a
+drawdown over 30%. Size tests on 2019–2021 and 2019 onward therefore
+use the chronological stitched replica above. This includes an
+explicit calibration start change in 2022. Also compare an expanding
+2016-origin window on the full interval. Include 2020 with its own
+cash start, the pre-2026 interval and each annual boundary. Treat all
+post-2020 mitigations as exploratory. Do not select the hindsight
+best amount cap for use in a brokerage instruction.
