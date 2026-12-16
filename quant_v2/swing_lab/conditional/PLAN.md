@@ -182,3 +182,14 @@ and smaller initial capital. Hold zero-interest cash beside the unmodified B
 return at retrospectively matched average gross exposure for diagnosis only.
 Also use 7/8% caps fixed before this follow-up. Report paired intervals and
 month/year sensitivity. Do not select a new production threshold from this.
+
+## Public filings and foreign / institutional demand
+
+Use the established, hash-pinned DartLab release join in lead.filings. After
+a filing date allow the first full trading day to pass. Follow the next
+morning open, a tick over that high or a 1% rise. Growth means sales up by
+at least 15%, operating margin higher, positive comparative EPS and at least
+25% EPS growth. Examine the two flow groups together over the previous five
+trading sessions, not the incomplete signal day. Shift filing knowledge back
+another five sessions as a check. Reported growth is not a forecast surprise.
+Rows with missing disclosures are not classified as disappointments.
