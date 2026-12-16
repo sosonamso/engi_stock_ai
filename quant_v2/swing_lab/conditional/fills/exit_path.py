@@ -12,14 +12,13 @@ EFFECTS=('solo','shared','interaction')
 MATRIX=np.array([[-1,1,0,0],[0,0,-1,1],[1,-1,-1,1]],float)
 # For joining: only one stock and date are possible at each panel key.
 def match(a,b,scale):
-    if min(scale,1)<=0:raise ValueError('capital')
+    if not np.isfinite(scale) or scale<=0:raise ValueError('capital')
     left={z.ix:z for z in a}
     right={z.ix:z for z in b}
     if len(left)!=len(a) or len(right)!=len(b):raise ValueError('nonunique fill key')
     same=sorted(left.keys()&right.keys())
     dropped=sorted(left.keys()-right.keys())
     added=sorted(right.keys()-left.keys())
-    size=0
     def pnl(v):return (v.proceeds-v.cost)*scale
     def diff(x,y):
         if (x.day,x.end,x.reason)!=(y.day,y.end,y.reason):raise ValueError('changed exit')
@@ -43,7 +42,7 @@ def match(a,b,scale):
     if min(len(a),len(b))>=10:
         summary.update(total=change,prior=sum(map(pnl,a)),after=sum(map(pnl,b)))
         if min(len(dropped),len(added),size)>=10:
-            summary.update(lost=lost.sum(),extra=new.sum(),size=units.sum(),
+            summary.update(lost=lost.sum(),extra=new.sum(),resizedProfit=units.sum(),
                 overlap=100*len(same)/len(events))
     return summary,delta,failed
 

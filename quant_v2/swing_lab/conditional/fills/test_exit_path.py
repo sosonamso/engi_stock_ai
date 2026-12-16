@@ -46,7 +46,7 @@ class PauseEffect(unittest.TestCase):
         a=[lot(i,950)for i in range(50)]
         b=[lot(i,950,25)for i in range(30,80)]
         z,x,q=match(a,b,.01)
-        self.assertAlmostEqual(z['lost']+z['extra']+z['size'],z['total'])
+        self.assertAlmostEqual(z['lost']+z['extra']+z['resizedProfit'],z['total'])
         self.assertAlmostEqual(z['total'],sum(x))
         self.assertEqual(z['resized'],20)
         t=totals(x,q)
@@ -54,6 +54,16 @@ class PauseEffect(unittest.TestCase):
         self.assertNotIn('interrupt',t)
         g=totals(x,np.arange(len(q))<11)
         self.assertAlmostEqual(g['ordinary']+g['interrupt'],g['diff'])
+
+    def test_summary_label_and_account_capital_do_not_collide(self):
+        a=[lot(i,950)for i in range(50)]
+        b=[lot(i,950,25)for i in range(30,80)]
+        z,x,q=match(a,b,.01)
+        with redirect_stdout(io.StringIO()) as fp:
+            xp.emit('rsAfterProfit',size=100.,mode='solo',bucket='B',**z)
+        row=json.loads(fp.getvalue().split(' ',2)[2])
+        self.assertEqual(row['size'],100)
+        self.assertEqual(row['resizedProfit'],-50.)
 
     def test_interaction_and_bands(self):
         values=np.array([[8.,9.,10.,13.],[-20.,-19.,-10.,-13.]])
