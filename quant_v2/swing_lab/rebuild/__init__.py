@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_universe',
         'leader_multi_pivotnet',
         'leader_multi_btrace',
         'leader_multi_dual',
@@ -52,6 +53,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_universe':
+        from ..multiscale.universe import study
+        return study(db)
     if mode == 'leader_multi_pivotnet':
         from ..multiscale.pivotnet import study
         return study(db)

@@ -377,3 +377,30 @@ separately; no re-use of a hand-selected subset as a validation target.
 Same chronological daily core, higher friction and comparison with the
 strict rule. Treat all models as exploratory follow-up, including the
 soft-return forecast and applying it to a more realistic cash account.
+
+## Selection-free trend challenge on the common panel
+
+A pullback-only test could miss a low-frequency effect. As a new exploratory
+design, use all investible 252-session histories at the last calendar Friday
+of each month, skipping holidays without moving the decision to a convenient
+earlier close. No B rank, pullback, cup, breakout, sector or trend screen.
+Reference: Jiang, Kelly and Xiu (2023), DOI 10.1111/jofi.13268. This is
+an original Korean test with different trading labels and inputs.
+Predict next-open to day-20 relative return above the same date's median
+filled stock, plus 5 and 60 session labels and positive net return at day
+20. No stops. Prior-day cap +5%, two 10bp concessions, commissions, sale
+tax, incompatible opening adjustment is no fill, a discontinuity after
+entry incurs the older 30% write-down and a full-loss challenge. Locked
+expiry is marked conservatively the same way. Maturity 60 trading days for
+fitting ALL heads. Train only earlier mature observations, at Jan 2019,
+2021 and 2024. Uniform historical sample capped at 30,000; no filtering of
+out-of-year scores. 40 daily / 40 complete weeks ending Friday, 1-D and
+2-D models, equal mixture, dual-encoder and tabular reference. Controls
+for 63-day return and low ATR. Primary statistic: average of same-date
+rank correlations between the forecast and realized 20-session net return.
+Examine same-date AUC, top ten, top decile versus the full equal-weight
+universe and adverse costs. Nonfills are zero on nominal return comparisons.
+3- and 6-observation circular blocks, simultaneous paired score changes,
+equal weighting per decision date. These are independent nominations,
+not continuous portfolio returns. This newly specified comparison reuses
+the historical periods in all the earlier labs.
