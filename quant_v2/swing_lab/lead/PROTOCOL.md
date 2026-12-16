@@ -264,3 +264,36 @@ The vintage results remain retrospective.
   calendar month or year of relative outperformance, maintaining all trades
   on the original path. Inspect the 2024 onward industry/flow ordering as
   a secondary comparison only. This is a retrospective sensitivity test.
+
+## Paired follow-up to the exploratory fixed-target result
+
+The simple fixed +8% label produced a promising small intersection between
+industry-qualified retests and the prior 90th percentile of scores. This
+hypothesis came from inspecting results. Do not rebrand it as an untouched
+test. Do not refit on selected winners or choose a different threshold.
+
+* Recreate the exact fixed-label peer ensemble and its alternative seeds.
+  Add two untouched random initializations of the same two-per-architecture
+  design. Apply each past-only 90th percentile to the original core as it
+  was on the signal date. Hold each set of nominees constant when checking
+  +8% with reclaim, plain +8%, a 3% stop, higher costs and a later open.
+  Compare to the remaining core and to a random subset with exactly the
+  same number of fills each year. Compare a logistic and the fixed-2024
+  model, with no additional optimization.
+* The model has forecasts from 2019 and the cutoff needs a prior mature
+  forecast year. Use 2020 as an earlier challenge and 2020 onward for the
+  longest matched evaluation. Report 2021-23, 2024 onward, annual counts,
+  dates, variation by seed, historical confidence intervals and calibration.
+  Keep the fixed target secondary to the original dual-target definition.
+  Show the actual effect in one cash ledger and its opportunity cost.
+* For a separate question, test the exact same date, using the strongest
+  counterfactual available in the data. The main comparison is all other
+  eligible firms in the same historic industry, equal capital, identical
+  +8/-4 ten-session policy and costs. No reference company is chosen by a
+  future fill. A failed opening auction means zero on that order. Repeat
+  with each company's maximum high over the candidate's same age, a
+  ten-day hold diagnostic, and a cost stress. Compare three closest sector
+  peers on current ranks of ATR, liquidity, RS and 20-day performance, the
+  eligible market and the day's B slate when present. Average each basket
+  per signal before averaging signals. Bootstrap the paired difference
+  in twenty- and sixty-day calendar blocks. No ticker-level outputs.
