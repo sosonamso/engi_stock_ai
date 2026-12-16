@@ -34,6 +34,12 @@ class Source:
     flat: float=-1.
     auction: object=None  # prior-known route, indexed by offer
 
+    def __post_init__(self):
+        # A vector is routed by local offer index j. A callable, if used,
+        # receives the original panel row ids[j] instead.
+        if not callable(self.cap) and np.shape(self.cap) not in ((),(len(self.ids),)):
+            raise ValueError('cap must be a scalar or aligned with the offer IDs')
+
     def at_open(self,j):
         return self.y is None or (self.auction is not None and self.auction[j])
 

@@ -350,3 +350,13 @@ queue as the control. Inspect all triggers, a version requiring confirmation for
 only the high-ATR pair and the converse, and explicit cost/limit failure cases.
 Use the same opening RSI sleeve on separate B-off dates. No AI or new fitted
 risk thresholds; this is a backcast of the screen limits and not a new OOS.
+
+### Superseded display run
+
+The first display backcast at 8901e908 did not reproduce the independent
+screen study on contingent orders. Its per-panel-row 5%/10% vector was passed
+to a path that consumes a per-offer vector. Supersede every result of that
+display run. Re-index the vector, reject ambiguous lengths, and compare
+daily NAVs against the separately sorted per-ID callable. No economic
+parameter or date window changes. Other studies use scalars, per-ID
+callables, or vectors already aligned to their local offers.
