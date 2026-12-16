@@ -47,3 +47,20 @@ prices, order lists or coefficients are emitted.
    possible with contemporaneous eligibility and no duplicate names.
    Never infer an ability to rank today's stocks by future order or move.
    This does not authorize a new trading system.
+
+## Randomization before the matched-portfolio results
+
+For each risk and path match pick uniformly among the nearest twelve
+non-B names on the same exchange, taking still-unused names in B order.
+Where fewer than twelve are available, rank same-board first. Preserve
+all ten allocations and recompute the two half caps inside each
+replacement list. Shuffle priority among the original B Top 10 in a
+third comparison, keeping those same ten names. Diagnostic alternatives
+rank B by prior ATR, prior liquidity, relative strength, or reverse
+priority. All comparisons keep R2 fixed when present. Use 300 draws
+and quantify both higher growth and shallower drawdown. Separate
+gross rank, actual cash contribution, repeated holdings and reduced
+amounts by measuring the original order in the same ledger. Report
+a full cash restart in 2022 and 2024 separately. All observations are
+from the original retrospective archive. Do not present one drawn
+ranking as a stable selection or report names.
