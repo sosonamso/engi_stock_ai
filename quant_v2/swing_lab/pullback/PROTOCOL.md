@@ -137,3 +137,15 @@ panel indices and four separately estimated conditional probabilities.
 Only the first is the joint objective. The heads are not exclusive classes.
 A high past rank does not authorize a trade. Empty lists are valid. There is
 no broker call, daily refresh, dashboard update or automatic order.
+
+The optional pullback_checkpoint choice of the existing owner-only manual
+trail study requires horizon enabled. It fits in the uncredentialed numeric
+step, verifies its identity, and checks inference from several date prefixes.
+The separate archive step accepts only the exact model digest. It requires a
+pre-existing private draft, verifies authenticated encrypted readback and
+refuses replacement. It writes no trades, observations or stock-level outputs.
+
+    python -m swing_lab.pullback.checkpoint --panel "$PANEL" --out "$RESULT" score --private --day 20261214
+
+This last command is for an owner-authorized environment with access to the
+private archive. Never place credentials in the command line or a result file.

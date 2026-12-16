@@ -1,6 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import patch
+import json,os,tempfile
+from pathlib import Path
 import unittest
+from .. import rebuild
 import numpy as np
 from .checkpoint import persist,score_day,decode
 from .test_events import quotes
@@ -8,6 +11,17 @@ from ..data import C
 
 
 class Archive(unittest.TestCase):
+    def test_owner_extension_requires_opt_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'request'
+            with patch.dict(os.environ,GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_EVENT_PATH=str(path)):
+                for opt in [True,False]:
+                    path.write_text(json.dumps(dict(inputs=dict(study='pullback_checkpoint',horizon=opt))))
+                    self.assertEqual(rebuild.requested('pullback_checkpoint'),opt)
+                    self.assertFalse(rebuild.requested('prospect'))
+                with patch.dict(os.environ,GITHUB_EVENT_NAME='schedule'):
+                    self.assertFalse(rebuild.requested('pullback_checkpoint'))
+
     def test_digest(self):
         with self.assertRaises(ValueError):
             decode(b'unrecognized model')
