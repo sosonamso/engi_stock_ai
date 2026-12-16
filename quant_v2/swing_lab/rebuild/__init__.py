@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_horizon',
         'leader_multi_dip',
         'leader_multi_resolution',
         'leader_protect',
@@ -37,6 +38,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_horizon':
+        from ..multiscale.horizon import study
+        return study(db)
     if mode == 'leader_multi_dip':
         from ..multiscale.dip import study
         return study(db)

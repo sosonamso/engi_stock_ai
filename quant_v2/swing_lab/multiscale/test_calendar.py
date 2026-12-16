@@ -123,3 +123,33 @@ class Clock(unittest.TestCase):
             for r,v in zip(f,[0,.5,-.5]):
                 np.testing.assert_allclose(np.asarray(r['diff']).flat[0],v,atol=1e-9)
                 self.assertEqual(r['n'],300)
+
+class MatchedBars(unittest.TestCase):
+    def test_matching(self):
+        from .horizon import repeated
+        db=demo()
+        c=calendar(db.dates)
+        ids=np.arange(1516,1647)
+        w,v=bars(db,c,ids)
+        x=paths(w,v)
+        z=repeated(x,w[:,:,5])
+        d,prev=bars(db,c,ids,how='inside')
+        np.testing.assert_array_equal(prev,v)
+        for i in range(len(ids)):
+            count=w[i,:,5].astype(int)
+            keep=d[i,:,5]>0
+            np.testing.assert_array_equal(z[i,keep],np.repeat(x[i],count,axis=0))
+            self.assertTrue((z[i,~keep]==0).all())
+        with self.assertRaises(ValueError):repeated(x,w[:,:,5]*0)
+
+    def test_stale(self):
+        db=demo()
+        c=calendar(db.dates)
+        days=np.arange(340,350)
+        a,b=bounds(c,days,40,'stale')
+        v,w=bounds(c,days,40,'week')
+        np.testing.assert_array_equal(b[:,-1],w[:,-1])
+        t=days[c.weekday[days]==4]
+        for how in ('daily','five','partial','friday'):
+            aa,bb=bounds(c,t,40,how)
+            np.testing.assert_array_equal(bb[:,-1],t)

@@ -72,3 +72,20 @@ these historical windows were inspected in earlier research.
    both 20/60 day 95% lower bounds above 55% and above zero EV, replication,
    stress and an independent future evaluation. A target-free exit has no
    barrier hit rate. All reported outcomes are historical simulations.
+
+## Matched history challenge
+
+Before examining the primary prediction scores, also lock a three-seed
+temporal CNN on breakout retests. Contrast recent daily, preceding-week
+daily with the same age, WTD, trailing five-session OHLC, completed
+calendar, and the most recent eight completed weeks. Resolve the horizon
+confound by preserving the daily sequence from exactly the same first
+through last session of the 40 completed calendar weeks, left padded to
+200 positions. Also repeat each encoded weekly bar on each of its own
+trading days, for the identical dates and 200-position network. A
+40-position control carries the last eight completed weeks right aligned,
+with volume normalized within those eight. These controls share training
+labels, seeds, splits, input transforms and loss with the 40-day CNN.
+A final paired diagnostic uses only a volatility and prior-peak distance
+linear reference, and timing by signal weekday. Controlled tests still do
+not identify a causal effect of changing the trading frequency.
