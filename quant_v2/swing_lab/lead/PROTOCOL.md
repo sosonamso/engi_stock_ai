@@ -362,3 +362,36 @@ decisions. Per-year shuffling does not establish causality.
   leadership using only the observed signal. Give event-time summaries but
   never labels for individual stocks. No claim of untouched out-of-sample
   verification, even in the early history of the simple distance rule.
+
+## Challenge of secondary findings (exploratory, no change of recommendation)
+
+Two diagnostics surfaced after the main protocols. Measure their failure
+modes with no new optimization. Only the preidentified fixed-8 peer selector
+will be used. Do not add the newly inspected earnings information to it.
+
+1. Previous basic EPS <= 0 and current basic EPS > 0 in a matched report
+   (includes zero) was unusual. Compare the same known quiet retests with
+   and without this crossing, inside and outside leading industries.
+   Repeat with a strictly negative prior, quarterly reports only, positive
+   operating margin, CFS only, a five-session filing delay and an extra
+   day's execution delay. Combine industry OR crossover for an expanded
+   diagnostic universe; report the incremental group separately. Quantify
+   concentration and compare to shuffling the same number of flags within
+   year and industry-leadership class, and a joint band with other
+   accounting comparisons. No identifying data, no returns under 10 fills
+   for a new accounting subgroup.
+2. Rerun the B and low-ATR priority comparison with all three growth
+   conditions. Compare a five-session lag, excluding annual reports, the
+   alternative EPS crossing, adverse prices, omission of calendar segments,
+   and random reordering that preserves promotion count and B-list
+   composition each day. This is a portfolio test with real capacity,
+   not a causal effect of reported earnings.
+3. The earlier time-only diagnostic and larger targets suggest that exits
+   matter. Test a fixed -4% stop and ten or twenty sessions without
+   practical upside cap, a 20-day +30%/-4% and the existing 10-day rules.
+   Inspect paired differences in won-normalized returns over all signals
+   with the same complete 20-session window. Include best-winner removal,
+   cost stress, calendar/issuer concentration and cash books with a
+   reserved single slot. A time-only result without stops is only a risk
+   illustration. Do not infer that an extreme high was tradeable after
+   an earlier stop, or a winner was identifiable in advance.
