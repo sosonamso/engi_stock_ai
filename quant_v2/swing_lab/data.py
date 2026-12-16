@@ -71,7 +71,7 @@ def save_panel(frames, root, flow=None, *, end=END):
     print('PANEL_OK', dates[0], dates[-1], len(dates), sum(lengths), len(stamps), flush=True)
 
 
-def restore(with_flow=False, prospect=False, *, peers=False):
+def restore(with_flow=False, prospect=False):
     os.umask(0o077)
     root = folder()
     root.mkdir(mode=0o700)
@@ -93,9 +93,6 @@ def restore(with_flow=False, prospect=False, *, peers=False):
         assert any(flow.values())
         del payload
     frames = b.rank_ic.stream(store, key, reader=partial(b.data.frame, bars=True))
-    if peers:
-        from .lead.reference import attach
-        frames = attach(frames,root)
     save_panel(frames, root, flow)
 
 
@@ -260,8 +257,7 @@ class Panel:
 
 if __name__ == '__main__':
     try:
-        peers = 'leader_industry' in sys.argv and Path('lead_public.json').is_file()
-        restore('flow' in sys.argv or peers, prospect='prospect' in sys.argv, peers=peers)
+        restore('flow' in sys.argv, prospect='prospect' in sys.argv)
     except Exception as exc:
         print('LAB_DATA_ERROR', type(exc).__name__, [t.lineno for t in traceback.extract_tb(exc.__traceback__)])
         raise SystemExit(1)

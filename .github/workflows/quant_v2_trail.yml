@@ -110,7 +110,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
-        run: /usr/bin/python3 -u -m swing_lab.data "$STUDY"
+        run: |
+          if [ "$STUDY" = leader_industry ] && [ -f lead_public.json ]; then
+            /usr/bin/python3 -u -m swing_lab.lead.peer_panel
+          else
+            /usr/bin/python3 -u -m swing_lab.data "$STUDY"
+          fi
       - name: Compare models offline and emit aggregates
         if: inputs.study != 'review'
         run: /usr/bin/python3 -u -m swing_lab.evaluate "$STUDY"

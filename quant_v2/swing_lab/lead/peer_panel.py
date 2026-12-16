@@ -1,0 +1,36 @@
+"""Manual-only reference join using the unchanged frozen price panel writer."""
+import csv
+from functools import partial
+import io
+import os
+import traceback
+
+from .. import data
+from .reference import attach
+
+
+def build():
+    import investor_input
+    os.umask(0o077)
+    root = data.folder()
+    root.mkdir(mode=0o700)
+    store = data.b.Draft()
+    key = os.environ['KRX_TOKEN'].strip()
+    flow = {day:{} for day in investor_input.DATES}
+    raw = store.read(investor_input.LABEL,key)['rows.csv']
+    for code,day,vol,foreign,inst,program in csv.reader(io.TextIOWrapper(io.BytesIO(raw),encoding='utf8')):
+        if day in flow and int(vol)>0:
+            assert code not in flow[day]
+            flow[day][code] = (int(vol),int(foreign),int(inst),int(program))
+    assert any(flow.values())
+    del raw
+    frames = data.b.rank_ic.stream(store,key,reader=partial(data.b.data.frame,bars=True))
+    data.save_panel(attach(frames,root),root,flow)
+
+
+if __name__=='__main__':
+    try:
+        build()
+    except Exception as exc:
+        print('LAB_DATA_ERROR',type(exc).__name__,[t.lineno for t in traceback.extract_tb(exc.__traceback__)])
+        raise SystemExit(1)
