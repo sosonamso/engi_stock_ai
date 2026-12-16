@@ -355,3 +355,25 @@ positions. Examine repeated 12-month starts with complete calendar years
 and extra costs. Interpret the extent to which prediction on all
 opportunities represents the smaller set of executed orders. Do not pick
 a threshold, stop or execution rule from these comparisons.
+
+## Conditional neural forecast at a buy stop
+
+Because the entry condition and holding interval both change, a classifier
+trained for the next morning's +8/-4 is not a direct test of the newly
+observed slower policy. Refit on the same broad daily handle-like signals,
+before a breakout is known, on historically filled trigger orders only.
+Use a 24-session label embargo (5 waiting + 20 held − 1), +15/-7, dated
+fees. Fixed heads: target reached, net loss >=6%, positive net profit and
+a soft target 0.5 + clip(realized return,−0.30,0.30)/0.60. The fourth
+estimates a bounded conditional expectation by fractional log loss.
+Net evaluation uses the original unclipped returns. Compare mechanistic
+geometry, tabular linear context, daily and weekly paths, long daily
+and weekly images, equal mixtures, and a conditional context model. No
+future filling status or breakout day closing volume as a feature.
+Apply historical 90th-percentile thresholds before observing any fills,
+using the distribution of all historical opportunities and frozen block
+fits (2019/21/24). Evaluate breadth, actual fills and unfilled orders
+separately; no re-use of a hand-selected subset as a validation target.
+Same chronological daily core, higher friction and comparison with the
+strict rule. Treat all models as exploratory follow-up, including the
+soft-return forecast and applying it to a more realistic cash account.
