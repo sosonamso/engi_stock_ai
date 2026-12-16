@@ -118,3 +118,22 @@ after a local low with a higher low and a higher close, and a three-session
 range within 1.8 original ATRs with volume at most 60% of the five-session
 average ending at the peak. Search for the two chart conditions on sessions
 2–8 after the initial dip. Trade at the next opening auction after confirmation.
+
+## Reusing an exact research checkpoint
+
+The CLI in checkpoint.py accepts a locally authorized swing-lab panel and
+the frozen numerical runtime. Its model contains only network tensors, the
+feature normalizer, four calibrators, historical score cutoffs and a training
+cutoff. It verifies the full SHA-256 digest before inference. A different
+numerical environment can fail this check. Do not suppress the mismatch.
+The private output file must be new, and should live outside this repository.
+
+    python -m swing_lab.pullback.checkpoint --panel "$PANEL" --out "$MODEL" fit
+    python -m swing_lab.pullback.checkpoint --panel "$PANEL" --out "$RESULT" score --weights "$MODEL" --day 20261214
+
+Only 2026 observations after the training cutoff are accepted. Scoring uses
+the requested date's prefix, even on a longer panel. It outputs anonymous
+panel indices and four separately estimated conditional probabilities.
+Only the first is the joint objective. The heads are not exclusive classes.
+A high past rank does not authorize a trade. Empty lists are valid. There is
+no broker call, daily refresh, dashboard update or automatic order.
