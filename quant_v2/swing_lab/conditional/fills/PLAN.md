@@ -56,3 +56,18 @@ the stop distance and time cap, and one previously examined split profit
 rule. Compare opening, touch-inclusive and the uncapped/limited recovery
 alternatives separately. These are exploratory families and must survive
 the same split dates and cost challenge. Equalize the recovery overlay.
+
+## Selection placebo after the accounting result
+
+The direct repricing on funded B budgets was adverse despite improved
+account returns. Test whether reserving but buying only a subset of B
+at the next opening could reproduce the apparent benefit. Use blind
+independent 50% issuance, a random whole-date 50%, and a within-date
+permutation of the *number* of trigger touches. The last control is a
+nontradable diagnostic using realized counts. Test each against the actual
++1% account, including the same R2 sleeve, starting from fresh cash, and
+compare distributions of returns, drawdown, occupancy and actual trades.
+For the order's fragility test random 10% failure and systematically missed
+fast moves as a labeled, deliberately nontradable stress. No permutation
+percentile will be interpreted as a confidence bound for future returns.
+The reduced cash engine must reconcile to the original ledger day by day.
