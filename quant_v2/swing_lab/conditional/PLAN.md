@@ -108,3 +108,17 @@ on completed return and sell on T+1, T+3, T+5 and T+10 closes. A split at
 entry and a locked opening day are skipped. Include breaks under the impairment
 rule. Report the signal-close / next-open move solely as a diagnostic. On
 3-day returns, use calendar blocks and a simultaneous envelope across screens.
+
+## Recovery and breadth protocol
+
+For both RSI(2)<5 and <10 above the 200-session mean, take the first close
+above SMA5 after purchase, then exit on the next opening (hard deadline of
+the tenth close). Compare with the 3rd/5th/10th closes, 5th open and a stop.
+The breadth denominator is the same full liquid, continuous universe. Also
+show counts from the digest, leave-one-out breadth and the trailing 252-day
+90th percentile with a 2% floor. Primary split: share at least 5%. Additional
+2%, 10%, overlapping days, ordinary and crisis-day triggers, blocks, shock
+exclusions and market states are exploratory. No capitalization of thousands
+of simultaneous signals. Frozen-order sizing is standard. Include a separate
+diagnostic approximating sizing at the realized opening price for the digest
+with no illiquidity cap. This is not an instruction available the prior night.

@@ -118,7 +118,7 @@ class Position:
         return Trade(o.ix,self.day,t,o.qty,self.cost,self.cost*(1.+net),0.,reason)
 
 
-def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participation=.005):
+def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participation=.005,auction_sizing=False):
     assert len({a.tag for a in sources})==len(sources) and slots>0 and capital>0
     cash=float(capital)
     a,b=span
@@ -157,6 +157,11 @@ def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participat
                     else:
                         x=source.y.start
                         per=x.reserve[j] if source.flat<0 else x.cap[j]
+                        if auction_sizing:
+                            # Retrospective reference only. Shares priced after
+                            # the opening quote, never used by a pre-set order.
+                            assert x.wait==1 and x.price[j]==0 and source.flat>=0.
+                            if x.day[j]==t:per=x.raw[j]
                         risk=source.y.stop[j] if source.classic is None else db.stops[ix]
                     if source.size:cap=min(cap,source.size/risk)
                     assert 0<=cap<=1 and per>0
