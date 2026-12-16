@@ -322,3 +322,18 @@ subset by observed distance. Also replay full cash ledgers giving B or the
 low ATR reference first access to capital, then using free slots on strict
 pivot orders, with waiting cash actually reserved. Original reference and
 retest policies remain unchanged.
+
+## Jointly learned daily/weekly interaction
+
+Averaging independently trained networks or concatenating two sequences
+at offset j does not specifically learn an interaction between the latest
+daily handle and its weekly background. On the original retest sample
+test a joint network with separate daily and previous-week encoders, 16
+bounded features per encoder, their pairwise products and a nonlinear
+head trained end to end on the original outcomes. Test both 1-D temporal
+CNNs and 2-D pixel CNNs. Matched controls have two daily branches or two
+weekly branches with separate weights and identical trainable dimensions,
+to avoid attributing model capacity to the second time scale. Also test
+the joint encoders with the existing point-in-time tabular features. Use
+the same annual training window, seeds and predeclared thresholds. No
+aligning by a future weekly close. Exploratory after the simple baselines.
