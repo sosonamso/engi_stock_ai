@@ -268,3 +268,12 @@ with market breadth. Apply the sign without changing B rank, quantity caps
 or exit. Sensitivities use the touch outcome, a 20bp margin, both models
 positive and one common decision for the day. Evaluate funding with and
 without the RSI sleeve. Neither fitted coefficients nor names are exported.
+
+## Earlier years check
+
+The combined B studies start in 2016 because the deployed expanding estimator
+starts learning in 2014. Challenge recovery during 2012–15, separate from
+the digest sample. For a 2013–15 comparison initialize an analogy to B with
+2011–12 instead. Keep the 250-variable regression, maturity boundary and
+position rules unchanged. Older price limits and universe definitions differ.
+This is a reverse-time challenge, not a holdout or actual B history.
