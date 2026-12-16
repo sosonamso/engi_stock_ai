@@ -307,3 +307,20 @@ Check adjacent bins, prior years, excluding both 2020 and 2026, same-day
 non-selected B names, return at the original opening, touch assumptions,
 largest 1/3/5 daily and 20-session profit contributors, and limited cash.
 Do not convert a post-selected crossing threshold into a live trade rule.
+
+## Can both sleeves use the same order type? Additional execution drag
+
+This is a follow-up after the four-book comparison. Hold the B +1% queue, dates,
+ranking and shared cash fixed. On B-off days with RSI(2) breadth >=10%, contrast
+the next opening with a +1% contingency for the RSI names. Inspect +/- changes
+to threshold (0.5%, 2%, previous high, half-ATR), touch and resting cases,
+and at most two new RSI orders, separately from the B change. Use all eligible
+RSI signals as well as funded accounts, and a B-only control. Repeat with a
+stricter liquidity and loss assumption. No re-optimization of either screen.
+
+Independently freeze the routing logic for conditional B orders. Charge 5, 10,
+15, 25, 50 or 100 extra bp at purchase (bounded by the limit) on the simulated
+entry after penetration, and also on a touch. Keep the trigger as the B risk
+anchor. This is a cash drag sensitivity, not a statement that such transaction
+prices were observed. No extra costs on control or recovery orders. Contrast
+each with B opening + the identical recovery rule, including 2024 forward.
