@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def requested(mode):
-    if mode not in ('flow', 'market_lstm', 'market_gru', 'market_cnn', 'chart', 'relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage', 'overlap', 'episodes', 'control', 'pairtime', 'volatility', 'downside', 'hybrid', 'mechanism'):
+    if mode not in ('stages', 'flow', 'market_lstm', 'market_gru', 'market_cnn', 'chart', 'relative', 'net', 'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit', 'prospect', 'review', 'vintage', 'overlap', 'episodes', 'control', 'pairtime', 'volatility', 'downside', 'hybrid', 'mechanism'):
         return False
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch':
         return False
@@ -14,6 +14,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'stages':
+        from ..pullback.diagnostic import study
+        return study(db)
     if mode == 'flow':
         from ..pullback.shield import study
         return study(db)

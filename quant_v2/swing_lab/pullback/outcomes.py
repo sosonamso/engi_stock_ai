@@ -61,7 +61,7 @@ class Outcomes:
         return Outcomes(*(getattr(self, f.name)[ii] for f in fields(self)))
 
 
-def play(db, e, rule=PRIMARY):
+def play(db, e, rule=PRIMARY, *, support=None):
     assert 0 < rule.stop < 1 and rule.days >= 1 and rule.lag >= 1 and rule.gain >= 0
     t, k, n = e.t, e.sid, len(e)
     mature = t+rule.maturity < db.days
@@ -81,6 +81,12 @@ def play(db, e, rule=PRIMARY):
     if rule.reclaim:
         target = np.maximum(target, e.peak*(1.001 if rule.require_peak else 1.)/safe)
     stop = 1-rule.stop
+    if support is not None:
+        # A support price fixed at T is translated to a clipped loss band
+        # at the fill. This must not change which opening orders are filled.
+        if support.shape != (n,) or not np.isfinite(support).all():
+            raise ValueError('support')
+        stop = np.clip(support/safe,.94,.98)
     alive = fill.copy()
     result = np.zeros(n, 'i1')
     end = np.full(n, -1, int)

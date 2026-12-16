@@ -83,6 +83,15 @@ class Formation(unittest.TestCase):
         self.assertTrue(v.reason[0]==BROKEN and v.end[0]==80)
         self.assertAlmostEqual(auc(np.array([1,0,1,0]),np.array([.5,.5,.7,.2])),.875)
 
+    def test_predefined_support_never_changes_fill(self):
+        db,e = quotes(),one()
+        db.tape[71,L] = 97.
+        a = play(db,e,support=np.array([99.]))
+        b = play(db,e,support=np.array([94.]))
+        self.assertTrue(a.fill[0] and b.fill[0])
+        self.assertEqual((a.reason[0],b.reason[0]),(STOP,TIME))
+        self.assertAlmostEqual(a.net[0],.98*.999*(1-.00215)/(1.001*1.00015)-1.)
+
     def test_reclaim_and_close(self):
         db, e = quotes(), one()
         e = replace(e, peak=np.array([112.]))

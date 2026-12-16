@@ -78,3 +78,14 @@ receive a small, ridge-regularized correction from 20 strictly lagged investor
 features. Compare with intercept-only corrections on identical dated samples.
 Use 2023 onward for the correction training, 2024 onward for its evaluation.
 Missing history keeps the original price probability in both arms.
+
+## Secondary diagnosis
+
+The stages extension reports same-fill counterfactuals, subsequent highs strictly
+after a stop, and fixed auction price ceilings. Its structural stop starts at
+the trailing three-session low less 0.30 ATR and restricts the distance from
+the actual opening price to 2–6%. It never removes a fill in hindsight.
+Post-stop lows and later recoveries can both occur on the same path. Patterns,
+regimes and alternative exits are exploratory and cannot replace the primary
+objective. The development and comparison windows here each require full
+maturity by their end, even for an early exit.
