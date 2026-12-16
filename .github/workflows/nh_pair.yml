@@ -1,6 +1,12 @@
 name: Namuh paired session audit
 on:
   workflow_dispatch:
+    inputs:
+      audit:
+        description: Scope of this owner-only manual check
+        type: choice
+        options: [daily, range]
+        default: daily
 permissions:
   contents: write
 concurrency:
@@ -20,14 +26,25 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: quant_v2
+      - name: Check quote-only scope offline
+        if: inputs.audit == 'range'
+        run: /usr/bin/python3 -m unittest test_nh_minutes
       - name: Plan completed session
+        if: inputs.audit == 'daily'
         run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py plan
-      - name: Check dated daily bars and investor flows across both markets
+      - name: Check daily pairs or regular-session price history
         env:
+          AUDIT: ${{ inputs.audit }}
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
           NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
-        run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch
+        run: |
+          case "$AUDIT" in
+            daily) NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch ;;
+            range) /usr/bin/python3 -ISBu nh_minutes.py ;;
+            *) exit 1 ;;
+          esac
       - name: Seal private observations and verify round trip
+        if: inputs.audit == 'daily'
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}

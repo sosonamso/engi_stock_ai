@@ -1,0 +1,55 @@
+import contextlib
+import io
+import json
+import unittest
+from unittest.mock import Mock,patch
+import nh_minutes as m
+
+
+class CheckInput(unittest.TestCase):
+    def test_fixed(self):
+        p=json.loads(m.request_body('005930',1,500,m.END))
+        body=p['Input_0']
+        self.assertEqual((body['market_cd'],body['gubun'],body['view_main_yn']),('KRX','5','Y'))
+        self.assertEqual((body['xtick'],body['today_cls_code'],body['array_cnt']),('1','0','500'))
+        for args in [('x',1,100,m.END),('005930',2,100,m.END),
+                     ('005930',1,9999,m.END),('005930',1,20,'20261230')]:
+            with self.assertRaises(ValueError):m.request_body(*args)
+
+    def test_parse(self):
+        row=dict(bsop_date='2026/12/16',bsop_time='090000',stck_oprc='1100',
+                 stck_hgpr=1200,stck_lwpr=1000,stck_prpr=1050,vol=400)
+        bar=m.parse(row)
+        self.assertEqual((bar.day,bar.clock,bar.v),(m.END,0,400))
+        self.assertEqual(m.parse(dict(row,bsop_time='15:30:00')).clock,390)
+        q=m.summarize([row,row,dict(row,vol=-1),dict(row,bsop_time='093027')])
+        self.assertEqual([q[k] for k in ('valid','duplicates','price','hour')],[2,1,1,1])
+        self.assertNotIn('1100',json.dumps(q))
+
+    def test_scope(self):
+        with patch.object(m.nh,'Quotes') as q,patch.object(m.http.client,'HTTPSConnection') as conn, \
+                patch.object(m.nh,'request',return_value=(200,{'Output_1':[{}]})) as call, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            q.return_value.slot.return_value='dummy-only'
+            s=m.Pages()
+            self.assertEqual(s.get('005930',5,500,'','page'),([{}],''))
+            self.assertEqual(conn.call_args.args[:2],('api.nhplug.com',8443))
+            self.assertEqual(call.call_args.args[1],'/krstock/quote/v1/period')
+            self.assertEqual(call.call_args.args[-1]['cts_flag'],'Y')
+            with self.assertRaises(ValueError):s.get('005930',5,100,'','bad\r\n')
+            with self.assertRaises(ValueError):s.get('005930',-1,100,'')
+            self.assertEqual(call.call_count,1)
+            self.assertEqual(out.getvalue(),'')
+            s.end()
+
+    def test_header(self):
+        q=Mock()
+        get=q.getresponse.return_value.getheader
+        get.side_effect=['Y','1234XX']
+        page=m.HeaderView(q)
+        page.getresponse()
+        self.assertEqual(page.more,'1234XX')
+        get.side_effect=['Y','xx\ntest']
+        page=m.HeaderView(q)
+        page.getresponse()
+        self.assertFalse(page.more)
