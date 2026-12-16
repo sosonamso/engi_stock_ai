@@ -130,7 +130,7 @@ class Position:
         return Trade(o.ix,self.day,t,o.qty,self.cost,self.cost*(1.+net),0.,reason)
 
 
-def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participation=.005,auction_sizing=False):
+def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participation=.005,auction_sizing=False,journal=None):
     assert len({a.tag for a in sources})==len(sources) and slots>0 and capital>0
     cash=float(capital)
     a,b=span
@@ -187,6 +187,9 @@ def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participat
                     # Release dates are read only by the daily execution loop.
                     until=t if source.at_open(j) else source.y.start.closed[j]
                     waiting[k]=Order(source,j,ix,qty,hold,until)
+                    if journal is not None:
+                        # Read-only snapshot of the prior-close sizing inputs.
+                        journal.append((source.tag,ix,qty,hold,size,nav[-1]))
                     left-=1
                     room-=1
                     used[source.tag]+=1

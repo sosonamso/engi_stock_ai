@@ -38,3 +38,21 @@ This is an observation using tomorrow's range, never an input.
    coverage controls. The daily B exit remains, price reference = actual
    simulated paid price, no use of the entry day's high. These are still
    trades inferred from bars, not order-book queue or broker fills.
+
+## Accounting and exits before inspecting those results
+
+Apply the two sets of entries to each actual funded parent queue, freezing
+the size budget and charging the corresponding integer quantities and
+exits. Split actual cumulative P&L into the symmetric entry effect, changed
+B queue and amounts, and changed recovery contribution. Cross-pricings can
+involve overlapping positions and are never executable portfolios. Report
+budget-weighted direct deltas with common trading-day resampling.
+
+Additional predeclared challenge. Hold the first-touch paid reference
+fixed and cancel failure only after observing a close. Test exiting the
+next opening if the first session closes below the trigger, below the T
+close or below cost after three sessions. Separately vary the first target,
+the stop distance and time cap, and one previously examined split profit
+rule. Compare opening, touch-inclusive and the uncapped/limited recovery
+alternatives separately. These are exploratory families and must survive
+the same split dates and cost challenge. Equalize the recovery overlay.
