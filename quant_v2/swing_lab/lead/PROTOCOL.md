@@ -238,3 +238,29 @@ listing, with a regression test for scoring 2018-19 and keeping absent
 years unknown. The industry study's comparisons start after 2020 and
 the separate neural benchmark scores the listing day-by-day directly.
 The vintage results remain retrospective.
+
+## Implementation challenge after observing low admission in B-first
+
+* Compare three books on a single 100 million won, ten-position cash
+  account. Keep ten B slots, reserve one of the ten and leave it in cash,
+  or reserve it for just one industry-qualified quiet retest. Keep all
+  remaining cash, 10% NAV per position cap, 0.5% participation and opening
+  limits fixed. Price and cash rounding are shared. Place B orders first,
+  then at most one new retest order if the retest slot is free. Do not
+  reuse unfilled offers, buy a duplicate, sell to make room or fund a buy
+  with that day's sale. Sort competing side signals as in the other books.
+  Repeat with low-ATR eight. Compare on the same calendar and debit the
+  opportunity cost of reserving that seat. Inspect uncertainty and repeat
+  with doubled slippage.
+* Decompose the fixed candidate returns into overnight gap groups and
+  measure opening ceilings 0%, 1% and 3%, conditional next-day bids 1% or
+  2% below T close (opening <= +3%, fill at better open or 10 bp through
+  and no credit for intraday peaks before a late fill). Report zero on
+  skipped orders for matched mean comparisons. Compare a structural stop
+  below the actual pivot or three-bar low, clipped to 2-6% from entry.
+  Compare target multiples while retaining the original definition as
+  primary. None of these extra cases retroactively becomes the primary.
+* On the continuing B study, check sensitivity to omission of the best
+  calendar month or year of relative outperformance, maintaining all trades
+  on the original path. Inspect the 2024 onward industry/flow ordering as
+  a secondary comparison only. This is a retrospective sensitivity test.

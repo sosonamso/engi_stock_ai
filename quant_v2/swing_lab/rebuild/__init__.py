@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_overlay',
         'leader_robust',
         'leader_explain',
         'leader_replica',
@@ -28,6 +29,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_overlay':
+        from ..lead.overlay import study
+        return study(db)
     if mode == 'leader_robust':
         from ..lead.robust import study
         return study(db)
