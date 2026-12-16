@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_stop_scorejoint',
         'leader_stop_scorevintage',
         'leader_stop_scoreplace',
         'leader_stop_scoreguard',
@@ -111,6 +112,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_stop_scorejoint':
+        from ..conditional.fills.scorejoint import study
+        return study(db)
     if mode == 'leader_stop_scorevintage':
         from ..conditional.fills.scorevintage import study
         return study(db)

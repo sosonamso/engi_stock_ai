@@ -40,6 +40,9 @@ def build():
     if os.environ.get('STUDY','').startswith('leader_stop_'):
         from ..conditional.observations import capture
         reader=capture(root)
+        if os.environ.get('STUDY')=='leader_stop_scorejoint':
+            from ..conditional.fills.score_readiness import attach as amount_check
+            reader=amount_check(reader,root)
     frames = data.b.rank_ic.stream(store,key,reader=reader)
     if os.environ.get("STUDY") == "leader_stop_relative":
         from ..conditional import benchmarks
