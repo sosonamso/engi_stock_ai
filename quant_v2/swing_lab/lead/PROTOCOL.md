@@ -108,3 +108,22 @@ bases. The latter need a different layout to cover longer formations. No
 assumption that a dry-up is beneficial, and no trades inferred from a risk
 warning. Compare historical top decile and 55% separately. An asset with
 multiple candidate dates may trade only once at a time in the ledger.
+
+## Dated peer and investor diagnostics
+
+Industry leadership uses the project's published historical membership files.
+Recognize a stock only on both code and company-name match. Require four other
+eligible members and exclude the stock itself from peer returns and 20-session
+breadth. Define leadership from 20-session mean peer return rank >=70th
+percentile with at least half of peers over their own 20-session average.
+Collect investor observations with a full trading session of delay. Positive
+five-day net buys by both foreign investors and institutions are the joint
+condition. No missing measurement counts as a negative. For B, hold the
+eligible set fixed, allow exceptions to the high-ATR exclusion, test caps
+per industry and reorder the same low-eight queue. Compare against the
+unchanged cash controls. Use only pre-existing pinned public statement
+snapshots available before the signal day and avoid back-propagating more
+recent figures. A limited, descriptive sales-growth and margin comparison
+cannot identify the cause of a rally. Public sources are read in a step
+with no access to the market data or its credentials. Only numeric context
+is indexed alongside the disposable local point-in-time panel.

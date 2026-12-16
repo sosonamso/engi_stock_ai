@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_forms]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_industry, leader_forms]
       horizon:
         description: Extended research. With pullback_checkpoint, seal one model in the private draft.
         required: false
@@ -94,6 +94,11 @@ jobs:
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
           /usr/bin/python3 -m unittest test_factors test_b_web test_target30
           /usr/bin/python3 -m unittest discover -s swing_lab -t .
+      - name: Read pinned dated industry and statement references without credentials
+        if: inputs.study == 'leader_industry' && inputs.horizon
+        run: |
+          /usr/bin/python3 -u industries.py
+          /usr/bin/python3 -u -m swing_lab.lead.reference
       - name: Check the latest existing pre-open seal without writing to the archive
         if: inputs.study == 'review'
         env:
