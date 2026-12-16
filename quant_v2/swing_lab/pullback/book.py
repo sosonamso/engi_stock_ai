@@ -78,7 +78,7 @@ def instructions(db,e,selection,score):
 
 def simulate(db,span,top,e,picks,order,rule=PRIMARY,checks=None,capital=1.e8):
     """Slots and quantities fixed at the prior close; no late substitutions."""
-    if rule.lag != 1:
+    if rule.lag != 1 or rule.order != 'open':
         raise ValueError('auction on next day only')
     bcost = Costs(slip=rule.slip, through=rule.through, cut=rule.cut)
     a,b = span

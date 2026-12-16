@@ -27,6 +27,8 @@ class Rules:
     extra_stop: float = 0.
     require_peak: bool = False  # strict crossing rather than reclaim
     worst_bar: bool = False
+    order: str = 'open'
+    favorable_entry: bool = False
 
     @property
     def maturity(self):
@@ -77,6 +79,21 @@ def play(db, e, rule=PRIMARY, *, support=None):
             np.isclose(bar[:, RAW]/safe, adj, rtol=1e-6, atol=0))
     for s in range(1, rule.lag):
         fill &= db.tape[db.lut[np.minimum(t+s, db.days-1), k], SEG] == start[:, SEG]
+    late = np.zeros(n,bool)
+    if rule.order == 'limit':
+        # Buy at the better opening print or on a sufficient intraday cross.
+        # This limit replaces the opening auction cap.
+        bid = start[:, C]*.98
+        late = entry>bid
+        fill &= (~late | (bar[:,L]<=bid*(1-rule.through)))
+        safe = np.where(late,bid,safe)
+    elif rule.order == 'trigger':
+        trigger = start[:,H]*1.001
+        late = entry < trigger
+        fill &= (trigger<=limit) & (~late | (bar[:,H]>=trigger*(1+rule.through)))
+        safe = np.where(late,trigger,safe)
+    elif rule.order != 'open':
+        raise ValueError('unknown order')
     target = np.full(n, 1.+rule.gain)
     if rule.reclaim:
         target = np.maximum(target, e.peak*(1.001 if rule.require_peak else 1.)/safe)
@@ -97,6 +114,13 @@ def play(db, e, rule=PRIMARY, *, support=None):
         today = np.minimum(first+d, db.days-1)
         a = db.tape[db.lut[today, k]]
         op, cl, hi, lo = a[:, O:L+1].T/safe
+        if d==0 and rule.order!='open':
+            # The original opening print was before the late fill.
+            op = np.where(late,1.,op)
+            if rule.order=='limit' and not rule.favorable_entry:
+                hi = np.where(late,np.maximum(1.,cl),hi)
+            if rule.order=='trigger' and rule.favorable_entry:
+                lo = np.where(late,np.minimum(1.,cl),lo)
         broken |= alive & (a[:, SEG] != start[:, SEG])
         down = np.where(db.year[today] <= 2015, .86, .72)
         locked = alive & ~broken & (hi == lo) & (hi < mark*down)

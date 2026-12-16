@@ -149,3 +149,16 @@ refuses replacement. It writes no trades, observations or stock-level outputs.
 
 This last command is for an owner-authorized environment with access to the
 private archive. Never place credentials in the command line or a result file.
+
+## Order timing, exploratory sensitivity only
+
+The duel extension uses next-session-only orders. A limit 2% below the
+decision close can fill at a better opening print or on intraday penetration.
+Skip openings above 128% of the decision close to exclude potential price locks.
+A buy trigger 0.1% above the previous high must be at or below 105% of the
+decision close. A gap above the ceiling cancels the trigger order. The two
+models train separately conditional on fills. For limit fills after the open,
+credit only a close that proves a subsequent target crossing. For late buy
+triggers assume the daily low followed the purchase. Report favorable ordering
+bounds to identify unresolvable ambiguity. These are label tests, not account
+replays or assertions about order availability at a particular broker.
