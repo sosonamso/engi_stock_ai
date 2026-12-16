@@ -480,3 +480,14 @@ decile baskets, separate disjoint 11–20 and 21–50 ranks, and sensitivity
 to concentration. Repeat after neutralizing known risk exposures.
 Check whether the shape information adds to a simple usable filter.
 No vendor images or non-aggregated data leave the runner.
+
+Negative controls for the last calendar Friday image result: preserve
+same-date training label counts while scrambling the association between
+issuers and labels. Shuffle no test responses. Report risk-neutral
+residual, same-date universe return, 20-session net premium, top names'
+share of all nominations, and removal of the best five excess-return
+contributors by issuer. Diagnose support across ranks without counting
+different top-K choices as independent confirmations. Report issuer and
+calendar uncertainty separately and include the original two seeds, four
+additional seeds, and a fixed six-seed mean. No additional decision
+timing or holding interval is selected as part of this test.
