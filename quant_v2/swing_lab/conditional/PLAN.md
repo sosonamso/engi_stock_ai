@@ -1,0 +1,90 @@
+# Next-session contingent entry. Historical research only
+
+This is an extension of the archived Korean EngiStock panel. The investor can
+specify a threshold after the close and leave a conditional instruction for
+the next regular session. This assumption changes the feasible policy. A
+standard limit buy is not a buy stop. No orders, capital, quotes, schedules,
+forecasts for specific names, or connections to a trading account are created
+by this module. Do not export the raw panel, name-level predictions, trades,
+fundamental observations, private files or model weights. These studies are
+requested by the owner in the existing manual lab. Dates were repeatedly
+examined in earlier studies. Nothing below is a virgin future test.
+
+## Before observing any results for this extension
+
+Use the existing January 2010 to December 14, 2026 Korean panel. The original
+investible observations have 252 days of continuity and a 20-session mean of
+close times shares traded of at least 2 billion won. For the community review
+also require the median 20-session turnover to be >=3 billion, and show how
+coverage changes. Do not silently import today's constituents, theme leaders
+or financial statements. Use the original OHLCV segments, dates, tax rates
+and market permissions. The audit includes separate 2012–19, 2020–23,
+2024–cutoff, continuous 2020–cutoff and 2012–cutoff windows for cup studies.
+Community comparisons concentrate on 2016–25, through Oct 2026 separately,
+with split years and an additional recent comparison. Early data act as warm-up.
+A completed case has the full maturity available. No cases selected after
+examining a later bar, including for an immediate profit. Prices are daily,
+not minutes. Report only pooled estimates. Do not infer fills or quote depth.
+
+### Main question
+
+* Retain the exact strict daily cup population and cooldown from the earlier
+  multiscale test. Confirm the old 5-day order with its original costs. For
+  new orders compare the opening auction, one-session stop above the cup rim,
+  one tick above signal-day high, 1%, 2%, 3%, 4% above the decision close,
+  0.5 and 1.0 daily ATR14 above that close. Also allow up to five sessions
+  with the original price frozen or with a rechecked close ceiling. The
+  primary trigger is the first valid tick above the old right high, good
+  for the next session only. No optimization by test returns. Primary
+  contrast is after-cost mean per offered signal versus a capped next-open
+  order. Include non-filled orders as zero. Also compare against five days
+  at the same original threshold. The same underlying events may overlap.
+* Upper limit for a conditional order is the lower of 5% above the decision
+  close and 1.5% beyond the trigger, rounded down. The opening comparison
+  uses 5%. The default simulation cancels a gap above the cap. Test a resting
+  limit, a market-style execution, no opening auction fill, slippage, wider
+  penetration and alternate entry-day path assumptions separately. Price
+  crossings use exchange-specific raw ticks after undoing adjustment.
+  Require a trade through the threshold to reduce optimistic touch fills.
+  Signal-day features only. Do not use tomorrow's closing volume as an entry
+  condition. A move to a level cannot identify the sequence of high, low
+  and fill in an intraday path. Resolve ambiguous events adversely and
+  measure sensitivity separately. Treat discontinuities as impaired value.
+* Main exit +15% / -7%, up to 20 sessions. Also +8% / -4% over 10.
+  Separate changes in the selection, trigger, fill, exit, cost and quantity.
+  Measure hit rate and positive net return separately. Report sample support,
+  repeated names/days, missed and canceled orders, gap/ambiguous events,
+  expectancy, win and loss magnitudes, calendar uncertainty and sensitivity
+  to extremes. Use joint, paired 20- and 60-session circular block intervals.
+* Compare daily B and low-ATR eight, pullbacks, initial breakouts, impulse
+  second days, market-relative strength and mean reversion under actual cash
+  and overlapping position constraints. Use the same trading calendar and
+  explicitly name any comparison that changes more than one thing. A 100M
+  KRW account cannot spend proceeds again intraday. Reserve against the
+  maximum submitted quantity and limit even when no fills occur. Include
+  baseline, increased friction and planned risk per order. A large opportunity
+  set on a panic date cannot all fit in the book.
+
+### Ideas from the supplied community digest
+
+1. Separate Stockbee's daily 4% and volume condition from the upper-30%
+   close variation and a prior ATR14 momentum control. Test a price-only
+   first +4% instruction from the preceding day, separate from first waiting
+   for confirmation of final volume. A true intraday volume trigger still
+   needs a timestamp. Evaluate second-day break of high and gap/volume
+   shock proxies. Use simple volatility-adjusted relative strength, peer
+   leaders and supply as filters. A strong earnings announcement, 5-minute
+   ORB and same-time RVOL must not be inferred from daily totals.
+2. Reconstruct RSI(2), Double Seven, IBS, short-term reversion relative to a
+   25-day mean, Pocket Pivot, a strong trend/20-day EMA retest, VCP,
+   new-high pullbacks and support at an event-anchored price. Explicit
+   parameters are proxies where the trader used discretion. Compare fixed
+   holds, a prior-known opening sale, recovery exits, net costs of 40bp
+   for reference and the historical tax-and-slippage model. Do not score a
+   signal-close to next-open gap as tradable after the fact.
+3. Define market oversold breadth as a proportion, not a count threshold
+   selected after seeing a backtest. Compare rising versus falling markets,
+   count bins from the user as descriptive replication only, date-balanced
+   outcomes, time-safe admission, and capital-limited results. Require a
+   realistic out-of-period and cost challenge before promotion. Pin additional
+   steps here before running. List non-tested details separately.

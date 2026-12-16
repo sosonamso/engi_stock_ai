@@ -24,7 +24,11 @@ def build():
             flow[day][code] = (int(vol),int(foreign),int(inst),int(program))
     assert any(flow.values())
     del raw
-    frames = data.b.rank_ic.stream(store,key,reader=partial(data.b.data.frame,bars=True))
+    reader=partial(data.b.data.frame,bars=True)
+    if os.environ.get('STUDY','').startswith('leader_stop_'):
+        from ..conditional.observations import capture
+        reader=capture(root)
+    frames = data.b.rank_ic.stream(store,key,reader=reader)
     if os.environ.get("STUDY") == "leader_robust":
         from .identity import coverage
         frames = coverage(frames,root)
