@@ -127,3 +127,27 @@ recent figures. A limited, descriptive sales-growth and margin comparison
 cannot identify the cause of a rally. Public sources are read in a step
 with no access to the market data or its credentials. Only numeric context
 is indexed alongside the disposable local point-in-time panel.
+
+## Exploratory decision at the pivot
+
+The initial close-based VCP results motivate a separate threshold order.
+Do not condition an intraday purchase on that session's final volume or
+close. The trigger is 10 bp above the second pivot (for a retest, above
+the retest day's high). Authorize at most 1.5% past trigger and 5% above
+the signal close. Skip an opening gap above the cap, or a locked single
+price. With an open below the trigger require another 10 bp of penetration
+and assume the reported low happened AFTER the buy in the primary case.
+An alternate order considers only a low forced by the closing price on
+an ambiguous entry day. Cancel remaining unfilled instructions after five
+sessions or an unfilled close below 94% of the reference pivot. No renewal
+after a gap or an adjustment. Reserve quantities, cash and slots for live
+orders and allow no replacement in the same auction. On the original
+nominations compare net results per completed order including zero returns
+on unfilled orders. Require the same 14 available sessions for both
+policies. Separate the sample of filled orders from the cash ledger.
+
+Track the original dual objective, fixed +8%, a stop 0.3% below the lowest
+of the last five lows clipped to 2-6%, and a target of twice that risk.
+Also test next-open exit on closing failure and a separate 30% runner
+with a ten-session average trail after +8% over a 40-session maximum.
+These success definitions must not substitute for the original 55% test.
