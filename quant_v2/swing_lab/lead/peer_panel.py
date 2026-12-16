@@ -28,6 +28,9 @@ def build():
     if os.environ.get("STUDY") == "leader_robust":
         from .identity import coverage
         frames = coverage(frames,root)
+    if os.environ.get("STUDY") == "leader_earnings":
+        from .releases import connect
+        frames = connect(frames,root)
     data.save_panel(attach(frames,root),root,flow)
 
 

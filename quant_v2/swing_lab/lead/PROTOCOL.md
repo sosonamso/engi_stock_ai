@@ -297,3 +297,44 @@ test. Do not refit on selected winners or choose a different threshold.
   eligible market and the day's B slate when present. Average each basket
   per signal before averaging signals. Bootstrap the paired difference
   in twenty- and sixty-day calendar blocks. No ticker-level outputs.
+
+## Financial statements follow-up
+
+The 15 first publication snapshots from the earlier provider cover too
+few quiet retests. Use a separate, explicitly retrospective data source.
+Credit: DartLab by eddmpython, CC BY 4.0, pinned at
+https://huggingface.co/datasets/eddmpython/dartlab-data/tree/d165d19a300da938a81df57d403fe0b3f8410473
+and https://creativecommons.org/licenses/by/4.0/. Changes include standard
+account extraction, disclosure index matching, date and identity checks,
+growth and margin calculations and aggregate comparisons. No republication
+of the security lists, downloaded statements or weights.
+
+* Read the two complete verified public tables before accessing any
+  encrypted archive. Require agreement on code, name, year, report type
+  and 14-digit receipt. Require an eligible code and identical company
+  name in the market panel. Prefer CFS to OFS and never combine statements.
+  Compare sales, operating margin and basic EPS in the report against the
+  prior-year figures in that same report. Q1-Q3 are quarterly amounts.
+  Treat the annual statement as annual, NOT as Q4 alone. Accept comparable
+  KRW standard accounts filed in 80 calendar days (110 for annual).
+  Age out after 175 days. Do not fall back to older data if the newest
+  indexed report lacks reliable accounts. Compare acceleration within
+  Q1 to Q2 and Q2 to Q3 only on a consistent basis.
+* Require publication strictly before the signal day. Repeat after five
+  more sessions. The underlying 2026 archive may exclude amended versions
+  and former issuers. Its data coverage is itself a potential selection
+  effect. No point-in-time completeness or forward-test claim.
+* Retain sales growth >=15% plus improved operating margin as the primary
+  accounting rule. Compare basic EPS growth >=25% with positive prior EPS,
+  their intersection, a turnaround and losses as distinct secondary checks.
+  Hold candidate definitions and entry times fixed. Compare the covered
+  cases and report unknowns. Keep thin subsamples descriptive and suppress
+  returns under ten fills in the accounting subgroup tables.
+* Preserve the B10 and low-volatility-eight lists and give accounting
+  qualifiers priority inside the existing list, with unknowns retaining
+  original priority alongside other names. Compare shortfall risk and
+  account growth against unchanged control books.
+* Compare the fixed +8% peer model with additional accounting context and
+  a same-width blank control. Run a second seed pair. Evaluate scores and
+  the same past 90th percentile intersection. No further threshold tuning.
+  Treat all comparisons here as follow-up only.

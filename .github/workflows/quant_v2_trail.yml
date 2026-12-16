@@ -6,7 +6,7 @@ on:
         description: Offline study (legacy uses the horizon switch)
         type: choice
         default: legacy
-        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_industry, leader_trigger, leader_replica, leader_explain, leader_robust, leader_overlay, leader_paired, leader_forms]
+        options: [legacy, exits, net, chart, check, flow, audit, stable, relative, vintage, blend, timing, screen, calibration, capacity, overlap, episodes, paired, stages, gate, hybrid, market_lstm, market_gru, market_cnn, market_mlp, starts, duel, choice, transfer, pairtime, retest, prospect, downside, mechanism, volatility, control, review, pullback_checkpoint, leader_risk, leader_learn, leader_industry, leader_trigger, leader_replica, leader_explain, leader_robust, leader_overlay, leader_paired, leader_earnings, leader_forms]
       horizon:
         description: Extended research. With pullback_checkpoint, seal one model in the private draft.
         required: false
@@ -95,7 +95,7 @@ jobs:
           /usr/bin/python3 -m unittest test_factors test_b_web test_target30
           /usr/bin/python3 -m unittest discover -s swing_lab -t .
       - name: Read pinned dated industry and statement references without credentials
-        if: (inputs.study == 'leader_industry' || inputs.study == 'leader_replica' || inputs.study == 'leader_explain' || inputs.study == 'leader_robust' || inputs.study == 'leader_overlay' || inputs.study == 'leader_paired') && inputs.horizon
+        if: (inputs.study == 'leader_industry' || inputs.study == 'leader_replica' || inputs.study == 'leader_explain' || inputs.study == 'leader_robust' || inputs.study == 'leader_overlay' || inputs.study == 'leader_paired' || inputs.study == 'leader_earnings') && inputs.horizon
         run: |
           /usr/bin/python3 -u industries.py
           if [ "$STUDY" = leader_industry ]; then
@@ -103,6 +103,12 @@ jobs:
           else
             /usr/bin/python3 -u -m swing_lab.lead.archive2018
           fi
+      - name: Check public DartLab financials and disclosure references without credentials
+        if: inputs.study == 'leader_earnings' && inputs.horizon
+        run: |
+          printf '%s\n' 'duckdb==1.5.3 --hash=sha256:9fb7516255a8764545e30f7efacea408cc847764a3027b3b0b3e7d1a7bebbc5c' > "$RUNNER_TEMP/reader.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux_2_28_x86_64 --target "$RUNNER_TEMP/public-reader" -r "$RUNNER_TEMP/reader.txt"
+          PYTHONPATH="$RUNNER_TEMP/public-reader:$PYTHONPATH" /usr/bin/python3 -u -m swing_lab.lead.filings
       - name: Check the latest existing pre-open seal without writing to the archive
         if: inputs.study == 'review'
         env:
