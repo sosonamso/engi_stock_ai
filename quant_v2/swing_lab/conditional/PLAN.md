@@ -277,3 +277,14 @@ the digest sample. For a 2013–15 comparison initialize an analogy to B with
 2011–12 instead. Keep the 250-variable regression, maturity boundary and
 position rules unchanged. Older price limits and universe definitions differ.
 This is a reverse-time challenge, not a holdout or actual B history.
+
+## Practical sensitivity for the combined comparison
+
+Keep the same four books. Corrupt 10%, 30% and 50% of conditional B fills
+by independent random non-execution after reserving the slot. Fifty random
+draws each. This is illustrative, with no empirical broker fill-model claim.
+Separate 30%, 50% and 100% impairment at breaks from slippage, plus resting
+and touch assumptions. Try 5%, 8% and 10% caps, and up to 1/2/3/5 new
+instructions daily. B and RSI activate on disjoint decision dates. Inspect
+rolling January starts, daily NAV path drawdowns, risk tails and 3,000 paired
+circular-block draws. The draws describe observed NAV, not unseen positions.

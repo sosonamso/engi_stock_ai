@@ -36,3 +36,13 @@ class Preopen(unittest.TestCase):
             b=simulate(d,[ref],(0,150))
             self.assertEqual(a.offered,b.offered)
             np.testing.assert_allclose(a.nav,b.nav,atol=.001)
+
+    def test_uncertainty(self):
+        from .realization import sample,point
+        a=np.log(np.array([[1.,1.1,.9,1.15]]))
+        rate,dd=point(a,1)
+        self.assertAlmostEqual(dd[0],-10.)
+        self.assertAlmostEqual(rate[0],13.85)
+        y=np.tile(a.ravel(),100)
+        ci=sample(y,y,1.5,20,count=125)
+        np.testing.assert_equal(ci['interval'][:,4:],np.zeros((3,2)))
