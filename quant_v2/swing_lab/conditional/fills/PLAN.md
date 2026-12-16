@@ -195,3 +195,20 @@ applied to the sealed next session, the dashboard or any live order.
    intervals, hard costs and a deliberately symmetric five-minute volume
    cap. Also test asymmetric auction/delayed caps. Report results even if
    the original fixed rule fails. No discovery threshold is substituted.
+
+## Session volume continuity diagnostic
+
+The 233-name mixed sample suggests a change in the archived volume basis
+after 14 December. Regular OHLC can still match. The two current daily
+archives already contain a separate investor-volume field. Test an
+alternative input, retaining the observed price, corporate-action scale,
+calendar and frozen B model. The investor value is a proxy, not assumed
+to equal the official time-extended series. Audit the overlap on the
+14th independently. Preserve any missing investor value as unknown and
+report it rather than treating it as zero. Change only the quantities on
+the 15th and 16th, once holding the eligible panel fixed, once recalculating
+20-session turnover eligibility as well. Recompute relative market value
+and benchmark membership. Check top-ten membership, ordering, count of
+changed risk caps, gate and turnover sensitivity with no issuer-level
+outputs or input, coefficient or prediction dumps. No substitution into
+the precommitted comparison. Do not contact a quote service.

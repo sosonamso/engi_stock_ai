@@ -16,6 +16,9 @@ def build():
     root.mkdir(mode=0o700)
     store = data.b.Draft()
     key = os.environ['KRX_TOKEN'].strip()
+    if os.environ.get('STUDY')=='leader_stop_volumes':
+        from ..conditional.fills.volumes import restore
+        return restore(store,key,root)
     if os.environ.get('STUDY')=='leader_stop_clock':
         from ..conditional.fills.clock import restore
         return restore(store,key,root)
