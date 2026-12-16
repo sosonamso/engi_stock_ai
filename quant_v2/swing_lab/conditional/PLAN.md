@@ -360,3 +360,24 @@ display run. Re-index the vector, reject ambiguous lengths, and compare
 daily NAVs against the separately sorted per-ID callable. No economic
 parameter or date window changes. Other studies use scalars, per-ID
 callables, or vectors already aligned to their local offers.
+
+## Capital and path dependence in the existing screen
+
+Post hoc question after seeing that a cash restart and an inherited 2016
+book disagree on the ordering over the recent period. Retain the four
+primary policies, plus touch+recovery and a two-recovery-orders/day cap.
+Compare the same dates, from Jan 2024 and the Dec 2024–Nov 2026 window,
+alongside January 2020, 2023, 2025 and 2026. Use beginning-of-period equity
+for all carry returns. Do not liquidate at interim month boundaries.
+Decompose the difference from the conventional KRW 100M fresh experiment:
+1. Start in cash at the equity of that strategy's continuing account at the
+   previous close. This changes the effective turnover ceiling, integer
+   shares and the resulting execution path.
+2. Allow orders based on the immediately preceding session's known close.
+3. Restore the actual positions and occupied slots carried into the window.
+This is an ordered accounting comparison. Effects are path-dependent and
+order-specific. Do not interpret it as a unique causal decomposition.
+Include capital sizes KRW 10/30/100/200/300/500/1000M and turnover limits
+0.1%, 0.25%, 0.5%, 1% and a deliberately unrealistic no-limit control.
+Check recent results with the hard specification and monthly cash restarts
+as sensitivity only. No deployment or new optimized parameters.
