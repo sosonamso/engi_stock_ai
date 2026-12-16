@@ -276,3 +276,27 @@ by the old breakout-day trend rank. Compare time exit with -4% stop,
 fixed +8/-4 counterpart, higher friction, re-simulation removing main winners
 and paired calendar intervals. Primary comparison here is incremental to
 the old hybrid classifier and to low ATR, not to doing nothing.
+
+## Post-recognition diagnosis of a shortcut
+
+The broad Friday classifier was able to identify the rule label, while its
+U-vs-pointed discrimination was poor. This is exploratory follow-up after
+inspecting those results. Next use daily candidates meeting every requirement
+other than bottom dwell time, i.e. strict OR pointed with the trough in the
+middle. Select the first per symbol with a 10-session cooldown. Predict
+whether the percentage of interior closes in the lower 30% of the base is
+at least 15%. No human drawing is treated as a verified label. Use THREE
+predefined training periods, all fitting observations with a 208-session
+gap to each evaluation period. The feature windows across that boundary
+must be disjoint. Compare 208 daily sessions, 40 calendar weeks as of today,
+and the period between the two known rims only, resampled into 64 columns.
+Do not use the trough date or dwell fraction for cropping. Randomly permute
+those 64 columns, remove volume, or retain only volume. A column shuffle can
+preserve a time-at-price statistic, so discrimination after this shuffle
+isn't evidence of learning the ordered path. Test a tabular model excluding
+bottom dwell time and its rule derivatives. Independent descriptive
+control: learn only idealized simulated noisy U/V paths and test transfer
+to real candidates. No trade selection based on future prices. Compare
+the measured rule itself with the opposite side, and the upper score half
+with lower (threshold from earlier held-out scores), under the same policy.
+These are explanatory experiments, not an investment signal.
