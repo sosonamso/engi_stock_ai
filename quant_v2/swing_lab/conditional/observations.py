@@ -4,14 +4,14 @@ import numpy as np
 from .. import data
 
 
-def capture(root):
+def capture(root, *, end=data.END):
     """Wrap the verified frame reader without changing any previous observation."""
     path=root/'amount_market'
     with path.open('wb') as f:
         np.zeros(2,dtype='<i8').tofile(f)
     def read(day,payload,arr):
         frame,names=data.b.data.frame(day,payload,arr,bars=True)
-        if day<=data.END:
+        if day<=end:
             rows=csv.reader(io.StringIO(payload.decode('utf8'),newline=''))
             next(rows)
             aux=[]

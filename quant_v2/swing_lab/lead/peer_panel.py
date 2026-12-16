@@ -16,6 +16,9 @@ def build():
     root.mkdir(mode=0o700)
     store = data.b.Draft()
     key = os.environ['KRX_TOKEN'].strip()
+    if os.environ.get('STUDY')=='leader_stop_clock':
+        from ..conditional.fills.clock import restore
+        return restore(store,key,root)
     flow = {day:{} for day in investor_input.DATES}
     raw = store.read(investor_input.LABEL,key)['rows.csv']
     for code,day,vol,foreign,inst,program in csv.reader(io.TextIOWrapper(io.BytesIO(raw),encoding='utf8')):
