@@ -203,3 +203,13 @@ ramp, small allocations, a three-order throttle and turnover ranking. At
 each close choose only one B route. No additional slots or leverage. Re-run
 the two broad windows and separate subperiods, with 10M and 100M won, extra
 friction and unknown exit losses. Full period results remain reuse tests.
+
+## Geometry and stop-order follow-up
+
+Keep the original 65-day volatility contraction and 50-day retest definitions
+with their quiet-volume gates, alongside strict cups and the daily proxies.
+Compare next-high, old high/pivot, ATR and percentage instructions. Hold
+fixed entries when testing low-before-fill, adverse-low-first, confirmed
+closing stop, time only and a structure stop 0.3% under the prior five-session
+low clipped to 2–7%. Test 2R and a 0.4% account planning budget calculated
+at the maximum purchase price. Actual loss can exceed that budget on a gap.

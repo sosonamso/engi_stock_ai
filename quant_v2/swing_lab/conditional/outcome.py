@@ -66,7 +66,7 @@ def crossing(db,when,sid,k):
     return c[:,-1]>c.mean(axis=1)+1.e-9
 
 
-def play(db,x,rule=SLOW,risk=None):
+def play(db,x,rule=SLOW,risk=None,reward=None):
     """All cash proceeds in net returns, no partial position sales.
     A broken continuous price segment is absorbing, written down immediately.
     Blocked liquidation rolls until expiry, then takes the same haircut.
@@ -76,6 +76,8 @@ def play(db,x,rule=SLOW,risk=None):
         raise ValueError('exit')
     if rule.hold<1 or (rule.flat>=0 and rule.tick):raise ValueError('terms')
     loss=np.broadcast_to(rule.risk if risk is None else risk,(n,))
+    gain=np.broadcast_to(rule.gain if reward is None else reward,(n,))
+    if not (gain>0).all():raise ValueError('reward')
     if not ((loss>0)&(loss<=1)).all():raise ValueError('risk')
     y=Result(x,loss,np.zeros(n,'i1'),np.full(n,-1,int),np.zeros(n),
              *[np.zeros(n,bool) for _ in range(4)],rule.hold+x.wait-1,rule.slip)
@@ -93,12 +95,12 @@ def play(db,x,rule=SLOW,risk=None):
         ok=(bar[:,SEG]==x.seg[i])
         op,cl,hi,lo=bar[:,O:L+1].T/basis[i]
         low=1.-loss[i]
-        goal=np.full(len(i),1.+rule.gain)
+        goal=1.+gain[i]
         if rule.tick:
             ratio=bar[:,RAW]/np.where(ok,bar[:,O],1.)
             ref=np.where(ok,basis[i]*ratio,1.)
             modern=modern_flags(db,u)
-            if rule.gain<5:goal=snap(ref*goal,x.board[i],modern)/ref
+            if reward is not None or rule.gain<5:goal=snap(ref*goal,x.board[i],modern)/ref
             low=snap(ref*low,x.board[i],modern,'down')/ref
         block=ok&(hi==lo)&(hi<mark[i]*np.where(u<np.searchsorted(db.dates,'20150615'),.86,.72))
         y.locked[i]|=block

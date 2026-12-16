@@ -113,3 +113,15 @@ class OrderTest(unittest.TestCase):
         for k in (20,60):
             np.testing.assert_equal(weights(n,k).sum(1),np.full(3000,n))
             np.testing.assert_allclose(stats0['b']['d'+str(k)]['joint'],[10,10],atol=1.e-9)
+
+    def test_planned_risk(self):
+        from .geometry import structural
+        x=execute(self.db,[8],Bid('plus1'))
+        a,c=structural(self.db,x)
+        candle(self.db,9,10220,10360,9400,9700)
+        y=execute(self.db,[8],Bid('plus1'))
+        b,s=structural(self.db,y)
+        self.assertGreater(b[0],a[0])
+        self.assertEqual(c[0],s[0])
+        self.assertLessEqual(s[0]*b[0],.0040000001)
+        self.assertTrue(play(self.db,x,Exit(hold=10),a,a*2).net[0]<0)
