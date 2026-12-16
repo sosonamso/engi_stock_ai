@@ -55,6 +55,8 @@ def run(s,policy,capital=1.e8):
     cash=equity=float(capital)
     nav=[equity]
     held={}
+    cooldown={}
+    pause=getattr(s,'pause',())
     closed=[]
     records=[]
     exposure=0.
@@ -79,6 +81,7 @@ def run(s,policy,capital=1.e8):
             batch=[]
             for q in items:
                 if q.k in held:continue
+                if enabled and day<=cooldown.get(q.k,-1):continue
                 k=0 if enabled else 2 if s.q.extra[q.j] else 1
                 max_cash=min(free,per,equity*q.cap,q.liquidity)
                 if k==2:
@@ -128,6 +131,7 @@ def run(s,policy,capital=1.e8):
                     closed.append((100*(price/q.cost-1),quantity*(price-q.cost),sequence,start,day))
                 else:extra+=quantity*price
             if income:
+                if k==0 and q.j in pause:cooldown[name]=day+5
                 cash+=quantity*price
                 exiting.append(name)
             else:value+=quantity*price
