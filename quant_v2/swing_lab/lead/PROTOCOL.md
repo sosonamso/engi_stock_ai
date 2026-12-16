@@ -151,3 +151,38 @@ of the last five lows clipped to 2-6%, and a target of twice that risk.
 Also test next-open exit on closing failure and a separate 30% runner
 with a ten-session average trail after +8% over a 40-session maximum.
 These success definitions must not substitute for the original 55% test.
+
+## Source extension frozen before historical replication
+
+The first industry comparison suggested a specific combination. Freeze
+it verbatim before linking an additional earlier industry classification:
+the original quiet retest, industry known from public information by that
+signal date, at least four other eligible companies, peer-only mean 20-day
+return rank >=70th percentile across mapped firms, and >=50% of those peers
+above their own 20-day averages. No additional model, price, market or
+fundamental filter. Keep entry, success, stop, tax and costs unchanged.
+
+* The earlier classification is the 2018-02-21 snapshot in
+  kh-kim/korea_stock_market_crawler, commit
+  c0cd860c0a257ad9e4e1f24bfb2c5d4f495321ab, both listing files verified
+  by Git blob digest. Match ticker AND name. Use 2018-03-01 through
+  2020-11-30, ending before the first previously used dated listing.
+  Hold every other definition fixed. Earlier prices were part of
+  previous research. This is a new linkage and a retrospective challenge,
+  not independent live data. No backfilling an earlier period with a
+  current membership list.
+* Report sign, 20- and 60-day calendar-block intervals, peer contrast,
+  contribution by year, number of sectors/symbols, removal of the most
+  profitable day, month, sector, symbol and trades. Compare 2021-2023 and
+  2024 onward separately, then continuous books. Closed windows require
+  full maturity. Check last-day valuation separately.
+* Stress higher costs, later execution, lower targets without reclaim,
+  opening ceilings and short stops as exploratory results only. Include a
+  family of related non-selected signals and 95% simultaneous bands. Assess
+  a paired industry by contraction interaction, differences by membership,
+  and the mean return per order with unfilled orders valued at zero.
+* For combined cash accounts reserve the original order budget before fills.
+  Show the split of B and retest trades by entry-time market gate. A B-first
+  queue is likely to admit few industry signals on B days. Compare priority
+  and independent sleeves to expose that selection effect. All results
+  remain in research, including those with a positive point estimate.
