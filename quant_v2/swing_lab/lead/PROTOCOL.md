@@ -1,0 +1,73 @@
+# Leadership and a quiet retest, version 1
+
+Manual research on the same point-in-time Korean daily panel ending 2026-12-14.
+No trading instructions, website writes, scheduling or storage of trained models.
+Only aggregate summaries leave the offline experiment. Methods take inspiration
+from the trend template, supply absorption and pivot concepts in Mark Minervini,
+Trade Like a Stock Market Wizard (2013) and Think & Trade Like a Champion
+(2017). Numerical pattern rules here are research choices. There is no claim
+of reproducing SEPA, IBD RS ratings or discretionary entries.
+
+## Freeze before measuring
+
+* Existing 20-day impulse first dips and the existing B ten are controls.
+  Reproduce the old dip count, hits and net P&L and the original B cash ledger.
+  Compare the same first dips before and after a trend filter. Separately
+  require leadership and low selling volume on a **retest of the old pivot**.
+  The latter is the primary new event. Compare new VCP and alternative
+  confirmations as secondary, without choosing a new primary from their results.
+* Trend today uses a 50 > 150 > 200 simple moving average stack, rising 200
+  over 20 sessions, close above 50, within 25% of the 252-session high,
+  at least 30% above the 252-session low, relative strength at least the 70th
+  percentile of eligible stocks. Rank 40/20/20/20 weighted 63/126/189/251
+  session cumulative returns with average ties on the decision date. Require
+  valid and continuous price history. Original strength is checked at breakout.
+* A launch is a close above the prior 50 daily highs, >=20% above the lowest
+  close of the previous 60 sessions. Freeze the breakout pivot at that earlier
+  high. Observe sessions 2 to 15 from launch, never anticipate a future pivot.
+  Invalidate at a low below 94% or close below 97% of pivot, or discontinuity.
+  Retest on a low no higher than 102% of pivot, close within 99-105%, and close
+  at least 3% below the impulse intraday high. Use first touch only. The
+  primary requires launch trend and volume >=1.5 times the preceding 20-session
+  average, with mean volume of the latest two sessions <=80% of the 50 sessions
+  before launch. Confirmation waits for a later close above the prior high
+  within five sessions. Never count returns from before a decision.
+* Also measure a 65-session two-correction base. Select the latest highest
+  high, the deepest subsequent low before the most recent four sessions, then
+  a rebound high through two days ago, then a higher low. Require a first decline
+  of 8-35%, at least half recovered to within 10% of the first peak, a second
+  decline of 1.5-9% at most 70% as deep, and a close no more than 4% below
+  the second pivot. Observe declining volume and an optional subsequent
+  closing breakout with volume. This is a path-based test, distinct from the
+  earlier three fixed ten-session ranges. One decision per symbol and setup,
+  skip the next ten sessions within each event family.
+* Use the prior definition of success: buy at the next open with a +3% cap.
+  Within ten sessions including purchase, the higher of +8% and reclaiming the
+  measured peak must come before the -4% stop. Count timeouts as misses. A
+  separate fixed +8% control removes variation in target distance. Require
+  10 bp penetration at intraday targets. At an ambiguous bar take the stop
+  first except when the open resolves order. Include dated sell taxes, fees
+  1.5 bp and slippage 10 bp per side. Stress 20 bp, worse stop fills,
+  unresolved gaps and delays. Report net wins, not just target frequency.
+  Only evaluate full windows at each end date. For portfolios sell or
+  conservatively mark open positions at each end date, even on the last day.
+* Primary calendar is 2024-01-02 to 2026-12-14, compare 2019-2023 and
+  2019-2026 separately. Historical markets were used in earlier research.
+  A tradeable 55% claim still requires >=100 fills across >=40 dates, a
+  20- and 60-session block lower 95% bound above 55% and above zero on net
+  expectancy, and replication under higher costs and alternate seeds.
+  Family-adjust the set of named formation comparisons. Report misses and
+  insufficient samples. No selection from the evaluation period.
+* Retrain the existing six temporal networks with leadership, accumulation
+  and volume contraction context. Preserve their four outcomes, past-only
+  calibration, annual mature training, new seeds and simple model controls.
+  Compare the legacy signal population on identical rows as a primary
+  model comparison. Report 55% opportunities independent of rank. A rank
+  comparison uses previous out-of-year forecasts, never a quota from today.
+* B risk continuation: lock B, removal of the highest two ATR names and
+  halving their new size first. Test whether retaining a leader, a five-day
+  delay before readmission or an absolute volatility limit changes losses.
+  Separate severe realized losses (>=8%) from actual currency losses and
+  annualized growth. Compare fill-level changes and entry-day clusters on
+  matched calendars, cost stress, equal-size controls and different start
+  dates. No new policy will be adopted on this retrospective study.

@@ -6,6 +6,7 @@ from pathlib import Path
 
 def requested(mode):
     if mode not in (
+        'leader_forms',
         'choice', 'retest', 'transfer', 'market_mlp', 'duel', 'pullback_checkpoint', 'gate', 'check', 'calibration', 'stages', 'flow',
         'market_lstm', 'market_gru', 'market_cnn', 'chart', 'relative', 'net',
         'timing', 'screen', 'blend', 'stable', 'capacity', 'paired', 'audit',
@@ -20,6 +21,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_forms':
+        from ..lead.forms import study
+        return study(db)
     if mode == 'choice':
         from ..pullback.inputs import study
         return study(db)
