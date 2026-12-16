@@ -63,3 +63,18 @@ family. Networks use 40 daily bars plus 50 signal-day percentiles, 19 absolute
 factors and 34 path and market descriptors. Optimizer and seeds are fixed in
 model.py and walk.py. Inference never sees the execution flag. The hard
 threshold and the prior raw score decile are independent decisions.
+
+## Severe B losses and strictly lagged supply
+
+The extended flow study applies the same architecture to eligible B Top 10 lists
+from 2016. Joint training estimates a net loss of at least 8%, a stop breach at
+a close during the first three sessions, a nonpositive return, and a low at least
+6% below entry within five sessions. Fit through the preceding calendar year with
+20-session purging. Score from 2019. Keep the original B order. Exclude the
+two highest risks or halve the initial cap for those two. Compare the identical
+treatment of ATR and a separate absolute risk rule (20%). Use the original B
+exits. The out-of-sample B price score and the pullback hit probability also
+receive a small, ridge-regularized correction from 20 strictly lagged investor
+features. Compare with intercept-only corrections on identical dated samples.
+Use 2023 onward for the correction training, 2024 onward for its evaluation.
+Missing history keeps the original price probability in both arms.
