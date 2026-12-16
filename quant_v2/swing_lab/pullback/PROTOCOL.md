@@ -175,3 +175,13 @@ forecasts only with a slope shrunk toward zero. Refit the joint target with
 a 3% stop, keeping the former peak and either 8% or 6% as the profit hurdle.
 Also test the 3% stop with a dedicated net-payoff model. Match cash and stress
 cost protocols. No revision to the primary hypothesis follows.
+
+## Matched controls and rolling restarts
+
+The transfer extension resamples the same number of nominations on the same
+signal dates from the original opportunity sets, before looking at fills.
+It computes 160 diagnostic cash paths per window. Compare to the original
+AI account and to new accounts starting each month for 12 and 24 complete
+months through November 2026. The windows overlap. Also prohibit new purchases
+whose full observation horizon would extend past the last available session.
+These are sensitivity checks on the same market history.
