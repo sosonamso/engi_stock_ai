@@ -162,3 +162,16 @@ credit only a close that proves a subsequent target crossing. For late buy
 triggers assume the daily low followed the purchase. Report favorable ordering
 bounds to identify unresolvable ambiguity. These are label tests, not account
 replays or assertions about order availability at a particular broker.
+
+## Net payoff and dedicated short stops
+
+The market_mlp extension is exploratory. Compare direct expected net payoff,
+a 1.5 times loss penalty, profit probability and a linear ridge control. The
+net models use the same inputs and six initializations as the original model,
+but learn gain probability, conditional gain/loss amounts and tail risk from
+net trades. Evaluate the previous score decile and two absolute calibrated
+payoff cutoffs (positive and at least 50 bp). The calibration uses earlier
+forecasts only with a slope shrunk toward zero. Refit the joint target with
+a 3% stop, keeping the former peak and either 8% or 6% as the profit hurdle.
+Also test the 3% stop with a dedicated net-payoff model. Match cash and stress
+cost protocols. No revision to the primary hypothesis follows.
