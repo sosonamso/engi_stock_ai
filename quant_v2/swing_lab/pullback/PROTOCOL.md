@@ -98,3 +98,13 @@ drive apparent differences. A gap of at most 20 sessions links nearby panic
 signals into one episode. The easier recovery test includes a separate
 precommitted auction ceiling leaving at least 3% to the former peak.
 These checks are conditioned on earlier findings and are exploratory.
+
+## B risk controls
+
+The check extension holds the nominated B stocks fixed. Compare losses of
+at least 8% under the original exits, a fixed 7% closing stop, and the lowest
+price in the first five sessions without any trading exits. In account replay
+compare the original ten, the eight lowest ATR names, a half cap for the two
+excluded, and a 0.5% nominal risk budget against a flat cap of equal average size.
+The fixed-stop portfolio retains its original B rankings. Random controls
+preserve B order and keep eight names per day. Selection is exploratory.
