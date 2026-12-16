@@ -89,3 +89,12 @@ Post-stop lows and later recoveries can both occur on the same path. Patterns,
 regimes and alternative exits are exploratory and cannot replace the primary
 objective. The development and comparison windows here each require full
 maturity by their end, even for an early exit.
+
+## Post-run checks
+
+The extended calibration study replays the primary forecasts to assess whether
+calendar clusters, initializations, barrier proximity, or one exceptional loss
+drive apparent differences. A gap of at most 20 sessions links nearby panic
+signals into one episode. The easier recovery test includes a separate
+precommitted auction ceiling leaving at least 3% to the former peak.
+These checks are conditioned on earlier findings and are exploratory.
