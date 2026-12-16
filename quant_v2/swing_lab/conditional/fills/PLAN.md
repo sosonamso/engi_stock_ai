@@ -144,3 +144,25 @@ a rolling historical mean, last B day, prior five eligible days, and
 the ridge estimate. Evaluate whether those counts help when limiting
 opening or delayed entries in the same B ranking. A diagnostic using
 a realized count is forbidden as an input to the actual accounts.
+
+## Retrospective practical alternatives after the pulse analysis
+
+The difference between delayed and opening returns before seat contention
+was less favourable at ranks 1–3 and more favourable at ranks 8–10.
+Test the actionable hypothesis of taking the first three at the open,
+requiring the delayed +1% for the rest. Compare the exact reverse,
+a five-name boundary and ten-name controls. Also check a liquidity rule
+using a fixed reference of 100 million won, a prior 20-session turnover
+and the uniform five-minute capacity fraction, both directions. Freeze
+the signal-day cap and rank. No attribution test constitutes a clean
+out-of-sample choice for these rules. Check the same prior caps on
+both sources and a harsher delayed fill at the precommitted maximum.
+
+Separately, what if the brokerage cannot delay and constrain the same
+order? Test waiting for the T+1 close before submitting a regular opening
+order at T+2. Keep T's names, reservations and 105% ceiling. Require
+a recorded activation at T+1. The primary version also requires its close
+to hold the trigger. Diagnose touch-only, failed activation only, and a
+one-day unconditional delay with the same cash reservation. The holding
+age for B begins at purchase. Do not use the first month's forward record
+for any selection, and do not alter the 17 December experiment.
