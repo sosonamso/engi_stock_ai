@@ -32,6 +32,10 @@ class Source:
     classic: object=None
     seats: int=10
     flat: float=-1.
+    auction: object=None  # prior-known route, indexed by offer
+
+    def at_open(self,j):
+        return self.y is None or (self.auction is not None and self.auction[j])
 
 
 def feed(db,y,tag='signal',*,mask=None,sort=None,cap=.1,size=0.,daily=10,
@@ -65,7 +69,7 @@ class Order:
         src,j,ix,qty=self.source,self.j,self.ix,self.qty
         k=db.sid[ix]
         prior,bar=db.tape[db.lut[t-1:t+1,k]]
-        if src.y is None:
+        if src.at_open(j):
             assert t==db.t[ix]+1
             terms=src.classic
             limit=prior[C]*(1+terms.ceiling)
@@ -151,7 +155,7 @@ def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participat
                     if k in opened or k in waiting:continue
                     cap=(source.cap(ix) if callable(source.cap) else
                          source.cap if np.ndim(source.cap)==0 else source.cap[j])
-                    if source.y is None:
+                    if source.at_open(j):
                         q=db.tape[db.lut[s,k]]
                         per=q[C]*(1+source.classic.ceiling)*q[RAW]/q[O]*(1+source.classic.costs.slip)*(1+FEE)
                         risk=db.stops[ix] if source.size else 1.
@@ -173,7 +177,7 @@ def simulate(db,sources,span,*,capital=100_000_000.,slots=10,daily=10,participat
                     hold=per*qty
                     free-=hold
                     # Release dates are read only by the daily execution loop.
-                    until=t if source.y is None else source.y.start.closed[j]
+                    until=t if source.at_open(j) else source.y.start.closed[j]
                     waiting[k]=Order(source,j,ix,qty,hold,until)
                     left-=1
                     room-=1

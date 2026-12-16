@@ -256,3 +256,15 @@ and the previous combination of signals. Reconcile every opening baseline
 against the original cash engine. Same order sizing, same ranking, then add
 1% and 2% buy stops and the shared RSI sleeve. Research only. Do not change
 the active model, dashboard, forward experiment or credential scope.
+
+## Forward-chained choice of order type
+
+Fit an annual ridge regression with fixed shrinkage 0.25 to the difference
+in one-unit net returns per offer, including missed orders. Use only labels
+with the entire prior 20-session path finished before January 1. Train from
+2016, evaluate 2020–23 and 2024 onward separately. Compare a short list of
+pre-open state variables with all original factor ranks, plus interactions
+with market breadth. Apply the sign without changing B rank, quantity caps
+or exit. Sensitivities use the touch outcome, a 20bp margin, both models
+positive and one common decision for the day. Evaluate funding with and
+without the RSI sleeve. Neither fitted coefficients nor names are exported.
