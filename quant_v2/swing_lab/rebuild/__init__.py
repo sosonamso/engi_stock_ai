@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_cuptrades',
         'leader_multi_friday',
         'leader_multi_recognize',
         'leader_multi_vision',
@@ -42,6 +43,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_cuptrades':
+        from ..multiscale.cuptrades import study
+        return study(db)
     if mode == 'leader_multi_friday':
         from ..multiscale.friday import study
         return study(db)

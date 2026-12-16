@@ -190,3 +190,22 @@ A shrinking-volume, 10>30-week rising-price filter is a secondary comparison.
 Keep the same next-open +8/-4, 10-session economic target to isolate the
 predictor frequency. Also fit a separate +12/-5, 20-session outcome and
 compare selected +30% moves. All exits are evaluated on daily bars.
+
+## Conditional pivot entry and slower exits
+
+Freeze comparisons after first descriptive open-to-open shape estimates.
+At each identical ready nomination compare next open with a buy stop at
+1.001 times the right rim, valid for five trading sessions. Maximum fill
+is the lesser of 1.015 times the trigger and +5% from the signal close.
+Do not require the breakout day's eventual volume. Cancel on incompatible
+adjustment, excessive open, blocked price, close below 94% of pivot before
+entry or expiry. At a late fill the entire low can stop the trade on that
+day. Show the opposite ordering as a diagnostic, never as a base case.
+Net of costs and dated tax, unfilled orders contribute zero. Restrict
+both alternatives to the same available max holding plus waiting horizon.
+Primary +8/-4 for 10 trading days. Secondary +15/-7 over 20 and 40 trading
+days, a structural stop behind the handle (2–6%, two times risk), failure
+under the pivot and time-only exit with stop. Also measure gross gap/cost
+fragility and a delayed five-day trigger's actual fills. Use paired
+calendar draws for changes in per-order returns. Do not compare the ROI
+of only successful breakouts against all candidate signals.
