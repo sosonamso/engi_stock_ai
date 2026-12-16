@@ -5,7 +5,7 @@ on:
       audit:
         description: Scope of this owner-only manual check
         type: choice
-        options: [daily, range, bars, stamp, forward, confirm, opening]
+        options: [daily, range, bars, stamp, forward, confirm, opening, nuvolume, nuverify]
         default: daily
 permissions:
   contents: write
@@ -37,8 +37,11 @@ jobs:
           printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
           /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity swing_lab.conditional.fills.test_forward swing_lab.conditional.fills.test_opening
+      - name: Check matched sizing and the time lock offline
+        if: inputs.audit == 'nuvolume' || inputs.audit == 'nuverify'
+        run: /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_nu_tape
       - name: Verify mixed public reference
-        if: inputs.audit == 'bars' || inputs.audit == 'stamp' || inputs.audit == 'forward' || inputs.audit == 'confirm'
+        if: inputs.audit == 'bars' || inputs.audit == 'stamp' || inputs.audit == 'forward' || inputs.audit == 'confirm' || inputs.audit == 'nuvolume'
         run: /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
       - name: Verify the independent public size sample
         if: inputs.audit == 'opening'
@@ -60,11 +63,25 @@ jobs:
           if [ "$AUDIT" = confirm ]; then
             /usr/bin/python3 -u -m swing_lab.conditional.fills.forward confirm
           fi
+      - name: Read the separate frozen B and NU training panel
+        if: inputs.audit == 'nuvolume' || inputs.audit == 'nuverify'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          AUDIT: ${{ inputs.audit }}
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.nu_inputs restore
+      - name: Reconcile B and precommit the two sets of inputs without credentials
+        if: inputs.audit == 'nuvolume' || inputs.audit == 'nuverify'
+        env:
+          AUDIT: ${{ inputs.audit }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.nu_inputs build
       - name: Plan completed session
         if: inputs.audit == 'daily'
         run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py plan
       - name: Check daily pairs or regular-session price history
-        if: inputs.audit != 'stamp' && inputs.audit != 'confirm'
+        if: inputs.audit != 'stamp' && inputs.audit != 'confirm' && inputs.audit != 'nuverify'
         env:
           AUDIT: ${{ inputs.audit }}
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
@@ -74,6 +91,7 @@ jobs:
             daily) NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch ;;
             range) /usr/bin/python3 -ISBu nh_minutes.py ;;
             bars) /usr/bin/python3 -ISBu nh_minute_sample.py ;;
+            nuvolume) /usr/bin/python3 -ISBu nh_minute_sample.py ;;
             forward) /usr/bin/python3 -ISBu nh_next_close.py ;;
             opening) /usr/bin/python3 -ISBu nh_orb_sample.py ;;
             *) exit 1 ;;
@@ -93,6 +111,15 @@ jobs:
       - name: Compare public opening-range breaks on the same dates and markets
         if: inputs.audit == 'opening'
         run: /usr/bin/python3 -u -m swing_lab.conditional.fills.opening run
+      - name: Measure the matched historical quantities from the regular tapes
+        if: inputs.audit == 'nuvolume'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.nu_tape
+      - name: Measure the single subsequent daily print without broker access
+        if: inputs.audit == 'nuverify'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.nu_daily
+      - name: Discard the temporary ranking panel
+        if: always() && (inputs.audit == 'nuvolume' || inputs.audit == 'nuverify')
+        run: /usr/bin/python3 -ISBc 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"swing-lab-private"),ignore_errors=True)'
       - name: Discard ephemeral daily and minute copies
         if: always() && inputs.audit != 'daily' && inputs.audit != 'range'
         run: /usr/bin/python3 -ISBc 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"nh-regular-minute-check"),ignore_errors=True)'
