@@ -415,3 +415,27 @@ For the low-eight reserve book, permute flags among nominations in the
 same year, distance and ATR bins, including unfilled offers, 180 times.
 Dates and event scores are never permuted in production. Do not attribute a
 causal or independent discovery probability to any of these diagnostics.
+
+## Handling a profitable pullback that later reverses
+
+The previous comparison revealed give-back of profitable fixed exits. Keep
+the original +8-trained selection, -4% stop, next open cap and ten sessions.
+Compare full +8 exit, time-only exit, selling half at the existing +8 trigger
+(primary added risk control), a stop raised to the quoted basis after a +8
+trigger, and both protections. No search over fractions, triggers or delays.
+A raised stop is effective only starting the FOLLOWING session. Opening gaps
+can still lose more than the stop, and a sale at the quoted basis loses
+costs. On a bar touching both boundaries assume the lower one first unless
+the opening print settles the order. If the open sells half, the remainder
+is still exposed to the original stop throughout that day.
+Require 20 observable sessions for paired event comparisons as before.
+Count losses saved vs the uncapped exit, new losses, aggregate net returns
+and conditional deterioration after +8. Test all previous seeds, the linear
+control and unranked cohort. Jointly assess return and profit-frequency
+differences. Keep all price, liquidity and reservation limits for B and its
+low-eight variant. In accounts round shares sold down, count a partial exit
+as one trade and hold the slot until final sale. No newly received sale
+proceeds can be spent the same day. Verify every individual leg identity,
+fixed and time reference trades, and reserve-book NAV equivalence against
+the existing implementations. Compare worse execution separately. Do not
+equate a positive trade after a partial sale with a successful full exit.
