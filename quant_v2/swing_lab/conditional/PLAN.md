@@ -288,3 +288,13 @@ and touch assumptions. Try 5%, 8% and 10% caps, and up to 1/2/3/5 new
 instructions daily. B and RSI activate on disjoint decision dates. Inspect
 rolling January starts, daily NAV path drawdowns, risk tails and 3,000 paired
 circular-block draws. The draws describe observed NAV, not unseen positions.
+
+## Distinguish the chance of a price event and the chance of profit
+
+Fit prior-years logistic classifiers to the simulated T+1 penetration and
+to a net profit conditional on that simulated fill. All labels, including
+the fill, must finish the 20-session horizon before refitting. Compare with
+the historical base rate by Brier score, with AUC as a complementary rank
+metric. Inspect fixed probability buckets, predicted pre-open P&L, and
+ranking with daily order capacity 3 or unlimited within 10 slots. Do not use
+the penetration model as a calibrated estimate of actual broker fill odds.

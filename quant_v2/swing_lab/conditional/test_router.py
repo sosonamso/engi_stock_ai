@@ -46,3 +46,12 @@ class Preopen(unittest.TestCase):
         y=np.tile(a.ravel(),100)
         ci=sample(y,y,1.5,20,count=125)
         np.testing.assert_equal(ci['interval'][:,4:],np.zeros((3,2)))
+
+    def test_probability(self):
+        from .prediction import logit
+        xx=np.tile(np.array([[-1.,1.],[1.,1.]]),(100,1))
+        y=xx[:,0]>0
+        z=logit(xx,y.astype(float),xx)
+        self.assertTrue(np.all((z>0)&(z<1)))
+        self.assertGreater(z[1],.75)
+        self.assertAlmostEqual(z[0]+z[1],1.)
