@@ -258,3 +258,21 @@ Daily B ordering uses the raw forecast to avoid arbitrary ties when a
 past-only calibration has zero slope. Report statistical scoring on
 calibrated probabilities. A loss is the final net loss on one filled
 trade, independent of whether it touched an intraday threshold.
+
+## Does a weekly channel improve the existing retest model?
+
+Freeze the previous model, same reference seeds and late fixed +8/-4
+training outcomes. Tabular controls, weekly replacing 40 daily sequence
+positions, aligned earlier weekly and daily channels, weekly through this
+close, and a 50/50 combination of the old raw probability with a pure
+weekly sequence or image. Calendar-year expanding predictions. Fixed
+past-only selection cutoff across the broad population. Evaluate
+transfer to progressively wider eligibility groups (launch trend, volume
+expansion, quiet retest, peer strength), without fitting the tiny core or
+changing its score cutoff. Core account uses nine simultaneous B or low ATR
+positions plus one slot, comparison with leaving it empty, ten unrestricted,
+and using a free seat after B only. Always rank simultaneous core orders
+by the old breakout-day trend rank. Compare time exit with -4% stop,
+fixed +8/-4 counterpart, higher friction, re-simulation removing main winners
+and paired calendar intervals. Primary comparison here is incremental to
+the old hybrid classifier and to low ATR, not to doing nothing.
