@@ -7,6 +7,7 @@ from pathlib import Path
 def requested(mode):
     if mode not in (
         'leader_forms',
+        'leader_multi_bqueue',
         'leader_multi_breakvalue',
         'leader_multi_cupvalue',
         'leader_multi_cuptrades',
@@ -45,6 +46,9 @@ def requested(mode):
 
 
 def run(db, mode):
+    if mode == 'leader_multi_bqueue':
+        from ..multiscale.bqueue import study
+        return study(db)
     if mode == 'leader_multi_breakvalue':
         from ..multiscale.breakvalue import study
         return study(db)

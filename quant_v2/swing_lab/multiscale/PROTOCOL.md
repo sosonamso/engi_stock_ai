@@ -229,3 +229,32 @@ static risk and geometry-only controls and a model combining context
 and raster. All fits from scratch. Direct prediction does not train
 against the strict shape label. Reject any implication that one can
 profit solely by recovering a pattern which is easier to recognize.
+
+## B queue holdout exercise
+
+Keep B's 2016-onward real historical queues, liquidity and trading-day
+eligibility fixed. Do not use the +8/-4 pullback label as B's label.
+Simulate a one-share counterfactual on each B row under the strict execution
+settings, 5% opening cap, original +15% target, 2 ATR (4–12%) closing stop,
+sale at next opening, max 20 trading days. Treat a still locked/incompatible
+fill as unavailable for learning. Predict profit, >=8% loss, +15% exit
+and >=5% loss; no future outcome may suppress a decision. The main test
+excludes the two largest estimated 8% loss risks and preserves B ordering.
+The two references are the original ten and omission of the two highest
+ATRs. The comparison of daily price-volume sequences, completed weeks,
+their blend, daily and weekly 2-D charts, and a tabular reference uses
+identical historical data and the same available dates. Check secondary
+profit rerankings and calibrated absolute losses. If the common long chart
+is incomplete for any of the ten, use the low-ATR eight unchanged for a
+risk trim and original order for a full queue. Report fallback dates.
+Reconcile each label with the actual account on comparable closed lots.
+Keep 10 slots and 10% nominal caps, separate 100M KRW cash ledgers, old
+stop and sale convention, and the strict 0.5% historical turnover limit.
+Stress a more expensive fill model and a one-session delay. Compare daily
+account log returns on the same 20/60-session blocks, covering all primary
+queue comparisons jointly. Secondary observations include entry-cohort
+losses and fresh period starts. Any learned score is research-only.
+Daily B ordering uses the raw forecast to avoid arbitrary ties when a
+past-only calibration has zero slope. Report statistical scoring on
+calibrated probabilities. A loss is the final net loss on one filled
+trade, independent of whether it touched an intraday threshold.
