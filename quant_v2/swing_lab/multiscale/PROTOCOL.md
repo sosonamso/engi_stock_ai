@@ -209,3 +209,23 @@ under the pivot and time-only exit with stop. Also measure gross gap/cost
 fragility and a delayed five-day trigger's actual fills. Use paired
 calendar draws for changes in per-order returns. Do not compare the ROI
 of only successful breakouts against all candidate signals.
+
+## Trading prediction directly on cup candidates
+
+As separate tasks, freeze models at 2019, 2021 and 2024, predict the next
+two, three and remaining years from the preceding history only. Recent
+selection still uses a strictly past expanding calendar-year calibration
+and 90th percentile. Train on historical eligible fills; if >20,000 take
+one common uniform sample without replacement per fitting period, never
+balance by outcome. Use all out-of-period outcomes. Frame 1 uses all
+daily handle-like candidates. Frame 2 uses all new daily closes above
+the preceding 25-session high. Same broad candidate deduplication as the
+mechanical pattern scan. Do not require any later breakout for frame 1.
+Separate the subset meeting the strict mechanical geometry. Primary
+projection +8/-4 over ten sessions, daily 208-column 2-D CNN vs permuted
+chart columns, 40 sessions vs 40 calendar weeks through current close,
+long daily and weekly equal weight combination, 208-step temporal CNN,
+static risk and geometry-only controls and a model combining context
+and raster. All fits from scratch. Direct prediction does not train
+against the strict shape label. Reject any implication that one can
+profit solely by recovering a pattern which is easier to recognize.
