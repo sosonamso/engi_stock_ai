@@ -171,3 +171,14 @@ under the same recovery exit. Give B first claim on capital. Do not displace
 or force-liquidate existing positions. Measure incremental gains including
 lost opportunities, year deletions, removal of best incremental months and
 cost stress. This batch reuses previously examined history.
+
+## B sensitivity, chosen after observing the 1% result
+
+Prior daily ranks and original Lot exits remain frozen. Compare 1% with
+0.25%, 0.5%, 0.75%, 1.25%, 1.5%, 1.75%, 2% and 2.5%, placement prices,
+gap-through cancellations, gap-reversion limits, threshold touches (including
+adverse reversals), pessimistic full-limit costs, 5/10/20/30/50bp per side,
+and smaller initial capital. Hold zero-interest cash beside the unmodified B
+return at retrospectively matched average gross exposure for diagnosis only.
+Also use 7/8% caps fixed before this follow-up. Report paired intervals and
+month/year sensitivity. Do not select a new production threshold from this.

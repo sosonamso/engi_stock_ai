@@ -79,12 +79,12 @@ class Order:
         if src.classic is None:return Position(self,t)
         # Same original close-based B barriers, measured on the trigger or
         # opening print. Charge simulated tick slippage only on the purchase.
-        assert not x.rested[j]
         bar=bar.copy()
-        bar[RAW]=max(x.price[j],bar[RAW])
+        bar[RAW]=x.raw[j] if x.rested[j] else max(x.price[j],bar[RAW])
         bar[O]=bar[RAW]/x.ratio[j]
         lot=Lot(db,ix,t,bar,qty,BASE,src.classic.costs)
         lot.cost=qty*x.raw[j]*(1.+FEE)
+        lot.late=bool(x.rested[j])
         return lot
 
 

@@ -40,7 +40,7 @@ class Bid:
     cross: float=.001
     refresh: bool=False
     abandon: bool=True
-    stop_auction: bool=False
+    proof: str='through'  # through, touch, fullCap
 
 
 @dataclass
@@ -77,6 +77,7 @@ def modern_flags(db,dates):
 def lines(c,h,atr,board,modern,bid,pivot=None):
     """All inputs are in raw won. 'pivot' is an observed price, not an entry."""
     if bid.wait<1 or min(bid.slip,bid.cross,bid.chase,bid.ceiling)<0:raise ValueError('bid')
+    if bid.proof not in ('through','touch','fullCap'):raise ValueError('proof')
     if bid.gap not in ('cancel','rest','market','skip','worst'):raise ValueError('gap')
     def floor(p):return snap(p,board,modern,'down')
     def ceil(p):return snap(p,board,modern)
@@ -159,6 +160,14 @@ def execute(db,ix,bid,pivot=None):
             fillprice=np.where(rest,limit,fillprice)
             crossed=np.where(rest,low<=limit*(1-bid.cross)+1.e-7,
                      (high>=fillprice-1.e-7)&(above|(high>=goal*(1+bid.cross)-1.e-7)))
+            if bid.proof!='through':
+                # Sensitivity with no qualifying post-touch high. Treat an
+                # immediate bearish reversal as filled. Charging the full
+                # limit is an adverse cost bound even when no print occurred
+                # there. Explicitly not a reconstructed intraday trade.
+                crossed=np.where(rest,low<=limit*(1-bid.cross)+1.e-7,reach)
+                if bid.proof=='fullCap':fillprice=limit.copy()
+                else:fillprice=np.minimum(fillprice,limit)
             mark(reach&(fillprice>limit+1.e-7),'slipCap')
             mark(reach&~crossed,'touch')
         ok=(status=='')&crossed
