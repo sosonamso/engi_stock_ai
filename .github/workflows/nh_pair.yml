@@ -5,7 +5,7 @@ on:
       audit:
         description: Scope of this owner-only manual check
         type: choice
-        options: [daily, range, bars]
+        options: [daily, range, bars, stamp, forward, confirm]
         default: daily
 permissions:
   contents: write
@@ -27,16 +27,16 @@ jobs:
           persist-credentials: false
           sparse-checkout: quant_v2
       - name: Check quote-only scope offline
-        if: inputs.audit == 'range' || inputs.audit == 'bars'
+        if: inputs.audit != 'daily'
         run: /usr/bin/python3 -m unittest test_nh_minutes
       - name: Prepare public reference and verify minute alignment without credentials
-        if: inputs.audit == 'bars'
+        if: inputs.audit != 'daily' && inputs.audit != 'range'
         run: |
           export PYTHONPATH="$RUNNER_TEMP/factors"
           echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
           printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
           python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
-          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity
+          /usr/bin/python3 -m unittest swing_lab.conditional.fills.test_micro swing_lab.conditional.fills.test_venues swing_lab.conditional.fills.test_parity swing_lab.conditional.fills.test_forward
           /usr/bin/python3 -u -m swing_lab.conditional.fills.recent prepare
       - name: Read frozen daily inputs for the matched sample
         if: inputs.audit == 'bars'
@@ -44,10 +44,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
         run: /usr/bin/python3 -u -m swing_lab.conditional.fills.recent inputs
+      - name: Check the immutable 16 December snapshot for a single later date
+        if: inputs.audit == 'stamp' || inputs.audit == 'forward' || inputs.audit == 'confirm'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          AUDIT: ${{ inputs.audit }}
+        run: |
+          /usr/bin/python3 -u -m swing_lab.conditional.fills.forward prepare
+          if [ "$AUDIT" = confirm ]; then
+            /usr/bin/python3 -u -m swing_lab.conditional.fills.forward confirm
+          fi
       - name: Plan completed session
         if: inputs.audit == 'daily'
         run: NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py plan
       - name: Check daily pairs or regular-session price history
+        if: inputs.audit != 'stamp' && inputs.audit != 'confirm'
         env:
           AUDIT: ${{ inputs.audit }}
           NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
@@ -57,6 +69,7 @@ jobs:
             daily) NH_STAGE="$RUNNER_TEMP/nh-private" /usr/bin/python3 -ISBu nh_pair.py fetch ;;
             range) /usr/bin/python3 -ISBu nh_minutes.py ;;
             bars) /usr/bin/python3 -ISBu nh_minute_sample.py ;;
+            forward) /usr/bin/python3 -ISBu nh_next_close.py ;;
             *) exit 1 ;;
           esac
       - name: Seal private observations and verify round trip
@@ -68,8 +81,11 @@ jobs:
       - name: Replay anchored orders offline and emit aggregates only
         if: inputs.audit == 'bars'
         run: /usr/bin/python3 -u -m swing_lab.conditional.fills.replay
+      - name: Summarise the one subsequent session without credentials
+        if: inputs.audit == 'forward'
+        run: /usr/bin/python3 -u -m swing_lab.conditional.fills.forward assess
       - name: Discard ephemeral daily and minute copies
-        if: always() && inputs.audit == 'bars'
+        if: always() && inputs.audit != 'daily' && inputs.audit != 'range'
         run: /usr/bin/python3 -ISBc 'import os,shutil; shutil.rmtree(os.path.join(os.environ["RUNNER_TEMP"],"nh-regular-minute-check"),ignore_errors=True)'
       - name: Clear scratch files
         if: always()

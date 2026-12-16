@@ -66,3 +66,23 @@ class CheckInput(unittest.TestCase):
         self.assertEqual([i.kwargs for i in quotes.fetch.call_args_list],[{'all_hours':False},{'all_hours':True}])
         quotes.fetch.return_value['Output_0']=[current,current]
         with self.assertRaises(ValueError):daily_check(quotes,'005930')
+
+    def test_next_dated(self):
+        import datetime as dt
+        from nh_next_close import quote,permitted
+        t=dt.datetime(2026,12,17,6,34,tzinfo=dt.timezone.utc)
+        self.assertFalse(permitted(t))
+        self.assertTrue(permitted(t+dt.timedelta(minutes=1)))
+        r=Mock()
+        today=dict(bsop_date='20261217',stck_oprc=12000,stck_clpr=11000,
+                   stck_hgpr=12000,stck_lwpr=10800,acml_vol=100000,prdy_vrss=-500)
+        r.quotes.fetch.return_value=dict(Output_0=[today,dict(today,bsop_date='20261216')])
+        v=dict(today,bsop_time='153000',vol=150,stck_prpr=11000)
+        r.get.return_value=([v,dict(v,bsop_date='20261216')],'')
+        q=quote(r,'000000')
+        r.get.assert_called_once_with('000000',1,500,'')
+        r.quotes.fetch.assert_called_once_with('000000','currentDaily',4,all_hours=False)
+        self.assertEqual(q['daily'][-1],500)
+        self.assertEqual(q['minutes'],[[390,12000,12000,10800,11000,150]])
+        r.quotes.fetch.return_value={'Output_0':[]}
+        self.assertEqual(quote(r,'000000')['daily'],[])
