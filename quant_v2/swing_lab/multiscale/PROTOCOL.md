@@ -446,3 +446,37 @@ Cluster by 60 trading sessions and, separately, resample entire issuers.
 Also check class discrimination by week under a single observation per
 symbol with a 10-session cooldown and compare U vs pointed shapes directly.
 This is a historical leakage/shortcut diagnostic, not untouched future data.
+
+## Transfer test after observing a surprising month-end concentration
+
+On the last-Friday market test, there was a positive broad daily+weekly
+rank-IC gain versus daily, approximately matching the low-volatility
+control. In contrast, daily images had weaker global ranking but striking
+top-ten returns in the recent window. These observations were already
+seen. Challenge both on EVERY OTHER traded Friday without changing the
+source fits or their seed pairs. Group by last vs non-last Friday and by
+week of month as predeclared sensitivities. Include low ATR and past
+63-session momentum, top 10, top decile, issuer-level dependence, issuer
+concentration, cross-sectional residual ranks after known volatility,
+past momentum, liquidity and breadth-related exposures. Check actual
+portfolio returns net of all old costs on 100M KRW with position limits
+and no same-day capital reuse, the exact source opening cap, and a
+strict per-order liquidity ceiling. Main policy: hold up to 20 sessions,
+no early stop or profit taking, sell at close unless locked, and trim
+no more than 10% per stock. Last Friday: offer the top ten. Non-month-end
+Fridays and all Fridays: offer at most three per week from each top ten
+to stagger exposure, with no substitutions after a miss. Compare the
+B ranking under the same calendar, plus the continuous original B
+ledger only as context. Check a conservative cost mode, a one-session
+delay and the original B exit. Do not call monthly overlapping forward
+returns an account. All six-month/26-week intervals and weekly-date
+transfers are sensitivity checks on reused market history. The dates
+are not independent time holdouts.
+
+For the image result, repeat with independent fixed initializations,
+training and test with columns independently scrambled, no volume, no
+price and different random seeds. Predefine top 5, 10, 20, 50 and
+decile baskets, separate disjoint 11–20 and 21–50 ranks, and sensitivity
+to concentration. Repeat after neutralizing known risk exposures.
+Check whether the shape information adds to a simple usable filter.
+No vendor images or non-aggregated data leave the runner.
