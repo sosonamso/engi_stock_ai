@@ -298,3 +298,12 @@ the historical base rate by Brier score, with AUC as a complementary rank
 metric. Inspect fixed probability buckets, predicted pre-open P&L, and
 ranking with daily order capacity 3 or unlimited within 10 slots. Do not use
 the penetration model as a calibrated estimate of actual broker fill odds.
+
+## Upper-bin diagnostic
+
+The >=65% bin of predicted **crossing**, not win probability, showed an
+unusually high average at first inspection. This is explicitly a follow-up.
+Check adjacent bins, prior years, excluding both 2020 and 2026, same-day
+non-selected B names, return at the original opening, touch assumptions,
+largest 1/3/5 daily and 20-session profit contributors, and limited cash.
+Do not convert a post-selected crossing threshold into a live trade rule.
