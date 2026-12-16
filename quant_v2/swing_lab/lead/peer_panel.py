@@ -29,6 +29,9 @@ def build():
         from ..conditional.observations import capture
         reader=capture(root)
     frames = data.b.rank_ic.stream(store,key,reader=reader)
+    if os.environ.get("STUDY") == "leader_stop_relative":
+        from ..conditional import benchmarks
+        frames=benchmarks.attach(frames,root)
     if os.environ.get("STUDY") == "leader_robust":
         from .identity import coverage
         frames = coverage(frames,root)

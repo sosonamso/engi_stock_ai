@@ -135,3 +135,26 @@ Compare a 3-session time exit and a faster 8/4 rule. Matched ATR rank uses
 the same count as Stockbee in each market on each signal session, before
 observing the next day. Trade slots go to largest trailing median turnover
 for unconfirmed early orders or signal-day value for confirmed follow-ups.
+
+## Prior public classifications and benchmarks
+
+Strictly earlier theme list, exact code plus space-normalized name. Five
+dated snapshots permit a short May–December 2026 exploratory window only.
+No sector substituted for a missing theme. At least four other eligible
+members, at least 60% up and an equal-weight return of at least 2% excluding
+the candidate. For a group leader require a 4% gain and first by value among
+qualifying names. A stock in several themes gets a single instruction.
+Daily relative strength is the stock change divided by its prior ATR14
+minus the corresponding own-board index change divided by the index prior
+ATR14. Also compare five sessions with the denominators pre-period. The
+benchmark is missing if the two official board series from the public chart
+cannot be verified. This daily signal does not assume access to a live tape.
+Foreign and institutional flows must both be positive over the past five
+complete sessions excluding the signal date.
+
+Use public intraday observations only as a separate feasibility study. Freeze
+the top 40 six-digit codes ending in 0 per board by April 2026 snapshot market
+cap. No target names from private panels, no constituent substitution. Use
+only 09:00–15:30 from Dec 8–16, 2026 and compare 1% and 4% standing
+instructions, previous high, first 5-minute range, same-time relative volume,
+opening auction and missing sequences. Do not pool this with sealed results.
