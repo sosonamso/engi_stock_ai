@@ -338,3 +338,27 @@ of the security lists, downloaded statements or weights.
   a same-width blank control. Run a second seed pair. Evaluate scores and
   the same past 90th percentile intersection. No further threshold tuning.
   Treat all comparisons here as follow-up only.
+
+## Final mechanism check on opportunity size and stop cost
+
+After the paired run the original peak objective looks substantially farther
+away in the fixed-8 model's subset. Test a competing, purely price-based
+explanation. At signal close freeze a single split: is the high since launch
+more than 8% above that close? This is the already defined boundary of the dual
+target. No thresholds will be fitted. Cross-tab that condition, the AI
+selection and membership in all core signals. Compare to all remaining
+industry-qualified signals in the same year, distance bin (8 and 15 percent)
+and ATR band (4.5 percent). Count the actual number of interchangeable
+decisions. Per-year shuffling does not establish causality.
+* Compare the same nominations at fixed +8 and at the original dual target.
+  Pair the difference after costs, including the cases where continuing past
+  +8 turns a win into a loss. Include a 20-day +30% / -4% historical challenge,
+  a wider comparison with no practical stop, and 10- and 20-day hold-only
+  diagnostics. None is a new deployable exit rule. Report the effect of
+  giving up the best one, three, five and ten winners, not just the mean.
+* Hold this selector fixed and compare -3% vs -4% stops. Quantify extra
+  stops, recoveries to target, effects of a delay and the days affected by
+  ambiguous fills. Compare winners with lost initial breakouts, volume and
+  leadership using only the observed signal. Give event-time summaries but
+  never labels for individual stocks. No claim of untouched out-of-sample
+  verification, even in the early history of the simple distance rule.
