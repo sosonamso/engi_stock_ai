@@ -98,7 +98,7 @@ def policy(db,s,a,span,p,g,r,check):
         z=simulate(db,[guard.source(),a],span)
         assert z.checks['unresolved']==0
         m=z.metrics()
-        fields='n cagr dd avg exposure win total sharpe break end'
+        fields='n cagr dd avg exposure win total sharpe break end'.split()
         actual=[q for q in z.trades if db.allowed[db.t[q.ix]]]
         assert not blocked(actual,db.sid,k)
         if k=='base':

@@ -51,3 +51,30 @@ class Release(unittest.TestCase):
         for r in estimates(y,z,['a','b'],20):
             self.assertAlmostEqual(r['diff'],.5)
             np.testing.assert_allclose(r['interval'],[.5,.5])
+
+    def test_cash_policy_and_aggregate(self):
+        import io,json
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        from ..test_orders import stub,candle
+        from ..ledger import original
+        from . import seatclock as sc
+        d=stub(132,30)
+        d.allowed=np.ones(d.days,bool)
+        d.x[:,32]=np.tile(np.arange(30)*.001,d.days)
+        d.x[:,44]=np.log1p(5e9)
+        d.stops=np.full(d.n,.05)
+        for i in (23,53,83,113):
+            for j in range(5):candle(d,i,10000,10150,8800,9200,j)
+        top=[(t*30+np.arange(10)).tolist()for t in range(d.days)]
+        standard=sc.tables(sc.plan(d,top,'regular'))['B']
+        empty=original(d,[[]for t in top],tag='rsi')
+        with redirect_stdout(io.StringIO()) as f,patch.object(sc,'REPS',32):
+            sc.policy(d,standard,empty,(21,d.days-1),'all','regular','solo',None)
+        records=[json.loads(r.split(' ',2)[2])for r in f.getvalue().splitlines()if 'rsReleaseBook'in r]
+        q={a['mode']:a for a in records}
+        self.assertEqual(set(sc.MODES),set(q))
+        self.assertGreater(q['stop1']['days'],0)
+        self.assertEqual(q['base']['days'],0)
+        self.assertGreaterEqual(q['stop1']['original'],10)
+        self.assertEqual(q['same']['submitted'],q['stop1']['submitted'])
