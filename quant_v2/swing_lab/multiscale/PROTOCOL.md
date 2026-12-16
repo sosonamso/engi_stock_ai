@@ -175,3 +175,18 @@ the strict label. Check detection of rounded vs pointed bottoms among
 feasible comparators, confusion counts, calibration, change in the liveable
 historical upper decile and differences in actual net returns. No expensive
 or unmeasurable hand labeling, no inference on future winners.
+
+## Weekly decision cohort
+
+To avoid conditioning every comparison on a daily price pattern, test
+Friday weekly closes directly. The highest weekly close in the last five
+weeks must be one to four weeks old, above all of the preceding thirteen
+closes and at least 20% above their low. Require a 4–12% current retracement
+and no weekly close losing >12% from the peak since it formed. Use only
+the first Friday per peak with ten trading sessions of cooldown. The 252-day
+eligibility and liquidity filters remain common. Friday holidays are skipped
+for decisions. Include current Friday in both daily and weekly inputs.
+A shrinking-volume, 10>30-week rising-price filter is a secondary comparison.
+Keep the same next-open +8/-4, 10-session economic target to isolate the
+predictor frequency. Also fit a separate +12/-5, 20-session outcome and
+compare selected +30% moves. All exits are evaluated on daily bars.
