@@ -53,3 +53,28 @@ an individual security, holdings, credentials, coefficients or trades.
   broad-market controls and a no-high alternative. Always use existing
   cash/slot/quantity constraints and unfilled order handling. Never
   promote a rule based on the observed best result.
+
+## Frozen portfolio comparisons
+
+Use 2022 through 14 December 2026. For the main extension select from
+all B-eligible stocks at a close with B disabled, keep R2 priority and
+charge each attempted order to the same daily quota of two. Primary new
+rank uses that close's traded value, ties by original panel row. Use the
+same 5-session moving average recovery, following open, ten-session
+maximum, fees, 5% maximum entry gap including costs as R2. Keep the
+conservative ledger's 0.5% share of trailing average turnover, 10 seats
+and 10% individual cap, no doubling and no intraday cash recycling.
+
+Compare R2 without B, B alone, high alone without B or R2, high replacing
+R2, B plus R2, and B plus R2 with each add-on. Include purchase of any
+non-high on the same high days ordered by turnover, risk/liquidity
+matched controls and buying all B-off days (eligibility and existing
+cash constraints apply). Count cases lost due to cash, prior positions
+and missing fills. Record P&L of the extra cohort, R2, and B separately,
+so new trading volume cannot stand in for incremental equity.
+
+Stress the joint book against 0.20% slippage in each direction and full
+break loss, 0.10% trailing value instead of 0.50%, 10 million or 500
+million won and subperiod restarts. Use simultaneous day-block intervals
+across the defined family for the primary span, plus single-pair ranges
+and 20/120-day sensitivity. Test results for other spans are descriptive.
