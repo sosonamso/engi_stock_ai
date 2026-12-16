@@ -139,3 +139,17 @@ not identify a causal effect of changing the trading frequency.
   within the past chart only. Test transfer to the prior small peer
   cohort, true Friday setups and breakouts without choosing the best
   exit on each. Repeated chart tests are exploratory.
+
+## Pixel comparison frozen before training on prices
+
+Each 40 by 40 input uses a 32-pixel high log-price region and 8 rows
+of relative volume. Time runs left to right, one candle per column, with
+a thin wick intensity and brighter real body. The second plane signs both
+body and volume by candle direction. No external model or pretrained data.
+Two learned 4x4 convolutions (8 then 12 channels), a 32-unit hidden layer
+and four logits. Seed-averaged economic probabilities, 2019–2026 expanding
+fits. Compare a fixed independent per-chart column permutation fitted
+from scratch. It retains the entire unordered price/volume column set.
+Compare to the same daily/weekly numeric sequence model on the same sample,
+including the same mixed forecasts. No price series, raster or model file
+is exported. Numerical gradient and prefix invariance tested separately.
