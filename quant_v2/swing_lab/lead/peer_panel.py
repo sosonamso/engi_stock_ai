@@ -16,7 +16,7 @@ def build():
     root.mkdir(mode=0o700)
     store = data.b.Draft()
     key = os.environ['KRX_TOKEN'].strip()
-    if os.environ.get('STUDY') in ('leader_stop_holdreview','leader_stop_holdai'):
+    if os.environ.get('STUDY') in ('leader_stop_holdreview','leader_stop_holdai','leader_stop_reentry'):
         from ..conditional.fills.hold_points import load_check
         load_check(store,key,root)
     if os.environ.get('STUDY')=='leader_stop_volumes':
