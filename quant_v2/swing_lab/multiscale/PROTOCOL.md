@@ -426,3 +426,23 @@ breakout. Add yield from the first valid setup per symbol as a sensitivity
 to the broad cooldown. Both fixed swing exits and the slower rule. Same
 recent/earlier snapshots, no claims about a precise human chart annotation
 or a mechanical reproduction of any investor's method.
+
+## Hold out both companies and entire price windows
+
+Recognition is sufficiently strong to challenge with a harder question.
+The broad Friday sample contains repeated names and price windows. Freeze
+one model family before testing: 40 weekly bars, plus price-only,
+volume-only and per-example permuted-column controls. Split identifiers
+by three deterministic integer residues used *only* for holding out
+symbols; every prediction must exclude that symbol's whole price history
+from network fitting. Embargo 208 trading sessions, longer than the longest
+feature and label window, before each block. Three blocks as in recognition.
+Each held-out symbol is predicted once per eligible Friday with each
+model. No date, identifier, earlier predictions or future trades used as
+features. Fit post-processing only on earlier out-of-period predictions
+from the other two symbol groups with the same embargo. Compare PR, AUC,
+operating counts and most importantly paired precision-curve uncertainty.
+Cluster by 60 trading sessions and, separately, resample entire issuers.
+Also check class discrimination by week under a single observation per
+symbol with a 10-session cooldown and compare U vs pointed shapes directly.
+This is a historical leakage/shortcut diagnostic, not untouched future data.
