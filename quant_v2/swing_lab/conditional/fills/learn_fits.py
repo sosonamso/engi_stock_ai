@@ -44,12 +44,12 @@ def features():
     return z
 
 
-def accumulate(db,targets,counts):
+def accumulate(db,targets,counts,*,origin=2014):
     """Sufficient statistics are assigned to the year the entire label matures."""
     log=defaultdict(dict)
     names=list(targets)
     for t in range(db.days-HOLD):
-        if db.year[t]<2014:continue
+        if db.year[t]<origin:continue
         sl=db.sl(t)
         if sl.stop-sl.start<100:continue
         design=db.design(t)
@@ -86,8 +86,8 @@ def accumulate(db,targets,counts):
     return log
 
 
-def cutoff(hist,year):
-    terms=[v for (s,m),v in hist.items() if 2014<=s and m<year]
+def cutoff(hist,year,*,origin=2014):
+    terms=[v for (s,m),v in hist.items() if origin<=s and m<year]
     if not terms:raise ValueError('no matured data')
     g,b,n,m,w,end=zip(*terms)
     return (sum(g),sum(b)),dict(days=sum(n),rows=sum(m),mass=sum(w),end=max(end))
