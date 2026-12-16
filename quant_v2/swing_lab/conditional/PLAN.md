@@ -158,3 +158,16 @@ cap. No target names from private panels, no constituent substitution. Use
 only 09:00–15:30 from Dec 8–16, 2026 and compare 1% and 4% standing
 instructions, previous high, first 5-minute range, same-time relative volume,
 opening auction and missing sequences. Do not pool this with sealed results.
+
+## Recovery follow-up, motivated by the breadth experiment
+
+The account and per-name results diverged, and entries after a B abstention
+looked different from those during B permission. Freeze a 5% breadth test
+with at most two 5%-NAV positions, and a 10% exploratory counterpart. Also
+show full allocation, three daily, neighboring cutoffs, trailing percentiles,
+position scaling and ordering by median versus current value. Compare on
+identical days against all eligible stocks, non-signals and uptrend controls
+under the same recovery exit. Give B first claim on capital. Do not displace
+or force-liquidate existing positions. Measure incremental gains including
+lost opportunities, year deletions, removal of best incremental months and
+cost stress. This batch reuses previously examined history.

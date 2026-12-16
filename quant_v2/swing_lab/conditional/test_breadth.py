@@ -32,3 +32,17 @@ class Broad(unittest.TestCase):
         a=simulate(d,[feed(d,y,flat=.004)],(250,325),participation=0,auction_sizing=True)
         self.assertEqual(set(v.ix for v in a.trades),set(ix[keep]))
         self.assertEqual(len(a.trades),keep.sum())
+
+    def test_overlay(self):
+        from .supplement import sleeves
+        d=sample(590,10)
+        f=features(d)
+        d.allowed=np.arange(d.days)%3==0
+        ix=np.flatnonzero(f.only&f.rsi5)
+        v=market(d,f,f.rsi5)
+        y=play(d,execute(d,ix,ATOPEN),REC)
+        rows=sleeves(d,f,ix,v,y,'regular')['fiveOffSmall']
+        self.assertFalse(any(q for q,up in zip(rows.queue,d.allowed) if up))
+        a=simulate(d,[rows],(250,570),participation=0)
+        self.assertLessEqual(a.checks['maxSlots'],2)
+        self.assertGreater(len(a.trades),0)
