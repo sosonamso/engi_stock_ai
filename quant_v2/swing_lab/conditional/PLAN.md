@@ -88,3 +88,23 @@ not minutes. Report only pooled estimates. Do not infer fills or quote depth.
    outcomes, time-safe admission, and capital-limited results. Require a
    realistic out-of-period and cost challenge before promotion. Pin additional
    steps here before running. List non-tested details separately.
+
+## Daily screen protocol
+
+The digest provides several complete fragments and many partial descriptions.
+Our 27 named screens in setups.signals are independent reconstructions, not a
+claim that all 27 external variants were specified. Require the median of the
+20 actual reported turnover values ending on T to be >=3 billion; show the
+median ending on T-1 separately. Require 252 continuous candles and the
+original point-in-time base universe. All fractions are measured on T. Use
+Wilder RSI(2) <5 and <10 with close > SMA200, IBS <=.20 with a fall >=5%
+from the preceding high20, both 60 and 120 for high retests and a separate
+120-only count. 4% Stockbee has >100,000 raw shares and more than the
+previous raw share count. Momentum ATR uses the prior mean of 14 true ranges.
+A prior 20-day volume mean is used for gap and shock proxies. First +29%
+approximates a first price-limit close. All conditions are in features.measure
+and setups.activity. No manual labels. T+1 open before slippage, charge 40bp
+on completed return and sell on T+1, T+3, T+5 and T+10 closes. A split at
+entry and a locked opening day are skipped. Include breaks under the impairment
+rule. Report the signal-close / next-open move solely as a diagnostic. On
+3-day returns, use calendar blocks and a simultaneous envelope across screens.
