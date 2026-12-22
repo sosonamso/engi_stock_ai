@@ -190,3 +190,8 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 .position strong{overflow-wrap:anywhere}
 #holdings .position .inline b{text-align:right}
 #mDesk,#mPaper,#bookView{scroll-margin-top:12px}
+
+#cupPanel{background:#102432;border:1px solid #284857;border-radius:12px;padding:10px;margin-bottom:14px;color:#deecf6;font-size:13px;line-height:1.65;font-variant-numeric:tabular-nums}
+#cupPlot{display:block;width:100%;height:128px}
+#cupReason{font-size:12px;color:#bbccde}
+#cupTitle{color:#fece72}

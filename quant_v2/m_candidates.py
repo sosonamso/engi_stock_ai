@@ -203,6 +203,7 @@ def scan(frames):
             close=int(c[-1]), segment=cur[0], adjClose=float(cur[2]),
             up=up, down=down, risk=down >= DOWN_CUT, pivot=int(c[right]),
             cupDays=int(right-left), handleDays=int(len(c)-right),
+            cupCloses=[int(price) for price in c[left:]],
             volume=round(float(v[-5:].mean()/v[-40:-5].mean()), 2)))
     items.sort(key=lambda x: (-x['up'], x['code']))
     return dict(date=day, model=MODEL, benchmark=state, scanned=scanned,

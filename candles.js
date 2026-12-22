@@ -23,6 +23,60 @@
   function chips(id,items){
     $(id).replaceChildren(...items.map(v=>{const s=document.createElement('span');s.textContent=v;return s}));
   }
+  let pattern=null;
+  function prepareCup(s,closes){
+    const panel=$('cupPanel');
+    if(!panel)return null;
+    panel.hidden=!s;
+    if(!s)return null;
+    const {cupDays:c,handleDays:h,pivot,close}=s;
+    text('cupTitle','패턴과 시세가 일치하지 않아 표시를 생략했습니다.');
+    text('cupReason','');text('cupDetail','');
+    const plot=$('cupPlot');
+    plot.hidden=true;
+    if(!Number.isInteger(c)||!Number.isInteger(h)||c<1||h<5||h>20||c+h>200||h>days.length)return null;
+    const values=closes.slice(-c-h);
+    if(Array.isArray(s.cupCloses)&&s.cupCloses.length===c+h){
+      const offset=c+h-values.length;
+      if(values.some((v,i)=>s.cupCloses[offset+i]!==v))return null;
+      values.unshift(...s.cupCloses.slice(0,offset));
+    }
+    const r=values.length-h,missing=c-r;
+    if(r<1||values.at(-1)!==close||values[r]!==pivot||values.some(v=>!Number.isFinite(v)||v<=0))return null;
+    const low=Math.min(...values),dip=Math.min(...values.slice(r));
+    const pct=x=>(100*x).toFixed(1)+'%';
+    const title='돌파 기준 '+fmt(pivot)+'원 · 종가 '+(close===pivot?'기준선 도달':pct(Math.abs(close/pivot-1))+(close>pivot?' 위':' 아래'));
+    const detail=(missing?'앞 '+missing+'일 시세 생략':'컵 깊이 '+pct(1-low/values[0]))+' · 핸들 조정 '+pct(1-dip/pivot)+' · 피벗 '+date(days.at(-h));
+    text('cupTitle',title);text('cupDetail',detail);
+    text('cupReason','추세·컵앤핸들 통과 · 급등 '+(100*s.up).toFixed(2)+'점 ≥ 기준 '+(100*s.cut).toFixed(2)+'점'+(s.risk?' · 급락 주의':''));
+    plot.setAttribute('aria-label','종가 기준 컵 '+c+'일, 핸들 '+h+'일. '+title+'. '+detail);
+    plot.hidden=false;
+    return {values,r,c,h,pivot,missing,low,dip};
+  }
+  function drawCup(scale){
+    const {values:v,r,c,h,pivot,missing,low,dip}=pattern;
+    const plot=$('cupPlot'),w=plot.clientWidth;
+    if(!w)return;
+    plot.width=w*scale;plot.height=128*scale;
+    const g=plot.getContext('2d');
+    g.scale(scale,scale);g.font='bold 12px system-ui,sans-serif';
+    const high=Math.max(...v),x=i=>6+i*(w-12)/(v.length-1),y=p=>117-83*(p-low)/Math.max(1,high-low);
+    g.fillStyle=mint;g.fillText('컵 '+c+'일'+(missing?' (일부)':''),5,17);
+    g.textAlign='right';g.fillStyle=gold;g.fillText('핸들 '+h+'일',w-5,17);
+    g.fillStyle='#fece7218';g.fillRect(x(r),25,w-x(r),100);
+    g.strokeStyle=gold;g.setLineDash([4,3]);g.beginPath();g.moveTo(0,y(pivot));g.lineTo(w,y(pivot));g.stroke();g.setLineDash([]);
+    function segment(a,b,color){
+      g.beginPath();g.moveTo(x(a),y(v[a]));
+      for(let i=a+1;i<=b;i++)g.lineTo(x(i),y(v[i]));
+      g.strokeStyle=color;g.lineWidth=1.8;g.stroke();
+    }
+    segment(0,r,mint);segment(r,v.length-1,gold);
+    function dot(i,color){
+      g.beginPath();g.arc(x(i),y(v[i]),3,0,Math.PI*2);g.fillStyle=color;g.fill();
+    }
+    if(!missing){dot(0,mint);dot(v.indexOf(low),mint)}
+    dot(r,gold);dot(v.indexOf(dip,r),gold);dot(v.length-1,'#fff');
+  }
   function draw(){
     if(!dialog.open||$('chartBody').hidden)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,3);
@@ -32,10 +86,15 @@
     step=right/visible.length;
     const X=i=>(i-start+.5)*step;
     const prices=visible.flatMap(a=>[a[1],a[2]]).concat(levels);
+    if(pattern){prices.push(pattern.pivot);drawCup(r)}
     const active=buttons.map(b=>b.getAttribute('aria-pressed')==='true');
     means.forEach((m,j)=>{if(active[j])prices.push(...m.slice(start).filter(Number.isFinite))});
     const low=Math.min(...prices),high=Math.max(...prices),range=Math.max(high-low,1);
     const Y=v=>180-(v-low)*165/range;
+    if(pattern){
+      const left=Math.max(0,X(rows.length-pattern.h)-step/2);
+      ctx.fillStyle='#fece7218';ctx.fillRect(left,8,right-left,177);
+    }
     const vmax=Math.max(1,...visible.map(a=>a[4]));
     const fmax=Math.max(1,...visible.flatMap(a=>[Math.abs(a[5]),Math.abs(a[6])]));
     for(let j=0;j<5;j++){
@@ -73,6 +132,7 @@
     trace(rows.map(a=>a[7]),scoreY,'#bfafff');
     ctx.setLineDash([4,4]);
     if(index===days.length-1)levels.forEach((v,j)=>line(0,Y(v),right,Y(v),['#eef5ff',blue,red][j]));
+    if(pattern)line(0,Y(pattern.pivot),right,Y(pattern.pivot),gold);
     line(X(index),4,X(index),378,'#b5ccdd');ctx.setLineDash([]);
     label(date(days[start]),0,392);
     if(start<days.length-1)label(date(days.at(-1)),right,392,sub,'right');
@@ -143,12 +203,13 @@
       $('chartBody').hidden=true;
       text('chartMsg','일치하는 기준일의 차트를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.');
     },
-    show(id,chart,lines,isHeld){
+    show(id,chart,lines,isHeld,candidate=null){
       if(id!==ticket||!dialog.open)return;
       const [dates,prior,bars]=chart;
       if(!bars.length||bars.length!==dates.length)throw Error();
       days=dates;rows=bars;levels=lines;held=isHeld;
       const closes=prior.concat(rows.map(a=>a[3]));
+      pattern=prepareCup(candidate,closes);
       means=periods.map(n=>rows.map((a,i)=>{
         const end=prior.length+i+1;
         return end<n?null:closes.slice(end-n,end).reduce((v,k)=>v+k,0)/n;
@@ -157,13 +218,23 @@
       text('chartMsg',bars.length<60?'연속 시세 '+bars.length+'거래일만 표시합니다.':'');
       $('chartBody').hidden=false;range(span);
     },
-    sample(s,score){
+    sample(s,score,cup=false){
       const dates=[],closes=[],bars=[];
       for(let t=Date.UTC(2026,11,14);dates.length<179;t-=86400000){
         const d=new Date(t);if(d.getUTCDay()%6)dates.unshift(d.toISOString().slice(0,10).replaceAll('-',''));
       }
       for(let i=-178;i<=0;i++){
-        const c=Math.round(s.close*(1+i*.001+.036*Math.sin(i/4)+.011*Math.sin(2*i)));
+        let c=Math.round(s.close*(1+i*.001+.036*Math.sin(i/4)+.011*Math.sin(2*i)));
+        if(cup){
+          const t=i+s.handleDays-1;
+          if(t<=0){
+            const a=Math.max(0,1+t/s.cupDays);
+            c=Math.round(s.pivot*(1-.24*Math.sin(Math.PI*a)+.009*Math.sin(12*Math.PI*a)));
+          }else{
+            const a=t/(s.handleDays-1);
+            c=Math.round(s.pivot+(s.close-s.pivot)*a-.08*s.pivot*Math.sin(Math.PI*a));
+          }
+        }
         const o=Math.round((closes.at(-1)||c)*(1+.013*Math.cos(i*7)));
         closes.push(c);
         if(i>=-59)bars.push([o,Math.ceil(Math.max(o,c)*1.014),Math.floor(Math.min(o,c)*.987),c,

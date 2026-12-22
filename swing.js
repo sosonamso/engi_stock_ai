@@ -237,7 +237,7 @@
       const scores=el('div','','mScores');
       scores.append(el('b','급등 '+mLabel(s.up)),el('b','급락 '+mLabel(s.down)+(s.risk?' · 주의':''),s.risk?'alert':''),el('small','거래량 '+s.volume.toFixed(2)+'배'));
       const controls=el('div','','mActions');
-      const chart=action('일봉·수급 보기',()=>openChart(s,null,'M'));chart.className='mChart';
+      const chart=action('패턴·일봉·수급 보기',()=>openChart(s,null,'M'));chart.className='mChart';
       const register=action(held?'보유 내역 확인':'매수 체결 기록',()=>{
         if(held){showTab('book');$('bookView').scrollIntoView({block:'start'});return}
         edit(null,false,{...s,fromM:true,stop:.10,signalDay:a.date,entryDay:a.entry});
@@ -522,7 +522,9 @@
           pair[1].at(-1)[7]!== (d.stocks[code]?.[1]?.[1]?.[0]??null))throw Error();
         chart=[chartCache.days.slice(-pair[1].length),...pair];
       }
-      window.candles.show(ticket,chart,levels,!!trade);
+      const pattern=shadow==='M'?{...s,cut:paper.m.next.upCut}:null;
+      if(pattern&&demo)chart=window.candles.sample(pattern,d.stocks[code][1][1][0],true);
+      window.candles.show(ticket,chart,levels,!!trade,pattern);
     }catch{window.candles.failed(ticket)}
   }
   $('chartBtn').onclick=()=>openChart(selected);

@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
-<link rel="stylesheet" href="./swing.css?v=20261223m">
+<link rel="stylesheet" href="./swing.css?v=20261223p">
 <link rel="stylesheet" href="./compare.css?v=9">
-<script src="./candles.js?v=6" defer></script>
+<script src="./candles.js?v=7" defer></script>
 <script src="./compare-history.js?v=8" defer></script>
 <script src="./compare-ranges.js?v=9" defer></script>
 <script src="./compare.js?v=9" defer></script>
-<script src="./swing.js?v=20261223m" defer></script>
+<script src="./swing.js?v=20261223p" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -176,6 +176,7 @@
 <p id="chartDate"></p>
 <div class="inline" id="pager"><button id="prevChart">‹ 이전</button><span id="chartPosition" aria-live="polite"></span><button id="nextChart">다음 ›</button></div><p id="chartMsg" role="status"></p>
 <section id="chartBody" hidden>
+<div id="cupPanel" hidden><strong id="cupTitle"></strong><canvas id="cupPlot" height="128" role="img"></canvas><div id="cupDetail"></div><div id="cupReason"></div></div>
 <div class="inline"><strong id="quote"></strong><div class="filters"><button id="days20">20일</button><button id="days60">60일</button></div></div>
 <p id="ohlc"></p><div id="averages"></div>
 <canvas id="candles" height="396" tabindex="0" aria-label="일봉, 거래량, 순매수와 점수. 좌우 방향키 또는 터치로 날짜 이동"></canvas>
