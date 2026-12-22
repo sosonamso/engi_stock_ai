@@ -218,6 +218,34 @@ def update(store,key,obj,scan=vcp_candidates):
     store.write(PREFIX+day,key,{'book.json':b.encode(state)})
     return state
 
+def attach_m(store,key,state):
+    """Append a separate M and same-start B ledger to the encrypted feed only."""
+    from functools import partial
+    import m_candidates
+    import m_paper
+    frames = b.latest_frames(store,key,m_candidates.HISTORY,reader=partial(b.data.frame,bars=True))[0]
+    def scan():
+        result = m_candidates.scan(frames)
+        if result['scanned'] <= 0:
+            raise ValueError('no M coverage')
+        return result
+    journal = m_paper.update(store,key,state['next'],frames,scan)
+    return dict(state,m=journal,version='engistock.forward.4' if 'comparison' in state else 'engistock.forward.3')
+
+
+def sealed_report(store,key,state,public):
+    # A new optional module cannot suppress the original paper feed.
+    try:
+        upgraded=attach_m(store,key,state)
+        packet=scores.seal(upgraded,public,size=SIZE,aad=AAD)
+        print('M_FORWARD_READY',state['next']['date'],flush=True)
+        return upgraded['version'],packet
+    except Exception as exc:
+        print('M_FORWARD_UNAVAILABLE',type(exc).__name__,
+              [(Path(t.filename).name,t.lineno) for t in traceback.extract_tb(exc.__traceback__)],flush=True)
+        return state['version'],scores.seal(state,public,size=SIZE,aad=AAD)
+
+
 def main():
     store=b.Draft();key=os.environ['KRX_TOKEN'].strip()
     obj=scores.create(store,key)
@@ -233,8 +261,8 @@ def main():
               [(Path(t.filename).name,t.lineno) for t in traceback.extract_tb(exc.__traceback__)],flush=True)
     public=b.serialization.load_pem_public_key((b.ROOT/'b_web_public.pem').read_bytes())
     fp=hashlib.sha256(public.public_bytes(b.serialization.Encoding.DER,b.serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()
-    packet=scores.seal(state,public,size=SIZE,aad=AAD)
-    Path(os.environ['B_OUTPUT']).write_bytes(b.encode(dict(version=state['version'],date=obj['date'],recipient=fp,packet=packet)))
+    version,packet=sealed_report(store,key,state,public)
+    Path(os.environ['B_OUTPUT']).write_bytes(b.encode(dict(version=version,date=obj['date'],recipient=fp,packet=packet)))
     print('FORWARD_READY',obj['date'],state['days'],flush=True)
 
 if __name__=='__main__':

@@ -77,6 +77,12 @@ jobs:
           PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_web.py
           PYTHONPATH="$RUNNER_TEMP/factors" /usr/bin/python3 test_b_tracking.py
           PYTHONPATH="${{ runner.temp }}/factors" /usr/bin/python3 test_chart_data.py
+      - name: Verify M candidate, exit, and encrypted feed contracts with synthetic data
+        working-directory: quant_v2
+        env:
+          PYTHONPATH: ${{ runner.temp }}/factors
+          OPENBLAS_NUM_THREADS: '1'
+        run: /usr/bin/python3 -m unittest -q test_m_candidates test_m_paper test_m_feed
       - name: Derive 50 features for every newly sealed session
         working-directory: quant_v2
         env:
@@ -133,7 +139,7 @@ jobs:
           ENGI_REPORT: chart
           B_OUTPUT: ${{ runner.temp }}/chart-sealed.json
         run: /usr/bin/python3 -u b_publish.py
-      - name: Freeze pre-open rebound and VCP signals and mark three paper accounts
+      - name: Freeze pre-open B, rebound, VCP and M decisions and mark paper accounts
         working-directory: quant_v2
         env:
           GH_TOKEN: ${{ github.token }}

@@ -104,3 +104,89 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 #vPicks small{display:block;font-size:11px;color:#98d7f6;margin:3px 0}
 #vPicks span{font-size:12px;color:#c5dbf4;margin-left:6px}
 @media(max-width:760px){#vPanel{padding:10px 13px}#vPicks button{flex-basis:max(150px,calc(50% - 4px));padding:8px}}
+
+/* Exit tracking */
+.deskHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.deskHead button,#viewRules,#tryDesk{font-size:13px;color:var(--mint);background:#16332f;border:1px solid #285347}
+#tryDesk,#viewRules{display:block;width:100%;margin-top:9px}
+#viewRules{background:transparent;color:var(--sub);border-color:var(--line)}
+.deskTop{padding:20px;margin-bottom:16px;background:linear-gradient(118deg,#102c2b,#111e30 75%)}
+.deskTop h2{margin-top:4px;font-size:23px}
+.deskStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 0;margin:14px 0;background:#070f1b88;border-radius:12px;text-align:center}
+.deskStats div+div{border-left:1px solid var(--line)}
+.deskStats b{display:block;font-size:18px;letter-spacing:-.4px;overflow-wrap:anywhere}
+.deskStats small{font-size:12px}
+#deskM,.execOk,.primary,.position .execOk{color:var(--mint)}
+#deskCount,.execWatch,.position .execWatch{color:var(--amber)}
+.position p.execFlag{border-radius:8px;background:#3a2b1c;color:#ffda9e;padding:10px 12px;font-weight:700}
+.position .execOk,.position .execWatch{padding:5px 0;font-weight:600}
+.planTag,.steps span{font-size:12px;font-weight:700;color:var(--mint);padding:5px 9px;border-radius:7px;background:#14342f}
+.steps{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.steps span:first-child{color:var(--blue);background:#172d42}
+.position .inline{margin-top:10px;flex-wrap:wrap;font-size:13px}
+.historyLine{border-left:2px solid #43867d;margin-top:12px;padding:4px 12px;color:#c6d4e6;font-size:13px}
+.ruleRef{font-size:12px}
+.executions{padding:10px 0 2px;color:var(--sub);font-size:13px}
+.executions summary{color:var(--blue)}
+#methods{width:min(630px,96%);padding:24px}
+#methods h2{font-size:24px;letter-spacing:-.8px;margin:14px 0 4px}
+#methods p{margin:10px 0;line-height:1.7}
+#methods h3{margin:22px 0 6px;font-size:16px}
+#methods .finding{color:#c4f4ec;background:#163834;border-radius:12px;padding:15px;margin:17px 0}
+#methods table{width:100%;font-size:13px;text-align:right;border-collapse:collapse}
+#methods th,#methods td{border-bottom:1px solid var(--line);padding:10px 1px;white-space:nowrap}
+#methods th:first-child{text-align:left}
+#methods thead,.speedRef span{color:var(--sub)}
+.speedRef{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.speedRef>div{background:#0f1622;padding:12px;border-radius:10px;font-size:13px}
+.speedRef span{float:right}
+.speedRef meter{width:100%;display:block;accent-color:var(--mint);margin-top:7px}
+#methodHint{padding:10px 12px;background:#0d1520;border-radius:8px;margin:8px 0}
+#model{width:100%;display:block;padding:10px;background:#0c1624;color:var(--text);border:1px solid var(--line);border-radius:9px;font-size:16px}
+#buyFields .check{margin-top:10px}
+#tradeNote{color:var(--amber)}
+@media(max-width:540px){
+  #methods{padding:14px}#methods h2{font-size:20px}#methods table{font-size:clamp(10px,3.1vw,13px)}
+  .deskTop{padding:15px}.deskStats b{font-size:clamp(13px,3.5vw,16px)}.deskStats small{font-size:11px}
+  .deskTop .eyebrow{letter-spacing:.2px}.speedRef{gap:8px}.speedRef>div{font-size:12px;padding:9px}
+}
+
+#mDesk{padding:18px 20px;margin:0 0 16px;border-color:#2a524f;background:linear-gradient(112deg,#102728,#111d2a 55%,#111b2a)}
+.mTitleLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#mBadge{padding:3px 9px;font-size:12px;color:var(--blue);background:#1e3447;border-radius:6px}
+#mDesk[data-tone=ready] #mBadge{background:#11473b;color:#91f8d5}
+#mDesk[data-tone=warn] #mBadge{background:#3d3226;color:#ffdb91}
+#mNote{margin:8px 0;line-height:1.75;color:#b7c7d6}
+#mRows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,304px),1fr));gap:10px}
+.mPick {padding:14px;background:#0d1722e0;border-radius:12px;border:1px solid #264052;min-width:0}
+.mPick strong{font-size:16px;overflow-wrap:anywhere}
+.mPick .deskHead>b{font-size:16px}
+.mPick p{margin:5px 0;font-size:12px}
+.mPick .mScores{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}
+.mScores b{color:var(--mint);background:#12362e;padding:3px 8px;border-radius:6px;font-size:13px}
+.mScores b+b{background:#192d46;color:var(--blue)}
+.mScores b.alert{color:var(--amber);background:#423126}
+.mActions{display:flex;gap:8px;margin-top:10px}
+.mActions button{flex:1;border:1px solid #33465b;padding:10px 6px;color:#d0ddea;font-size:13px}
+.mActions .mRegister{color:var(--mint);border-color:#2c6657}
+.mActions button:hover{background:#203445}
+#mPaper{margin-top:13px;border-top:1px solid #284350;padding:12px 0 0}
+#mPaper>summary{cursor:pointer;font-weight:650;font-size:14px;color:#b9dad7}
+#mReport>p,#mLog p{margin-top:8px;font-size:13px}
+#mReport table{width:100%;border-collapse:collapse;font-size:13px}
+#mReport th,#mReport td{padding:6px 2px;text-align:right;border-bottom:1px solid var(--line)}
+#mReport th:first-child{text-align:left}
+#mReport th:last-child,#mReport td:last-child{color:var(--mint)}
+#mReport th{font-weight:600}
+#mLog details{padding:12px 0 0;font-size:13px}
+#mLog summary{cursor:pointer}
+#mCompareLink{margin:10px 0;color:var(--mint);border:1px solid #31594f;display:block;width:100%}
+#holdings .position .reclaim{color:#93c2ff;padding:8px 10px;background:#152943;border-radius:7px}
+#holdings .position .execWatch{color:var(--amber)}
+@media(max-width:640px){#mDesk{padding:13px}.mPick{padding:12px}#mTitle{font-size:17px}#mRules{padding:6px;font-size:12px}.mTitleLine{gap:6px}#mReport table{font-size:12px}}
+
+.bTag{color:var(--mint);font-weight:700;display:inline-block;margin-bottom:4px}
+#mRows .mHint{grid-column:1/-1;color:var(--sub);font-size:12px}
+.position strong{overflow-wrap:anywhere}
+#holdings .position .inline b{text-align:right}
+#mDesk,#mPaper,#bookView{scroll-margin-top:12px}
