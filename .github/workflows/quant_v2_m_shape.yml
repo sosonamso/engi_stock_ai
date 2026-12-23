@@ -33,7 +33,7 @@ jobs:
           KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
           PYTHONPATH: ${{ runner.temp }}/np
         run: /usr/bin/python3 -u m_shape_lab.py extract
-      - name: Fit shapes and evaluate held-out entries and exits
+      - name: Evaluate separate continuation and reversal scores
         env:
           PYTHONPATH: ${{ runner.temp }}/np
         run: /usr/bin/python3 -u m_shape_lab.py run

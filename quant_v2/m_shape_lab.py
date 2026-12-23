@@ -229,7 +229,7 @@ def main():
             strong=score>=cuts[cl]
             print('WEIGHTS',np.round(w,3).tolist(),flush=True)
     # Evaluation signals selected before looking at future coverage, including breaks.
-    base=np.flatnonzero(ok&(dates[day]>=CUT))
+    base=np.flatnonzero(ok&((dates[day]>=CUT)|(train&(cl==K-1))))
     old=np.zeros(len(day),bool)
     short=old.copy()
     bc=bars[bench,:,5] if bench>=0 else None
@@ -246,7 +246,7 @@ def main():
         prior=c[-21:-1]
         dd=1-(prior/np.maximum.accumulate(prior)).min()
         short[j]=(prior.max()<c[-1]<=prior.max()*1.05 and .10<=dd<=.25 and prior.argmax()<=15)
-        if m.first_cup(c):
+        if dates[t]>=CUT and m.first_cup(c):
             x=m.features(c,v[:,3],v[:,4],v[:,6])
             old[j]=x is not None and m.scores(x)[0]>=m.UP_CUT
     for yr in [0,2023,2024,2025,2026]:
@@ -254,9 +254,39 @@ def main():
         if yr:pop=pop&(dates[day]//10000==yr)
         for name,sub in [('all',pop),('top',pop&strong),('rest',pop&~strong)]:
             print('LIFT',yr,name,sub.sum(),(a[sub]>=.3).sum(),(a[sub]>=.5).sum(),(b[sub]>=1).sum())
+    # A separate conditional fit avoids applying rebound scores to breakout entries.
+    fast=short&(cl==K-1)
+    training=[]
+    for j in spaced(np.flatnonzero(fast&train),sid,day,20):
+        t=day[j]
+        zbar=bars[sid[j],t-59:t+21]
+        if zbar[60,3]==zbar[60,4] or not .72<zbar[60,2]/zbar[59,5]<=1.28:continue
+        px,take,flag=manage(zbar)
+        training.append((j,int(take>0),int(not take and px<=.9*zbar[60,2])))
+    ref=np.asarray(training,int)
+    if len(ref)<30:
+        print('Insufficient training events')
+        return
+    ix=ref[:,0]
+    f=feat[ix].astype(float)
+    center=f.mean(0)
+    scl=np.maximum(f.std(0),.01)
+    zf=np.clip((f-center)/scl,-3,3)
+    beta=np.linalg.solve(zf.T@zf+.2*len(ix)*np.eye(f.shape[1]),zf.T@(ref[:,1:]-ref[:,1:].mean(0)))
+    utility=beta[:,0]-beta[:,1]
+    cutoff=np.percentile(zf@utility,70)
+    select=np.zeros(len(day),bool)
+    select[fast]=np.clip((feat[fast]-center)/scl,-3,3)@utility>=cutoff
+    print('CONDITIONAL',len(ix),ref[:,1:].sum(0).tolist(),center.tolist(),scl.tolist(),beta.tolist(),float(cutoff))
+    short &= dates[day]>=CUT
+    fast &= dates[day]>=CUT
+    select &= dates[day]>=CUT
     # 2026 frozen M reference is retrospective; its parameters used 2023-25.
-    for name,mask in [('M',old),('B',short),('S',short&strong),('Mplus',old|(short&strong)),('Mscore',old&strong)]:
+    for name,mask in [('M',old),('B',short),('S',short&strong),('Mplus',old|(short&strong)),('Mscore',old&strong),
+                      ('fast',fast),('conditional',select),('plusFast',old|fast),
+                      ('plusConditional',old|select)]:
         rows=[]
+        feature_rows=[]
         for j in spaced(np.flatnonzero(mask),sid,day,20):
             t=day[j]
             v=bars[sid[j],t:t+21]
@@ -266,9 +296,15 @@ def main():
             if v[20,0]!=v[0,0]:ret[~np.isfinite(ret)|(v[1:,0]!=v[0,0])]=-.30
             exit_price,take,flag=manage(bars[sid[j],t-59:])
             managed=100*((.5*(exit_price+take) if take else exit_price)/v[1,2]-1)-.4
+            feature_rows.append(feat[j])
             rows.append((dates[t]//10000,ret.max()>=.30,ret.min()<=-.10,ret[-1]*100-.4,v[-1,0]!=v[0,0],managed,int(take>0),flag))
         if not rows:continue
         r=np.array(rows)
+        if name in ('fast','conditional'):
+            for g in (0,1):
+                sub=np.array(feature_rows)[r[:,6]==g]
+                if len(sub)>=10:
+                    print('BREAKOUT',name,g,len(sub),np.median(sub,0).tolist())
         for year in [0,2023,2024,2025,2026]:
             q=r if not year else r[r[:,0]==year]
             if len(q)<10:continue
