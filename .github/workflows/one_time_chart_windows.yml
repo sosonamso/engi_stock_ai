@@ -1,0 +1,201 @@
+name: One-time encrypted chart windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/one_time_chart_windows.yml']
+permissions:
+  contents: write
+jobs:
+  transfer:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.event.before == '9762b74903bbd7c5098167739d41a1659d995fd6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: quant_v2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 430509a42a5d9a1e9342205485e504f28f499063
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Prepare verified reader
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/req.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/np" -r "$RUNNER_TEMP/req.txt"
+          cat > "$RUNNER_TEMP/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEJzCCAo+gAwIBAgIUO+bBshA6EsKvVc5NwGSo+JWBm3cwDQYJKoZIhvcNAQEL
+          BQAwIzEhMB8GA1UEAwwYVGVtcG9yYXJ5IGNoYXJ0IGRlbGl2ZXJ5MB4XDTI2MTIy
+          MzIzNDQ1N1oXDTI2MTIyNjIzNDQ1N1owIzEhMB8GA1UEAwwYVGVtcG9yYXJ5IGNo
+          YXJ0IGRlbGl2ZXJ5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAiMB2
+          /BZ1DwxrTPI1opk3pyeMn3YFh+EJj23VjhPpWTsMGn/hVk5u2yD6KZyVaOObsZ78
+          WNcBKIPBOfQmZy05uRnMk/Z/zUq5TLske1eDc48L6Nn8PMw355lytInzkvKGTSrg
+          TJf7eY2pxc2CeGRrnJoo013yl/C/9wJqukzRXKRC24YQdQu9s53LG429P+625zI1
+          Hql9RcF+Wi4nNf4CFns69+K/K1wqAkWZx+YCDdEVmjYreMpHhedxudRtCE4NmFzX
+          ZQnVwYhSQUivCZdUMqny25HLaAOS1064u8h1YludiWlbGHJEJ4FCv3qA/dHk9myo
+          x7USHtLBZ6MM48RY+zZaM8bjaPRFeLPsCrRTgd4KkST8pX2/r//IDtgaJUMScLQn
+          y53umEN5p2Ygjr3NG8J+sOCIOESSEJG2B8Pwojs0GtnR8kiB/OAGH9hAmxWlpoi9
+          wdUiNy2tfA6limk65IVMbGqx5KRdznMe7WkZa0rOECGXsxRngzk3312/VhSbAgMB
+          AAGjUzBRMB0GA1UdDgQWBBSIXo/cmyEPnBP0oEc4hpuPeR32LTAfBgNVHSMEGDAW
+          gBSIXo/cmyEPnBP0oEc4hpuPeR32LTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBgQBLO8XiqUYYSo2jrrZKmbPoufJa7vj2gu1pL+fRgPxvTHzOrWRV
+          h+JMCHXqL1v0ai5FBwl8/9NDrCNRbnM60600TBbbkbklRBLodUR0sCMARylJIMd+
+          6AEiVgvMGmox1hdEeoW8DondFDc6ShdsRZdKPiuvDtbkpug3GXbTqxPQnfs0Nmhu
+          UGHx+WWjFNDAtjtrFWh6mDCnSOFaL0/g7O6X0ls5c+naHYhj3Pr2LVUDCFfStF34
+          Xrj0Hs7mwqccFHKykMIMMLdYcouh0p9nJJWm/9s+1Y7jhtp6u6rT3Nf9MiO6Xlb6
+          78ZEmiO4Q8pXB/jZAxPo6VQ/v9ZcTNukKtQcmjbDKI6dBIYhHG0+pehGT6OwmkVu
+          6BLf6QYMB9OaneGqNCM5CU8PDkXXqxBCnyH+LyWV95l9f1SQQJ2wQX9LsenEAxA+
+          WwfaA6KXTG3xPp/fNcrTPJxjddjnKAhdGnDgHYHZH9AF/JKTcpuD188sTcfIKcF0
+          PeTk/pTgasOExBY=
+          -----END CERTIFICATE-----
+          CERT
+          openssl x509 -in "$RUNNER_TEMP/recipient.crt" -checkend 600 -noout
+          printf '%s' 'preflight' | openssl cms -encrypt -binary -aes-256-gcm -outform DER -recip "$RUNNER_TEMP/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -out /dev/null
+      - name: Read existing snapshot and select only requested windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > window_export.py <<'PY'
+          """Private KRX inputs, aggregate diagnostics only. No changes to daily scans."""
+          import csv
+          import io
+          import os
+          import sys
+          import numpy as np
+          from numpy.lib.stride_tricks import sliding_window_view as windows
+          
+          K = 6
+          COLS = 'r5 r20 r60 sd20 squeeze vol5 turnover closepos distance upvol'.split()
+          START, CUT, END = 20161212, 20230101, 20261211
+          
+          
+          def extract():
+              import clean, rank_ic
+              from vault import Draft
+              ids, chunks, dates = {}, [], []
+          
+              labels = {}
+              def rows(day, payload, arr):
+                  if day < '20151001' or int(day)>END:
+                      return
+                  dates.append(int(day))
+                  reader = csv.reader(io.StringIO(payload.decode()))
+                  if next(reader) != clean.COLUMNS:
+                      raise ValueError('schema')
+                  today = []
+                  for r in reader:
+                      if r[12] != 'OK' or (r[13] not in clean.COMMON and r[2] != '069500'):
+                          continue
+                      k = (int(r[1]=='KOSDAQ'), r[2])
+                      hist = labels.setdefault(k, [])
+                      if not hist or hist[-1][1] != r[3]:
+                          hist.append((len(dates)-1, r[3]))
+                      today.append((ids.setdefault(k,len(ids)), int(r[16]),float(r[17]),
+                                    *map(int,r[4:9]), int(r[-1])))
+                  return np.array(today,dtype=float)
+          
+              for daypack in rank_ic.stream(Draft(),os.environ['KRX_TOKEN'].strip(),reader=rows):
+                  if daypack is not None:
+                      chunks.append(daypack)
+              if len(chunks)!=len(dates) or dates[-1]!=END or dates!=sorted(set(dates)):
+                  raise ValueError('calendar')
+              bars=np.full((len(ids),len(dates),8),np.nan)
+              for i,r in enumerate(chunks):
+                  bars[r[:,0].astype(int),i]=r[:,1:]
+              return bars, dates, list(ids), labels
+          
+          import gzip, json, hashlib
+          requested=set("""
+          03dd53f641b8c6db50c33824f40770ed35de7d679aece22c43cbcb94746d44ae
+          0c0fc9a812d215e1c5f77a5eebb77858ffbc09850d8a2cd5dd12b71665fd2630
+          0f8a800be45fea54bfcb855843f45b521e9aa5a5e5fe7c17bdc2733132943160
+          11d27729f2c5c99e548921c90fdf4f9ec41388ba5e6ee45938862d7d3364be65
+          1296869f166ac3d563449c1c801705771743a4b1ebf197dd4ed834a6bee03b28
+          1593bb6916653e40d819d29a286ce895bcacfdd955d905373041cf7662bf8564
+          16aa43d3c39f8bbb176bf9f32ab30e3c2315af8bdf44283634bb6019f123aba0
+          2b126c2e35ac6c50a6f782a0dcf20f3b4f86fae31be24c521c2466ec82b34e69
+          32b6b62653a20646b875c08a86541df7ae254c235cd43df4f99670c8d032241d
+          3c526fc527502ce0011cd2d63295f822c8301352365f71ba796a38693ab9ae4d
+          4e7e7e8e0bc3161e28dc650a9962d9bd19b41bf44e51750ef666a24c2227e954
+          5bfdf05b972de3ac30f2d1c69b649f3afc34b25967289657a7560f743f3e4dff
+          63df061eebebb9ab8286d80501983ceabdc9cb84ad56c85df7c05ff0aa51361c
+          6f01a9471cffd7d318c198a1a8a9ec7a399f7d405265a6eae2ec9ce5a047f299
+          6f46556410578348e3f7c9bc457932640923e9d80300b8cdc5751d2c889e3ec2
+          7700e64d435c61db7bd8423e19e2b2ff890a3573e90e59763a651f11253aeb13
+          78156f11213cdbe4a7cc7b7a7cc67a74d97aed60c4c95ad5cc979b561283c75b
+          88f1a80820541ab0b58a37b1f8770fad85b9c7b12f105d4b69759f4765ff26b6
+          9464bd0d7baafc95f1e080e549dbd36bc096a6d13c8dead747d3a481f9e065dc
+          9d3e690525bffa08dc288185dfe3f6e5b1ad24f2843c2c68d2085702f9e28995
+          ae8cf29a02332813f084b166cf61e9790a125f8f677bcfdaf1dc5416a8818262
+          b80e2d1c7c13bf21f2a1b449499bbce517147f9bbb65054c4cad24f9c3b65f12
+          b8b5f05b976e9b8fcfcd13336718b540ae2fd74675c1e3be05b53e3653452134
+          cb635e44b65cf898f77169b6406987a272b7c18a50f871abfc218cbee5e3fe75
+          d0eca2100bbf11bb9399f435427b14955a7d2403855d7b47009acc1518af4ece
+          dbd0a5db1499149e4947381153b3bd803a44188a6e19f9401e4338ca5bcb301c
+          f30491ea10dcbeaf56625a5e41315480b12be72a0d63c8a46a44b6832c678d0a
+          f3679f0ecb27173883fbabdd20b9073cfd2dd3bded2f674583dc48ec1a0590d1
+          fa1b8703fe91a8e04ed19dc03ff849ffa0d158bb19c8d1266c019a4c3ee3a919
+          fc125ba02604c06b5ccb4248e769f90e4e60b15acb133f956a21d372134cd56a
+          """.split())
+          def select(bars, dates, keys, labels):
+              chosen = {}
+              for sid, (a,key) in enumerate(zip(bars,keys)):
+                  close = a[:,1] * a[:,5]
+                  valid = np.isfinite(close)
+                  cents = np.rint(np.where(valid,close,0.0)*100).astype(np.int64).tolist()
+                  for j in np.flatnonzero(valid[:-60] & valid[20:-40] & valid[60:]):
+                      j=int(j)
+                      if j<159: continue
+                      tag = hashlib.sha256(f'R30v1/{sid}/{dates[j]}/{cents[j+20]}/{cents[j+60]}'.encode()).hexdigest()
+                      if tag not in requested: continue
+                      if tag in chosen: raise ValueError('duplicate')
+                      prices = []
+                      for k in range(j-100,j+61):
+                          factor=float(a[k,1])
+                          row = [float(x)*factor for x in a[k,2:6]] + [float(a[k,6])/factor]
+                          for n in (20,60):
+                              w=slice(k+1-n,k+1)
+                              good=valid[w].all() and (a[w,0]==a[k,0]).all() and (a[w,6]>0).all()
+                              row.append(float(close[w].mean()) if good else None)
+                          prices.append(row)
+                      name = next(v for t,v in reversed(labels[key]) if t<=j)
+                      chosen[tag]=dict(ticker=key[1],name=name,dates=dates[j-100:j+61],bars=prices)
+              return chosen
+          if __name__=='__main__':
+              data = select(*extract())
+              if len(requested)!=30 or set(data)!=requested: raise ValueError('selection mismatch')
+              with gzip.open(os.path.join(os.environ['RUNNER_TEMP'],'windows.gz'),'wb') as f:
+                  f.write(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode())
+              print('WINDOWS',len(data),flush=True)
+          PY
+          /usr/bin/python3 -u window_export.py > "$RUNNER_TEMP/window.log" 2>&1 || { echo 'Window selection failed'; exit 1; }
+          grep -E '^WINDOWS 30$' "$RUNNER_TEMP/window.log"
+      - name: Seal chart windows
+        run: |
+          set -euo pipefail
+          umask 077
+          test -s "$RUNNER_TEMP/windows.gz"
+          mkdir "$GITHUB_WORKSPACE/sealed"
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -recip "$RUNNER_TEMP/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/windows.gz" -out "$GITHUB_WORKSPACE/sealed/charts.cms"
+          test -s "$GITHUB_WORKSPACE/sealed/charts.cms"
+          test "$(stat -c %s "$GITHUB_WORKSPACE/sealed/charts.cms")" -le 2097152
+          rm -f -- "$RUNNER_TEMP/windows.gz" "$RUNNER_TEMP/window.log"
+      - name: Encrypted chart windows only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sealed-charts
+          path: sealed/charts.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Remove working files
+        if: always()
+        run: rm -f -- window_export.py "$RUNNER_TEMP/windows.gz" "$RUNNER_TEMP/window.log" "$RUNNER_TEMP/recipient.crt" "$GITHUB_WORKSPACE/sealed/charts.cms"
