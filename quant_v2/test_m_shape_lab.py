@@ -24,3 +24,41 @@ def run():
 
 if __name__=='__main__':
     run()
+
+def test_manage():
+    v=np.full((110,8),100.)
+    v[:,3]=110
+    v[:,4]=90
+    v[65,2]=95
+    assert lab.manage(v)==(95.,0.,0)
+    v[60,3]=131
+    v[61,5]=90
+    v[62,2]=85
+    assert lab.manage(v)==(85.,130.,0)
+
+if __name__=='__main__':
+    test_manage()
+
+def test_reader():
+    import os,sys,tempfile
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    fields=['d']*26
+    def stream(store,key,reader):
+        for d in ['20140101','20261209','20261211','20261214']:
+            v=[d,'KOSDAQ','123456','test',*['1']*8,'OK','COMMON','0','0',d,'1',*['1']*8]
+            yield reader(d,(','.join(fields)+chr(10)+",".join(v)).encode(),None)
+    mods={'clean':SimpleNamespace(COLUMNS=fields,COMMON=['COMMON']),
+          'vault':SimpleNamespace(Draft=object),'rank_ic':SimpleNamespace(stream=stream)}
+    cwd=os.getcwd()
+    with tempfile.TemporaryDirectory() as path,patch.dict(sys.modules,mods),patch.dict(os.environ,KRX_TOKEN='fixture'):
+        try:
+            os.chdir(path)
+            lab.extract()
+            assert np.load('shape-bars.npy').shape==(1,2,8)
+            assert np.load('shape-index.npz')['dates'].tolist()==[20261209,20261211]
+        finally:
+            os.chdir(cwd)
+
+if __name__=='__main__':
+    test_reader()

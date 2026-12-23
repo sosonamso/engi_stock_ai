@@ -19,6 +19,7 @@ def extract():
     def rows(day, payload, arr):
         if day < '20151001' or int(day)>END:
             return
+        dates.append(int(day))
         reader = csv.reader(io.StringIO(payload.decode()))
         if next(reader) != clean.COLUMNS:
             raise ValueError('schema')
@@ -41,7 +42,7 @@ def extract():
         bars[r[:,0].astype(int),i]=r[:,1:]
     np.save('shape-bars.npy',bars)
     np.savez('shape-index.npz',dates=dates,market=[k[0] for k in ids],
-             bench=ids[(0,'069500')])
+             bench=ids.get((0,'069500'),-1))
     print('ARCHIVE',len(dates),len(ids),flush=True)
 
 
@@ -133,6 +134,39 @@ def report(label,pairs,cluster,feat):
               (np.median(w,0),np.median(l,0),((w>l)+.5*(w==l)).mean(0))])
 
 
+def manage(v):
+    # Entry fixed on first bar after D. Half at +30%, rest after a close below SMA60.
+    # Never mark a missing quote as an executable exit.
+    opening=v[60,2]
+    take=0.
+    pending=False
+    weak=False
+    last=v[59,5]
+    for i in range(60,len(v)):
+        seg,f,op,hi,lo,c,vol,_=v[i]
+        if seg!=v[59,0] or f!=v[59,1] or not vol>0:
+            return .7*last, take, 1
+        age=i-59
+        locked=hi==lo and hi<=.72*last
+        last=c
+        if pending:
+            if locked:continue
+            return op,take,0
+        if not take:
+            if not locked and hi>=1.3*opening:
+                take=max(op,1.3*opening)
+            else:
+                if age==3:weak=c<=opening
+                if age>=20:
+                    if locked:pending=True
+                    else:return c,0.,0
+                elif c<=.9*opening or (age==5 and weak and c<=opening):
+                    pending=True
+                continue
+        pending=c<v[i-59:i+1,5].mean()
+    return last,take,2
+
+
 def main():
     import m_candidates as m
     z=np.load('shape-index.npz')
@@ -198,10 +232,13 @@ def main():
     base=np.flatnonzero(ok&(dates[day]>=CUT))
     old=np.zeros(len(day),bool)
     short=old.copy()
-    bc=bars[bench,:,5]
+    bc=bars[bench,:,5] if bench>=0 else None
+    print('BENCHMARK','present' if bench>=0 else 'missing')
+    print('PARAMS',med.tolist(),scale.tolist(),cuts.tolist(),w.tolist(),centers.tolist(),flush=True)
     for j in base:
         t=day[j]
-        if t<251 or not (bc[t]>=.85*bc[t-19] and bc[t]>=.90*bc[t-59]):continue
+        if t<251:continue
+        if bc is not None and np.isfinite(bc[t-59:t+1]).all() and (bc[t]<.85*bc[t-19] or bc[t]<.90*bc[t-59]):continue
         v=bars[sid[j],max(t-266,0):t+1]
         if v[-252,0]!=v[-1,0] or v[-252,1]!=v[-1,1]:continue
         c=v[:,5]
@@ -227,12 +264,18 @@ def main():
             p=v[1,2]*v[1,1]
             ret=v[1:,5]*v[1:,1]/p-1
             if v[20,0]!=v[0,0]:ret[~np.isfinite(ret)|(v[1:,0]!=v[0,0])]=-.30
-            rows.append((dates[t]//10000,ret.max()>=.30,ret.min()<=-.10,ret[-1]*100-.4,v[-1,0]!=v[0,0]))
+            exit_price,take,flag=manage(bars[sid[j],t-59:])
+            managed=100*((.5*(exit_price+take) if take else exit_price)/v[1,2]-1)-.4
+            rows.append((dates[t]//10000,ret.max()>=.30,ret.min()<=-.10,ret[-1]*100-.4,v[-1,0]!=v[0,0],managed,int(take>0),flag))
         if not rows:continue
         r=np.array(rows)
         for year in [0,2023,2024,2025,2026]:
             q=r if not year else r[r[:,0]==year]
             if len(q)<10:continue
+            u=q[:,5]
+            print('EXIT',name,year,len(u),int(q[:,6].sum()),int((u>0).sum()),
+                  *np.round([u.mean(),np.median(u),u[u>0].mean()/abs(u[u<0].mean()),np.sort(u)[:-2].mean()],3),
+                  int((q[:,7]==1).sum()),int((q[:,7]==2).sum()),flush=True)
             u=q[:,3]
             print('MODEL',name,year,len(u),int(q[:,1].sum()),int(q[:,2].sum()),int((u>0).sum()),
                   *np.round([u.mean(),np.median(u),u[u>0].mean()/abs(u[u<0].mean()),np.sort(u)[:-2].mean()],3),
