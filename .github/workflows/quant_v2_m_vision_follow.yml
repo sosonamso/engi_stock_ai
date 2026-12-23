@@ -1,0 +1,43 @@
+name: M Vision selection and masked patterns
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_m_vision_follow.yml']
+permissions:
+  contents: write
+jobs:
+  compare:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: quant_v2
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Check feature timing and matching
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/req.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/np" -r "$RUNNER_TEMP/req.txt"
+          PYTHONPATH="$RUNNER_TEMP/np" /usr/bin/python3 test_m_shape_lab.py
+      - name: Restore verified common stock panel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/np
+        run: /usr/bin/python3 -u m_shape_lab.py extract
+      - name: Evaluate selection and masked patterns
+        env:
+          JAX_PLATFORMS: cpu
+        run: |
+          /usr/bin/python3 -m pip install -q --disable-pip-version-check --target "$RUNNER_TEMP/vision" --only-binary=:all: numpy==2.2.6 scipy==1.16.1 jax==0.7.1 jaxlib==0.7.1 ml_dtypes==0.5.3 opt_einsum==3.4.0
+          PYTHONPATH="$RUNNER_TEMP/vision" /usr/bin/python3 -u m_vision_follow.py
+      - name: Remove temporary panel
+        if: always()
+        run: rm -f -- shape-bars.npy shape-index.npz
