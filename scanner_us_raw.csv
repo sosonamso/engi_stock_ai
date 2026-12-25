@@ -1,29 +1,24 @@
 ﻿date,ticker,name,exchange,sector,cap,entry,pivot,cup_depth,handle_depth,cup_days,handle_days,cup_start,cup_end,vol_ratio,rs,score,rf_score,pct_from_pivot,safety
-2026-12-23,ADP,Automatic Data Processing Inc,NASDAQ,Technology,LargeCap,312.5,321.89,42.2,6.6,379,11,2025-06-06,2026-12-09,1.26,27.9,72,,-2.9,safe
-2026-12-23,EXLS,ExlService Holdings Inc,NASDAQ,Technology,MidCap,44.88,45.97,46.2,7.8,393,14,2025-05-13,2026-12-04,1.0,34.1,72,,-2.4,safe
-2026-12-23,GEN,Gen Digital Inc.,NASDAQ,Technology,LargeCap,32.23,32.81,44.4,7.4,332,12,2025-08-13,2026-12-08,0.98,41.1,72,,-1.8,safe
-2026-12-23,PCTY,Paylocity Holdng,NASDAQ,Technology,MidCap,177.0,188.49,47.9,9.2,367,12,2025-06-24,2026-12-08,0.85,35.5,72,,-6.1,safe
-2026-12-23,TGLS,Tecnoglass Inc,NYSE,Basic Materials,MidCap,55.28,59.35,46.4,8.6,282,19,2025-10-14,2026-11-27,0.58,32.5,72,,-6.9,safe
-2026-12-23,BEKE,Ke Holdings Inc,NYSE,Real Estate,LargeCap,18.9,19.16,29.5,5.9,397,9,2025-05-14,2026-12-11,1.06,18.8,71,,-1.4,safe
-2026-12-23,CSL,Carlisle Companies Incorporated,NYSE,Industrials,LargeCap,401.85,420.86,27.7,6.3,390,14,2025-05-16,2026-12-04,1.33,16.2,71,,-4.5,safe
-2026-12-23,KNSL,Kinsale Capital Group Inc,NYSE,Financial Services,MidCap,404.02,416.51,27.3,6.0,233,20,2025-12-22,2026-11-25,1.23,15.6,71,,-3.0,safe
-2026-12-23,MRSH,"Marsh & McLennan Companies, Inc.",NYSE,Financial Services,LargeCap,211.73,218.04,31.1,5.7,391,19,2025-05-08,2026-11-27,1.03,19.3,71,,-2.9,safe
-2026-12-23,WTW,Willis Towers Watson PLC,NASDAQ,Financial Services,LargeCap,350.1,360.07,30.8,6.7,294,12,2025-10-07,2026-12-08,1.04,17.1,71,,-2.8,safe
-2026-12-23,HNI,HNI Corp,NYSE,Consumer Cyclical,MidCap,50.03,51.5,44.2,6.5,357,11,2025-07-10,2026-12-09,1.95,17.4,69,,-2.9,safe
-2026-12-23,AJG,Arthur J Gallagher & Co,NYSE,Financial Services,LargeCap,282.68,292.5,39.1,6.7,338,19,2025-07-25,2026-11-27,0.85,20.3,67,,-3.4,safe
-2026-12-23,GNE,Genie Energy Ltd,NYSE,Utilities,SmallCap,18.44,19.79,37.0,6.8,346,5,2025-08-04,2026-12-17,0.97,22.5,67,,-6.8,safe
-2026-12-23,IRON,Disc Medicine Inc.,NASDAQ,Healthcare,MidCap,82.77,89.95,37.8,8.9,273,19,2025-10-27,2026-11-27,1.0,18.0,67,,-8.0,caution
-2026-12-23,SONY,Sony Group Corp,NYSE,Technology,LargeCap,26.38,28.49,30.5,13.5,322,20,2025-08-15,2026-11-25,0.8,16.0,66,,-7.4,caution
-2026-12-23,VERX,Vertex,NASDAQ,Technology,SmallCap,17.05,18.95,46.6,12.2,251,20,2025-11-25,2026-11-25,0.72,33.7,66,,-10.0,danger
-2026-12-23,SPOT,Spotify Technology SA,NYSE,Communication Services,LargeCap,612.74,648.36,37.2,10.2,400,11,2025-05-07,2026-12-09,1.01,19.1,65,,-5.5,safe
-2026-12-23,RELX,Relx PLC ADR,NYSE,Industrials,LargeCap,42.43,43.24,41.4,5.6,316,11,2025-09-08,2026-12-09,0.9,22.4,64,,-1.9,safe
-2026-12-23,RYAN,Ryan Specialty Group Holdings Inc,NYSE,Financial Services,MidCap,46.49,50.3,44.5,9.9,225,19,2026-01-06,2026-11-27,0.86,16.8,64,,-7.6,caution
-2026-12-23,CVCO,Cavco Industries Inc,NASDAQ,Consumer Cyclical,MidCap,652.51,710.08,34.7,9.2,217,19,2026-01-16,2026-11-27,0.94,14.8,63,,-8.1,caution
-2026-12-23,GIB,CGI Inc,NYSE,Technology,LargeCap,84.23,87.3,33.1,5.9,296,12,2025-10-03,2026-12-08,0.82,14.7,63,,-3.5,safe
-2026-12-23,VVV,Valvoline Inc,NYSE,Consumer Cyclical,MidCap,37.31,39.52,33.0,7.4,359,13,2025-07-03,2026-12-07,0.85,14.3,63,,-5.6,safe
-2026-12-23,ZBH,Zimmer Biomet Holdings Inc,NYSE,Healthcare,LargeCap,106.03,110.43,26.1,6.8,318,19,2025-08-22,2026-11-27,0.93,14.5,63,,-4.0,safe
-2026-12-23,G,Genpact Limited,NYSE,Technology,MidCap,43.17,46.29,44.6,10.9,400,12,2025-05-06,2026-12-08,1.11,21.1,61,,-6.7,safe
-2026-12-23,BRO,Brown & Brown Inc,NYSE,Financial Services,LargeCap,73.06,78.43,32.6,9.0,257,20,2025-11-17,2026-11-25,1.02,9.2,55,,-6.8,safe
-2026-12-23,IBM,International Business Machines,NYSE,Technology,MegaCap,280.08,286.19,30.2,7.2,363,12,2025-06-30,2026-12-08,1.39,9.6,55,,-2.1,safe
-2026-12-23,SKY,Skyline Corporation,NYSE,Consumer Cyclical,MidCap,92.49,99.49,33.1,7.2,228,9,2026-01-15,2026-12-11,0.82,7.3,55,,-7.0,caution
-2026-12-23,BMI,Badger Meter Inc,NYSE,Technology,MidCap,158.98,170.1,34.7,11.0,212,19,2026-01-26,2026-11-27,0.87,7.9,52,,-6.5,safe
+2026-12-24,ADP,Automatic Data Processing Inc,NASDAQ,Technology,LargeCap,317.59,321.89,42.2,6.6,379,12,2025-06-06,2026-12-09,1.13,29.5,72,,-1.3,safe
+2026-12-24,EXLS,ExlService Holdings Inc,NASDAQ,Technology,MidCap,45.45,45.97,46.2,7.8,393,15,2025-05-13,2026-12-04,0.99,36.1,72,,-1.1,safe
+2026-12-24,PCTY,Paylocity Holdng,NASDAQ,Technology,MidCap,179.19,188.49,47.9,9.2,367,13,2025-06-24,2026-12-08,0.77,38.2,72,,-4.9,safe
+2026-12-24,TGLS,Tecnoglass Inc,NYSE,Basic Materials,MidCap,56.13,59.35,46.4,8.6,282,20,2025-10-14,2026-11-27,0.4,33.8,72,,-5.4,safe
+2026-12-24,BEKE,Ke Holdings Inc,NYSE,Real Estate,LargeCap,19.05,19.16,29.5,5.9,397,10,2025-05-14,2026-12-11,0.82,16.3,71,,-0.6,safe
+2026-12-24,CSL,Carlisle Companies Incorporated,NYSE,Industrials,LargeCap,399.68,420.86,27.7,6.3,390,15,2025-05-16,2026-12-04,1.16,15.3,71,,-5.0,safe
+2026-12-24,GIB,CGI Inc,NYSE,Technology,LargeCap,85.78,87.3,33.1,5.9,296,13,2025-10-03,2026-12-08,0.7,16.6,71,,-1.7,safe
+2026-12-24,MRSH,"Marsh & McLennan Companies, Inc.",NYSE,Financial Services,LargeCap,214.29,218.04,31.1,5.7,391,20,2025-05-08,2026-11-27,0.87,21.2,71,,-1.7,safe
+2026-12-24,WTW,Willis Towers Watson PLC,NASDAQ,Financial Services,LargeCap,355.69,360.07,30.8,6.7,294,13,2025-10-07,2026-12-08,0.83,18.6,71,,-1.2,safe
+2026-12-24,AJG,Arthur J Gallagher & Co,NYSE,Financial Services,LargeCap,286.67,292.5,39.1,6.7,338,20,2025-07-25,2026-11-27,0.72,21.4,67,,-2.0,safe
+2026-12-24,GNE,Genie Energy Ltd,NYSE,Utilities,SmallCap,18.65,19.79,37.0,6.8,346,6,2025-08-04,2026-12-17,0.72,22.9,67,,-5.8,safe
+2026-12-24,IRON,Disc Medicine Inc.,NASDAQ,Healthcare,MidCap,83.01,89.95,37.8,8.9,273,20,2025-10-27,2026-11-27,0.84,18.3,67,,-7.7,caution
+2026-12-24,SPOT,Spotify Technology SA,NYSE,Communication Services,LargeCap,621.6,648.36,37.2,10.2,400,12,2025-05-07,2026-12-09,0.68,20.9,65,,-4.1,safe
+2026-12-24,HNI,HNI Corp,NYSE,Consumer Cyclical,MidCap,50.63,51.5,44.2,6.5,357,12,2025-07-10,2026-12-09,1.42,18.5,64,,-1.7,safe
+2026-12-24,RELX,Relx PLC ADR,NYSE,Industrials,LargeCap,42.88,43.24,41.4,5.6,316,12,2025-09-08,2026-12-09,0.83,23.5,64,,-0.8,safe
+2026-12-24,RYAN,Ryan Specialty Group Holdings Inc,NYSE,Financial Services,MidCap,46.91,50.3,44.5,9.9,225,20,2026-01-06,2026-11-27,0.75,17.4,64,,-6.7,safe
+2026-12-24,CVCO,Cavco Industries Inc,NASDAQ,Consumer Cyclical,MidCap,654.67,710.08,34.7,9.2,217,20,2026-01-16,2026-11-27,0.88,14.6,63,,-7.8,caution
+2026-12-24,IBM,International Business Machines,NYSE,Technology,MegaCap,284.53,286.19,30.2,7.2,363,13,2025-06-30,2026-12-08,1.18,11.4,63,,-0.6,safe
+2026-12-24,VVV,Valvoline Inc,NYSE,Consumer Cyclical,MidCap,37.03,39.52,33.0,7.4,359,14,2025-07-03,2026-12-07,0.8,13.8,63,,-6.3,safe
+2026-12-24,ZBH,Zimmer Biomet Holdings Inc,NYSE,Healthcare,LargeCap,106.63,110.43,26.1,6.8,318,20,2025-08-22,2026-11-27,0.85,14.2,63,,-3.4,safe
+2026-12-24,G,Genpact Limited,NYSE,Technology,MidCap,43.35,46.29,44.6,10.9,400,13,2025-05-06,2026-12-08,0.95,22.6,61,,-6.4,safe
+2026-12-24,SKY,Skyline Corporation,NYSE,Consumer Cyclical,MidCap,93.2,99.49,33.1,7.2,228,10,2026-01-15,2026-12-11,0.74,8.3,55,,-6.3,safe
+2026-12-24,BMI,Badger Meter Inc,NYSE,Technology,MidCap,159.41,170.1,34.7,11.0,212,20,2026-01-26,2026-11-27,0.8,9.3,52,,-6.3,safe
