@@ -537,6 +537,7 @@ if __name__ == "__main__":
             "vol_ratio": r["vr"], "rs": r["rs"],
             "score": r["score"], "rf_score": r.get("rf_score"),
             "pct_from_pivot": r["pct_from_pivot"], "safety": r["safety"],
+            "watching": r["watching"],
         })
 
     pd.DataFrame(rows if rows else []).to_csv(

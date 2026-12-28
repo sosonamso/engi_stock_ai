@@ -182,10 +182,23 @@ function rsBar(rs) {
   return '<div class="rs-row"><span class="rs-label">RS</span><div class="rs-bar"><div class="rs-fill ' + (rs<0?'neg':'') + '" style="width:'+pct+'%"></div></div><span class="rs-value '+cls+'">'+(rs>=0?'+':'')+rs+'%</span></div>';
 }
 
+// Missing or contradictory status must never be treated as a buy signal.
+function scannerStatus(r) {
+  const bool = v => {
+    const s = String(v ?? '').trim().toLowerCase();
+    return s === 'true' ? true : s === 'false' ? false : null;
+  };
+  const watch = bool(r.watching), signal = bool(r.signal);
+  if (watch === null) return 'unknown';
+  if (r.signal !== undefined && String(r.signal).trim() !== '' &&
+      (signal === null || signal === watch)) return 'unknown';
+  return watch ? 'watch' : 'buy';
+}
+
 function makeCard(r, market) {
   const g = grade(r.score);
   const isKR = market === 'kr';
-  const isWatching = r.watching === 'True' || r.watching === true;
+  const status = scannerStatus(r);
   const cur = parseFloat(r.entry||r.cur||0);
   const pivot = parseFloat(r.pivot||0);
   const pct = pivot>0 ? ((pivot/cur-1)*100).toFixed(1) : null;
@@ -193,7 +206,7 @@ function makeCard(r, market) {
   const sector = (!r.sector||r.sector==='nan'||r.sector==='기타') ? '' : r.sector;
   const mktTag = r.market==='KOSPI'?'<span class="tag" style="background:rgba(56,189,248,0.1);color:#38bdf8">코스피</span>':r.market==='KOSDAQ'?'<span class="tag" style="background:rgba(110,231,183,0.1);color:#6ee7b7">코스닥</span>':'';
   const safetyTag = safety==='safe'?'<span class="tag safe">안전</span>':safety==='caution'?'<span class="tag caution">주의</span>':safety==='danger'?'<span class="tag danger">위험</span>':'';
-  const watchTag = isWatching?'<span class="tag" style="background:rgba(251,191,36,0.1);color:#fbbf24">⏳ 대기중</span>':'<span class="tag" style="background:rgba(110,231,183,0.1);color:#6ee7b7">🎯 매수구간</span>';
+  const watchTag = status==='watch'?'<span class="tag" style="background:rgba(251,191,36,0.1);color:#fbbf24">⏳ 대기중</span>':status==='buy'?'<span class="tag" style="background:rgba(110,231,183,0.1);color:#6ee7b7">🎯 매수구간</span>':'<span class="tag" style="color:var(--text3)">상태 미확인</span>';
   const rfScore = r.rf_score||r.lgbm_score;
   const rfStr = rfScore&&rfScore!==''&&rfScore!=='None'?'<div class="rf-score">🌲 '+parseFloat(rfScore).toFixed(3)+'</div>':'';
   const cupDate = r.cup_start&&r.cup_start!==''?'<div class="cup-date">📅 컵 '+r.cup_start+' ~ '+r.cup_end+'</div>':'';
@@ -212,19 +225,21 @@ function renderPanel(data, containerId, market, noDataMsg) {
     el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">'+noDataMsg+'</div><div class="empty-desc">시장 조건이 충족되지 않았거나<br>데이터가 아직 없어요.</div></div>';
     return;
   }
-  const signals = data.filter(r => r.watching!=='True'&&r.watching!==true);
-  const watching = data.filter(r => r.watching==='True'||r.watching===true);
+  const signals = data.filter(r => scannerStatus(r)==='buy');
+  const watching = data.filter(r => scannerStatus(r)==='watch');
+  const unknown = data.filter(r => scannerStatus(r)==='unknown');
   const sortFn = (a,b) => {
     const ra = parseFloat(a.rf_score||a.lgbm_score||0);
     const rb = parseFloat(b.rf_score||b.lgbm_score||0);
     if(ra!==rb) return rb-ra;
     return parseFloat(b.score||0)-parseFloat(a.score||0);
   };
-  signals.sort(sortFn); watching.sort(sortFn);
+  signals.sort(sortFn); watching.sort(sortFn); unknown.sort(sortFn);
   const mktLabel = market==='us'?'미장':'국장';
   let html = '';
   if(signals.length>0) html += '<div class="section-header"><span class="section-title">🎯 '+mktLabel+' 매수구간</span><span class="count-badge">'+signals.length+'건</span></div>'+signals.map(r=>makeCard(r,market)).join('');
   if(watching.length>0) html += '<div class="section-header" style="margin-top:16px"><span class="section-title">⏳ '+mktLabel+' 대기중</span><span class="count-badge">'+watching.length+'건</span></div>'+watching.map(r=>makeCard(r,market)).join('');
+  if(unknown.length>0) html += '<div class="section-header" style="margin-top:16px"><span class="section-title">'+mktLabel+' 상태 미확인</span><span class="count-badge">'+unknown.length+'건</span></div>'+unknown.map(r=>makeCard(r,market)).join('');
   if(!html) html = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">'+noDataMsg+'</div><div class="empty-desc">시장 조건이 충족되지 않았거나<br>데이터가 아직 없어요.</div></div>';
   el.innerHTML = html;
 }
