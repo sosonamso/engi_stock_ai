@@ -213,6 +213,111 @@
     if(!count)days.append(el('p','기록된 모의 체결이 없습니다.'));
     log.append(days);
   }
+  // Read-only reference. No chart, holding or private key leaves this browser.
+  let review=null, reviewPending=null, reviewChecked=0;
+  const reviewVersion='engistock.review.1';
+  const reviewRate=(n,d)=>(100*n/d).toFixed(1)+'%';
+  function readStats(item,d){
+    const vector=(v,n,max=1000000)=>Array.isArray(v)&&v.length===n&&
+      v.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=max);
+    if(d?.version!==reviewVersion||d.version!==item.version||d.date!==item.date||d.edition!==item.edition||
+       !Array.isArray(d.cup)||d.cup.length!==3||!d.cup.every(v=>vector(v,4)&&v[0]>=20&&v[0]>=v[1]&&v[1]>=v[2]&&v[2]>=v[3]&&v[2]>0)||
+       !Array.isArray(d.touch)||d.touch.length!==3||!d.touch.every(v=>vector(v,5)&&v[0]>=20&&v[0]===v[1]+v[2]+v[3]&&v[4]<=v[2])||
+       d.touch[0].some((n,i)=>n!==d.touch[1][i]+d.touch[2][i])||
+       !vector(d.pair,4)||!d.pair[0]||d.pair[2]>d.pair[1]||d.pair[1]>d.pair[3]||d.pair[3]>10000)throw Error();
+    return d;
+  }
+  async function openStats(k,item,who,asOf){
+    if(!item||item.version!==reviewVersion||item.recipient!==who||!/^20\d{6}$/.test(item.date)||
+       item.date>asOf||!/^20\d{8}$/.test(item.edition)||item.edition.slice(0,8)<item.date||
+       typeof item.packet!=='string'||item.packet.length!==6012)throw Error();
+    const bytes=Uint8Array.from(atob(item.packet),c=>c.charCodeAt(0));
+    if(bytes.length!==4508)throw Error();
+    const aes=await crypto.subtle.unwrapKey('raw',bytes.slice(0,384),k,{name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(384,396),
+      additionalData:new TextEncoder().encode('EngiStock/Review/1')},aes,bytes.slice(396));
+    const len=new DataView(raw).getUint32(0);
+    if(raw.byteLength!==4096||len>4092||len<20)throw Error();
+    return readStats(item, JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw.slice(4,4+len))));
+  }
+  function reviewBlock(title){
+    const node=el('details','','studyRef');
+    node.append(el('summary',title));return node;
+  }
+  function showStats(){
+    const root=$('reviewHub');
+    root.hidden=true;root.replaceChildren();
+    if(!review||demo)return;
+    const box=reviewBlock('돌파 연구 결과  ·  '+fmt(review.date)+'까지');
+    const [n,f,tr,hit]=review.cup[0], [p,match,lo,hi]=review.pair;
+    const title=(s)=>box.append(el('strong',s));
+    title('컵앤핸들  ·  M60 피벗 돌파 모의 거래');
+    box.append(row('5거래일 내 돌파',won(f)+' / '+won(n)+'건'),
+      row('매도 전 +30% 도달',won(hit)+' / '+won(tr)+'건'),
+      el('p','돌파 주문을 가정하고 중복 체결을 제외했습니다. 기존 시가 진입 모의계좌와 조건이 다릅니다.'));
+    title('별도 연구 M  ·  20일 고점 기준');
+    box.append(el('p','변동폭과 피벗 거리가 비슷한 성공·실패 '+won(p)+'쌍에서 봉 모델이 성공 쪽을 높게 평가한 비율은 '+
+      reviewRate(match,10000)+'입니다. 95% 구간 '+reviewRate(lo,10000)+'~'+reviewRate(hi,10000)+'로 우위가 불확실합니다.'));
+    title('장중 처음 +10%에 닿은 날의 종가');
+    for(const i of [1,2]){
+      const [count,up,back]=review.touch[i];
+      box.append(row(i===1?'종가 +10% 이상':'종가 0% 초과~+10% 미만',reviewRate(up,count)),
+        el('p',won(count)+'건 중 +30% 먼저 '+won(up)+'건 · 매수가 먼저 '+won(back)+'건'));
+    }
+    box.append(el('p','다음 날부터 매수 후 60거래일까지 비교했습니다. 어느 쪽에도 닿지 않은 거래도 분모에 포함합니다.'),
+      el('small','2022년 이후 과거 표본 · 실시간 예측이나 추가 매도 신호로 사용하지 않습니다.'));
+    root.append(box);root.hidden=false;
+  }
+  async function fetchStats(){
+    const d=data,k=key,who=packet?.recipient;
+    if(!d||!k||!who||demo||reviewPending===d||Date.now()-reviewChecked<300000)return;
+    reviewPending=d;
+    try{
+      let result;
+      for(const url of ['https://raw.githubusercontent.com/'+ROOT+'/main/review-latest.json?t='+Date.now(),'./review-latest.json']){
+        try{
+          const res=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
+          if(!res.ok)continue;
+          const raw=await res.text();if(raw.length>6600)continue;
+          result=await openStats(k,JSON.parse(raw),who,d.date);
+          break;
+        }catch{}
+      }
+      if(d!==data||k!==key||demo||who!==packet?.recipient)return;
+      reviewChecked=Date.now();
+      if(!result||review&&result.edition<=review.edition)return;
+      review=result;
+      showStats();mDisplayKey='';status();book();
+    }catch{}finally{if(reviewPending===d)reviewPending=null}
+  }
+  function candidateReference(s){
+    const gap=(s.pivot-s.close)*100;
+    const i=gap>0&&gap<=s.pivot?1:gap>s.pivot&&gap<=3*s.pivot?2:0;
+    if(!i)return el('p','해당 피벗 거리의 비교 표본 부족','studyEmpty');
+    const [n,b,tr,h]=review.cup[i];
+    const box=reviewBlock('유사 거리의 컵 돌파 기록  ·  '+n+'건');
+    box.append(el('p','종가가 피벗보다 '+(i===1?'0% 초과~1% 이하':'1% 초과~3% 이하')+' 낮았던 신호'),
+      row('5일 내 돌파',b+' / '+n+'건'),row('매도 전 +30%',h+' / '+tr+'건'),
+      el('p','중복 체결 제외 · 돌파 주문 가정 · 표본이 작아 참고용입니다.'));
+    return box;
+  }
+  function holdingReference(t,bars){
+    const start=bars.findIndex(b=>b[0]===X.ymd(t.bought));
+    if(start<0)return null;
+    const history=bars.slice(start,start+61);
+    const first=history.findIndex(b=>b[1]*10>=t.cost*11);
+    if(first<0||first>=60)return null;
+    const [date,high,,cl]=history[first];
+    if(first===0&&!t.atOpen&&cl*10<t.cost*11)return el('p','매수일 +10% 고가의 체결 전후 순서가 불분명해 비교를 생략합니다.','studyEmpty');
+    if(high*10>=t.cost*13||cl<=t.cost||history.slice(0,first+1).some(b=>b[2]*100<=88*t.cost))return null;
+    const v=review.touch[cl*10>=11*t.cost?1:2];
+    const box=reviewBlock('첫 +10% 도달  ·  '+short(date)+' 종가 '+change(cl/t.cost-1));
+    box.append(el('p','같은 종가 구간의 연구용 M 사례 '+won(v[0])+'건'),
+      row('매수가 복귀 전 +30%',won(v[1])+'건 · '+reviewRate(v[1],v[0])),
+      row('매수가 먼저 복귀',won(v[2])+'건 · '+reviewRate(v[2],v[0])),
+      el('p','다음 날부터 매수 후 60거래일까지 · M60과 다른 과거 표본입니다. 매도 기준은 유지됩니다.'));
+    return box;
+  }
   let mDisplayKey='';
   function showM(stale,expired){
     const j=paper?.m,a=j?.next,d=data.latest;
@@ -244,6 +349,7 @@
       });register.className='mRegister';controls.append(chart,register);
       box.append(hdr,el('p',s.market+' · '+s.code+(held?' · 보유 중':'')+' · 컵 '+s.cupDays+'일 · 핸들 '+s.handleDays+'일'),
         scores,el('p','피벗 '+money(s.pivot)+' · 피벗 대비 '+change(s.close/s.pivot-1)),controls);
+      if(review&&!demo){box.insertBefore(candidateReference(s),controls)}
       rows.append(box);
     }
     if(a.items.length)rows.append(el('p','점수는 실제 확률이 아닙니다. 시가가 전일 종가 대비 −28% 이하 또는 +28% 초과면 모의 진입에서 제외합니다.','mHint'));
@@ -399,6 +505,8 @@
   function display(d){
     $('chart').close();
     const initial=!data;
+    review=null;reviewChecked=0;
+    $('reviewHub').hidden=true;$('reviewHub').replaceChildren();
     data=d;paper=demo?{...demoPaper(d),m:mDemo(d)}:null;
     mDisplayKey='';
     comparison?.swap(demo);
@@ -406,6 +514,7 @@
     text('paperBadge','');text('paperState','모의 기록 확인 중…');
     $('paperPicks').replaceChildren();$('paperLog').replaceChildren();
     if(paper)renderLedger();else fetchPaper();
+    if(!demo)fetchStats();
     $('gate').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('demo').hidden=!demo;
     text('exit',demo?'예시 닫기':'잠그기');
     const a=d.latest;
@@ -985,6 +1094,9 @@ const ExitDesk = (() => {
       else if(!m&&(!a?.[1]||prior!==null&&prior<=-10||a[1][1]<0))check=notice(!a?.[1]?'B 순위·표본 확인':prior<=-10?'점수 10점 이상 하락 · 조건 재점검':'유사 신호 평균 음수 · 조건 재점검');
       else addText(p,r.touch?'기록한 수량 반영 · 추가 청산 조건 미충족':'추가 매도 조건 미충족','execOk');
     }
+    if(m&&review&&!demo&&!r.finish&&!r.touch){
+      const ref=holdingReference(t,bars);if(ref)p.append(ref);
+    }
     if(m)scenarios(t,p,r,bars);
     if(X.sold(t)!==(r.due?.q||0)&&!r.qty)addText(p,'등록한 체결 수량이 현재 계획보다 많습니다.','execWatch');
     if((t.fills||[]).some(f=>X.ymd(f.day)>data.date))check=notice('기준 종가 이후 체결 포함 · 다음 종가 갱신 필요');
@@ -1144,7 +1256,7 @@ const ExitDesk = (() => {
       text('publicDate','최근 종가 · '+fmt(next.date));
       if(key&&!data){try{await unlock(key)}catch(_){key=null;note('저장된 키를 확인하고 다시 열어 주세요.')}}
       else if(key&&(changed||data.date!==next.date))display(await decrypt(key,next));
-      else if(data){status();book();fetchPaper()}
+      else if(data){status();book();fetchPaper();fetchStats()}
     }catch(_){
       if(demo)return;
       good=false;note('최신 자료를 확인하지 못했습니다. 잠시 후 새로고침하세요.');

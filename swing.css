@@ -195,3 +195,15 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 #cupPlot{display:block;width:100%;height:128px}
 #cupReason{font-size:12px;color:#bbccde}
 #cupTitle{color:#fece72}
+
+/* Historical references. Optional on both the picks and holdings screens. */
+.studyRef{margin:10px 0;background:#111f2b;border:1px solid #2a4354;border-radius:10px;padding:10px 13px;line-height:1.5;font-size:13px;text-align:left;overflow-wrap:anywhere}
+.studyRef>summary{font-weight:650;font-size:13px;color:#92e6d0;cursor:pointer}
+.studyRef>strong{display:block;color:var(--text);font-size:14px;margin-top:14px}
+.studyRef .inline{margin-top:8px;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+.studyRef .inline b{font-size:13px;color:var(--text)}
+.studyRef p,.studyRef small,.studyEmpty{display:block;margin:5px 0 0;font-size:12px;color:#b3c4d4}
+.studyRef small{margin-top:12px;color:var(--mint)}
+#reviewHub .studyRef{margin-bottom:0;max-width:100%}
+#reviewHub .studyRef>strong+*{border-top:1px solid var(--line);padding-top:8px}
+@media(max-width:420px){.studyRef{padding:9px 10px}.studyRef>summary{font-size:12px}}
