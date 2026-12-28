@@ -157,6 +157,48 @@ jobs:
           ENGI_REPORT: forward
           B_OUTPUT: ${{ runner.temp }}/forward-sealed.json
         run: /usr/bin/python3 -u b_publish.py
+      - name: Fetch the pinned private combined watch adapter (read only)
+        id: private_joint
+        working-directory: quant_v2
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: /usr/bin/python3 -B private_joint_loader.py
+      - name: Verify private combined watch with synthetic data
+        if: steps.private_joint.outputs.ready == 'true'
+        working-directory: quant_v2
+        env:
+          PYTHONPATH: ${{ runner.temp }}/joint-private:${{ runner.temp }}/factors:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          if /usr/bin/python3 -B -m unittest -q test_joint_candidates >"$RUNNER_TEMP/joint-private/test.log" 2>&1; then
+            echo JOINT_TESTS_PASSED
+          else
+            echo JOINT_TESTS_FAILED
+            exit 1
+          fi
+      - name: Scan and seal the independent daily combined watch
+        if: steps.private_joint.outputs.ready == 'true'
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/joint-private:${{ runner.temp }}/factors:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+          ENGI_REPORT: joint
+          SWING_OUTPUT: ${{ runner.temp }}/swing-sealed.json
+          B_OUTPUT: ${{ runner.temp }}/joint-sealed.json
+        run: /usr/bin/python3 -Bu "$RUNNER_TEMP/joint-private/joint_feed.py"
+      - name: Publish only the encrypted combined watch
+        if: steps.private_joint.outputs.ready == 'true'
+        working-directory: quant_v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGI_REPORT: joint
+          B_OUTPUT: ${{ runner.temp }}/joint-sealed.json
+        run: /usr/bin/python3 -u b_publish.py
+      - name: Remove ephemeral private combined adapter
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/joint-private" "$RUNNER_TEMP/joint-sealed.json"
       - name: Restore features and check all 50 column counts in private SQLite
         if: inputs.verify_restore
         working-directory: quant_v2

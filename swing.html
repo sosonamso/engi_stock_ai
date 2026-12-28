@@ -8,13 +8,14 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>장전 점검 · EngiStock</title>
-<link rel="stylesheet" href="./swing.css?v=20261228review-20261223p">
+<link rel="stylesheet" href="./swing.css?v=20261229-joint1">
 <link rel="stylesheet" href="./compare.css?v=9">
 <script src="./candles.js?v=7" defer></script>
+<script src="./joint-view.js?v=1" defer></script>
 <script src="./compare-history.js?v=8" defer></script>
 <script src="./compare-ranges.js?v=9" defer></script>
 <script src="./compare.js?v=9" defer></script>
-<script src="./swing.js?v=20261228review-20261223p" defer></script>
+<script src="./swing.js?v=20261229-joint1" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -63,6 +64,12 @@
   <button id="infoTab" aria-pressed="false">점수 검증</button>
 </div>
 <button id="comparePeek" hidden></button>
+<section id="jointDesk" class="card" aria-labelledby="jointTitle">
+  <div class="deskHead"><div class="mTitleLine"><h2 id="jointTitle">M60 + M2 <small>결합형</small></h2><b id="jointBadge" aria-live="polite">자료 확인 중</b></div></div>
+  <p id="jointNote">암호화 데이터 확인 중</p>
+  <div id="jointSummary"></div><div id="jointRows"></div>
+  <p class="jointHint">고정 피벗 돌파를 관찰하는 독립 연구 후보 · +10% / −12%는 평가 기준이며 주문·매도 지시가 아닙니다. 점수는 실제 확률이 아닙니다.</p>
+</section>
 <section id="mDesk" class="card" aria-labelledby="mTitle">
   <div class="deskHead">
     <div class="mTitleLine"><h2 id="mTitle">M 매수 후보</h2><b id="mBadge" aria-live="polite">장전 자료 확인 중</b></div>
@@ -172,6 +179,17 @@
 <details class="card"><summary>시가 진입과 청산 기준</summary><p>관망은 신규 진입을 쉬는 날입니다. 기존 보유분의 손절선과 만기는 따로 확인하세요. 장전에 생성된 최신 B 순위만 검토합니다. 적격 종목의 절반 이상이 20일선을 웃돌아야 하며, 기준 종가보다 시가가 28% 넘게 높으면 제외합니다. 예상 시가와 실제 체결가는 다를 수 있습니다.</p><p>손절 폭은 기준일 ATR의 2배를 종가로 나눈 값으로 4~12%입니다. 종가가 손절선 이하면 다음 거래일 시가에 매도하는 규칙입니다. +15%에서 전량 익절하고 최대 20거래일 보유합니다.</p><p>계획 손실 한도는 수량 계산용입니다. 호가 단위·세금·수수료·갭 하락을 반영하지 않아 실제 손실은 커질 수 있습니다. 개장 시간은 한국시간 오전 9시로 계산합니다. 특별 개장일에는 거래소 일정을 확인하세요.</p></details>
 </section>
 <footer>전일 종가 기반 · 실시간 호가 및 계좌 연동 없음 · 주문 기능 없음</footer>
+<dialog id="jointChart" aria-labelledby="jointChartName">
+  <div class="inline"><h2 id="jointChartName"></h2><button id="jointClose">닫기 ✕</button></div>
+  <p id="jointChartMeta"></p><div id="jointChartMetrics"></div>
+  <div class="jointChartToolbar">
+    <div class="filters" aria-label="신호 이전 표시 기간"><button id="jointRange40" aria-pressed="false">40일</button><button id="jointRange80" aria-pressed="true">80일</button><button id="jointRange120" aria-pressed="false">120일</button></div>
+    <div class="jointMAs" aria-label="이동평균선"><button id="jointMA20" aria-pressed="true">MA20</button><button id="jointMA60" aria-pressed="true">MA60</button><button id="jointMA150" aria-pressed="false">MA150</button><button id="jointMA200" aria-pressed="false">MA200</button></div>
+  </div>
+  <div class="jointPlot"><canvas id="jointCanvas" tabindex="0" role="img" aria-label="일봉 및 거래량, 고정 피벗·신호일·모의 체결·평가 기준선"></canvas></div>
+  <div class="jointLegend"><span class="jlSignal">신호일</span><span class="jlPivot">피벗</span><span class="jlEntry">● 모의 체결</span><span class="jlGoal">+10%</span><span class="jlStop">−12%</span></div>
+  <p id="jointQuote" aria-live="polite"></p><p class="help">신호 이후 구간은 옅은 파랑으로 표시합니다. 피벗은 최초 신호일에 고정됩니다. 모의 체결가는 실제 주문가와 다를 수 있습니다.</p>
+</dialog>
 <dialog id="chart" aria-labelledby="chartName">
 <div class="inline"><h2 id="chartName"></h2><button id="closeChart">닫기 ✕</button></div>
 <p id="chartDate"></p>

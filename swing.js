@@ -493,6 +493,7 @@
     const card=document.querySelector('.summary');
     card.dataset.tone=tone;paperStatus(stale,expired);
     showM(stale,expired);
+    window.jointView?.update({date:data.date,recipient:packet?.recipient,key,demo,good});
     ['badge','headline','reason'].forEach((id,i)=>text(id,msg[i]));
     text('listName',active?'검토 후보':'참고 순위');
     text('ratio',won(d.above)+' / '+won(d.total)+'종목 · '+(shortfall>0?'기준까지 '+shortfall+'종목':'기준 50% 충족'));
@@ -541,7 +542,7 @@
     for(const t of tabs){
       $(t+'View').hidden=t!==name;$(t+'Tab').setAttribute('aria-pressed',t===name);
     }
-    $('pulse').hidden=name!=='picks';$('mDesk').hidden=name!=='picks';
+    $('pulse').hidden=name!=='picks';$('mDesk').hidden=name!=='picks';$('jointDesk').hidden=name!=='picks';
     $('comparePeek').hidden=!comparison||name!=='picks';
     if(link)history.replaceState(null,'',location.href.split('#')[0]+
       (name==='compare'?comparison.address():''));

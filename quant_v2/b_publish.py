@@ -19,6 +19,10 @@ LENGTH = {'engistock.b.1': 24576, 'engistock.b.2': 262144}
 SWING = os.environ.get('ENGI_REPORT') == 'swing'
 CHART = os.environ.get('ENGI_REPORT') == 'chart'
 FORWARD = os.environ.get('ENGI_REPORT') == 'forward'
+JOINT = os.environ.get('ENGI_REPORT') == 'joint'
+if JOINT:
+    URL = URL.replace('b-latest.json','joint-latest.json')
+    LENGTH = {'engistock.joint.1':262144}
 if FORWARD:
     URL = URL.replace('b-latest.json','forward-latest.json')
     LENGTH = {f'engistock.forward.{n}':262144 for n in range(1,5)}
@@ -61,7 +65,7 @@ def api(body=None):
 
 def publish(raw):
     new = validate(raw)
-    body = dict(branch='main', message=('Refresh encrypted forward ledger ' if FORWARD else 'Refresh encrypted charts ' if CHART else 'Refresh encrypted swing dashboard ' if SWING else 'Refresh encrypted B watchlist ')+new['date'],
+    body = dict(branch='main', message=('Refresh encrypted joint watch ' if JOINT else 'Refresh encrypted forward ledger ' if FORWARD else 'Refresh encrypted charts ' if CHART else 'Refresh encrypted swing dashboard ' if SWING else 'Refresh encrypted B watchlist ')+new['date'],
                 content=base64.b64encode(raw).decode('ascii'))
     for i in range(4):
         try:

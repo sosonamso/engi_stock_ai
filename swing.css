@@ -207,3 +207,33 @@ aside,.methodology,details{padding:21px}aside h2{font-size:24px}#back{display:no
 #reviewHub .studyRef{margin-bottom:0;max-width:100%}
 #reviewHub .studyRef>strong+*{border-top:1px solid var(--line);padding-top:8px}
 @media(max-width:420px){.studyRef{padding:9px 10px}.studyRef>summary{font-size:12px}}
+
+/* Independent M60 + M2 research watch and report-style price chart */
+#jointDesk{padding:18px 20px;margin:0 0 16px;border-color:#3a6963;background:linear-gradient(112deg,#14312f,#121e2b 64%)}
+#jointTitle{font-size:20px}#jointTitle small{color:#9ddbc8;font-size:13px}
+#jointBadge{padding:4px 10px;color:#91f8d5;background:#11473b;border-radius:7px;font-size:12px}
+#jointNote{margin:10px 0;color:#b7c7d6}
+#jointSummary,#jointChartMetrics,.jointFacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.jointMetric{border:1px solid #304e56;border-radius:9px;padding:9px 10px;min-width:0;background:#142531}
+.jointMetric small,.jointMetric b{display:block;overflow-wrap:anywhere}
+.jointMetric small{font-size:11px;color:#abbdcd}.jointMetric b{font-size:15px;margin-top:3px;color:#e7f2f5}
+#jointRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-top:12px}
+#jointRows .empty{grid-column:1/-1;padding:14px}
+.jointFacts{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
+.jointPick .jointState{font-size:11px;border-radius:6px;padding:4px 8px;color:#b2d0e8;background:#253a50;white-space:normal;text-align:right}
+.jointPick .jointState[data-state=triggered],.jointPick .jointState[data-state=target]{color:#a2f5ce;background:#164135}
+.jointPick .jointState[data-state=stop],.jointPick .jointState[data-state=missing]{color:#ffaaa4;background:#492a2c}
+.jointOpen{width:100%;color:#92f0ce;background:#1b423b;border:1px solid #397062;padding:11px;margin-top:8px}
+.jointHint{font-size:11px;margin-top:10px;color:#b1c3cd}
+#jointChart{width:min(900px,97vw);padding:16px;max-height:93dvh;overscroll-behavior:contain}
+#jointChartMeta{margin:6px 0 12px}#jointChartMetrics{margin-bottom:12px}
+.jointChartToolbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.jointMAs{display:flex;gap:7px;flex-wrap:wrap}.jointMAs button{font-size:12px;padding:6px 4px;border-bottom:2px solid}
+.jointMAs button[aria-pressed=false]{opacity:.4;border-color:transparent}
+#jointMA20{color:#68e4bf}#jointMA60{color:#a4b9f7}#jointMA150{color:#d5a9e8}#jointMA200{color:#bec8d4}
+.jointPlot{border-radius:10px;background:#fcfdfd;overflow:hidden;border:1px solid #cbd5e1}
+#jointCanvas{display:block;width:100%;height:380px;cursor:crosshair;touch-action:pan-y}
+.jointLegend{display:flex;gap:8px 14px;flex-wrap:wrap;margin:10px 0;font-size:12px}.jointLegend span:before{margin-right:4px;content:'━'}
+.jlSignal{color:#8cc6f3}.jlPivot{color:#ffd188}.jlEntry,.jlGoal{color:#68e4bf}.jlStop{color:#ff9696}
+#jointQuote{font-size:12px;color:#dbe8ee;line-height:1.8}
+@media(max-width:640px){#jointDesk{padding:13px}#jointTitle{font-size:17px}#jointSummary,#jointChartMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#jointChart{padding:12px}#jointCanvas{height:340px}}
