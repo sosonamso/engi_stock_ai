@@ -22,7 +22,7 @@ FORWARD = os.environ.get('ENGI_REPORT') == 'forward'
 JOINT = os.environ.get('ENGI_REPORT') == 'joint'
 if JOINT:
     URL = URL.replace('b-latest.json','joint-latest.json')
-    LENGTH = {'engistock.joint.1':262144,'engistock.joint.2':262144}
+    LENGTH = {'engistock.joint.1':262144,'engistock.joint.2':262144,'engistock.joint.3':262144}
 if FORWARD:
     URL = URL.replace('b-latest.json','forward-latest.json')
     LENGTH = {f'engistock.forward.{n}':262144 for n in range(1,5)}

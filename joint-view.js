@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const $=id=>document.getElementById(id), VERSION='engistock.joint.2', LEGACY='engistock.joint.1', SIZE=262144;
+  const $=id=>document.getElementById(id), VERSION='engistock.joint.3', V2='engistock.joint.2', LEGACY='engistock.joint.1', SIZE=262144;
   const ENDPOINT='https://raw.githubusercontent.com/sosonamso/engi_stock_ai/main/joint-latest.json';
   const day=x=>typeof x==='string'&&/^20\d{6}$/.test(x);
   const fmt=x=>Number.isFinite(x)?Math.round(x).toLocaleString('ko-KR'):'—';
@@ -13,10 +13,10 @@
   function metric(name,value){const x=node('div','','jointMetric');x.append(node('small',name),node('b',value));return x}
   function positive(x){return Number.isFinite(x)&&x>0}
   function validate(o,envelope){
-    if(![VERSION,LEGACY].includes(o?.version)||o.version!==envelope.version||o.date!==envelope.date||!Number.isInteger(o.scanned)||o.scanned<0||
+    if(![VERSION,V2,LEGACY].includes(o?.version)||o.version!==envelope.version||o.date!==envelope.date||!Number.isInteger(o.scanned)||o.scanned<0||
       !Number.isInteger(o.newCount)||o.newCount<0||!o.benchmark||!['ok','weak','missing'].includes(o.benchmark.state)||
       ![o.benchmark.ret20,o.benchmark.ret60].every(n=>n===null||Number.isFinite(n))||!Array.isArray(o.items)||o.items.length>200)throw Error('joint schema');
-    if(o.version===VERSION&&(!Array.isArray(o.history)||o.history.length>200||o.historyDays!==60||
+    if(o.version!==LEGACY&&(!Array.isArray(o.history)||o.history.length>200||o.historyDays!==(o.version===VERSION?180:60)||
       ![o.historyStart,o.historyEnd].every(d=>d===null||day(d))||
       (o.historyStart===null)!==(o.historyEnd===null)||
       (o.historyStart!==null&&(o.historyStart>o.historyEnd||o.historyEnd>=o.date))||
@@ -24,7 +24,7 @@
     const seen=new Set();
     for(const s of [...o.items,...(o.history||[])]){
       if(!/^[A-Z0-9]{6}$/.test(s.code)||typeof s.name!=='string'||!['KOSPI','KOSDAQ'].includes(s.market)||!day(s.signal)||s.signal>o.date||
-          !Object.hasOwn(states,s.state)||!Number.isInteger(s.age)||s.age<0||s.age>130||
+          !Object.hasOwn(states,s.state)||!Number.isInteger(s.age)||s.age<0||s.age>=(o.version===VERSION?180:131)||
           ![s.signalClose,s.close,s.pivot,s.trigger].every(positive)||s.signalClose>=s.pivot||s.trigger<s.pivot||
           ![s.up,s.down].every(n=>Number.isFinite(n)&&n>=0&&n<=1)||typeof s.risk!=='boolean'||
           ![s.gapPct,s.vol].every(Number.isFinite)||!Array.isArray(s.bars)||!s.bars.length||s.bars.length>350||
@@ -43,12 +43,12 @@
     return o;
   }
   async function open(k,item,c){
-    if(![VERSION,LEGACY].includes(item?.version)||item.date!==c.date||item.recipient!==c.recipient||
+    if(![VERSION,V2,LEGACY].includes(item?.version)||item.date!==c.date||item.recipient!==c.recipient||
       typeof item.packet!=='string'||item.packet.length!==350076)throw Error('joint envelope');
     const buf=Uint8Array.from(atob(item.packet),v=>v.charCodeAt(0));
     if(buf.length!==SIZE+412)throw Error('joint size');
     const aes=await crypto.subtle.unwrapKey('raw',buf.slice(0,384),k,{name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
-    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Joint/'+(item.version===VERSION?'2':'1'))},aes,buf.slice(396));
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Joint/'+item.version.split('.').at(-1))},aes,buf.slice(396));
     const length=new DataView(raw).getUint32(0);
     if(length<20||length>SIZE-4)throw Error('joint gzip');
     const bytes=new Blob([raw.slice(4,4+length)]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -59,7 +59,7 @@
     if(!context)return;
     if(!current){
       $('jointBadge').textContent=pending?'자료 확인 중':'갱신 대기';
-      $('jointNote').textContent='기준일이 일치하는 결합형 암호화 데이터를 기다리고 있습니다.';
+      $('jointNote').textContent='기준일 결합형 자료 미확인 · 시장 데이터 또는 집계 오류 가능. 신호 0건으로 해석하지 마세요.';
       return;
     }
     const c=current,b=c.benchmark;
@@ -70,18 +70,19 @@
       metric('시장 필터',b.state==='ok'?'통과':b.state==='weak'?'관망':'미확인'),metric('KODEX 200 · 20일',pct(b.ret20)),
       metric('KODEX 200 · 60일',pct(b.ret60)));
     const historical=c.history||[], combined=[...c.items,...historical];
-    if(recentDays===null)recentDays=combined.some(s=>s.age<20)?20:60;
+    const allDays=c.version===VERSION?180:66;
+    if(recentDays===null)recentDays=combined.some(s=>s.age<20)?20:combined.some(s=>s.age<60)?60:allDays;
     const filter=node('div','','filters');
     filter.setAttribute('aria-label','신호 발생일 기간 선택');
-    for(const n of [5,10,20,60,66]){
-      const btn=node('button',n===66?'전체 추적':n+'거래일');
+    for(const n of [5,10,20,60,allDays]){
+      const btn=node('button',n===allDays?'전체 복구':n+'거래일');
       btn.setAttribute('aria-pressed',String(recentDays===n));
       btn.onclick=()=>{recentDays=n;render()};filter.append(btn);
     }
     rows.append(filter);
     const live=c.items.filter(s=>s.age<recentDays), history=historical.filter(s=>s.age<recentDays);
-    rows.append(node('p',(recentDays===66?'전체 추적':'최근 '+recentDays+'거래일')+' · 실제 포착 '+live.length+'건 · 과거 재탐색 '+history.length+'건','jointHint'));
-    if(!live.length&&!history.length)rows.append(node('p',b.state==='missing'?'기준일 지수 자료 미확인 · 선택 기간에 표시할 신호가 없습니다.':'선택 기간에 조건을 충족한 결합형 신호가 없습니다.','empty'));
+    rows.append(node('p',(recentDays===allDays?'전체 복구':'최근 '+recentDays+'거래일')+' · 실제 포착 '+live.length+'건 · 과거 재탐색 '+history.length+'건','jointHint'));
+    if(!live.length&&!history.length)rows.append(node('p',b.state==='missing'?'기준일 지수 자료 미확인 · 시그널 판정 불가.':'선택 기간에 조건을 충족한 결합형 신호가 없습니다.','empty'));
     if(live.length){
       rows.append(node('h3','실제 운용 포착 · '+live.length+'건'));
       for(const s of live)renderPick(s,false);
@@ -90,7 +91,7 @@
       rows.append(node('h3','과거 재탐색 · '+history.length+'건'));
       for(const s of history)renderPick(s,true);
     }
-    if(c.historyStart)rows.append(node('p','운영 시작 전 '+date(c.historyStart)+' ~ '+date(c.historyEnd)+' 재탐색. 당시까지의 자료로 판정한 가상 신호이며, 재진입 제한은 이 기간 안에서만 모의 적용했습니다. 실제 당시 알림·체결 기록이 아닙니다.','jointHint'));
+    if(c.historyStart)rows.append(node('p','운영 이전 재검증 '+date(c.historyStart)+' ~ '+date(c.historyEnd)+' 재탐색. 당시까지의 자료로 판정한 가상 신호이며, 재진입 제한은 워밍업부터 모의 적용했습니다. 실제 당시 알림·체결 기록이 아닙니다.','jointHint'));
     else if(c.version===LEGACY)rows.append(node('p','최근 기간 재탐색 자료 갱신 대기 중입니다.','jointHint'));
   }
   function renderPick(s,retro){
@@ -98,7 +99,7 @@
       bad.dataset.state=s.state;
       head.append(node('strong',s.name),bad);
       const facts=node('div','','jointFacts');
-      facts.append(metric('현재 종가',fmt(s.close)+'원'),metric('고정 피벗',fmt(s.pivot)+'원'),
+      facts.append(metric(s.bars.at(-1)[0]===current.date?'현재 종가':'추적 종료 종가',fmt(s.close)+'원'),metric('고정 피벗',fmt(s.pivot)+'원'),
         metric('신호일 거리',pct(-s.gapPct)),metric('돌파 기준',fmt(s.trigger)+'원'));
       const score=node('div','','mScores');
       score.append(node('b','급등 '+(100*s.up).toFixed(1)+'점'),node('b','급락 '+(100*s.down).toFixed(1)+'점'+(s.risk?' · 주의':''),s.risk?'alert':''),
@@ -146,8 +147,8 @@
   function showChart(s,retro=false){
     active=s;zoom=80;hover=-1;
     $('jointChartName').textContent=s.name+' · '+s.code;
-    $('jointChartMeta').textContent=(context.demo?'가상 예시 · ':retro?'과거 재탐색 · ':'')+'신호 '+date(s.signal)+' · '+states[s.state]+' · '+date(current.date)+' 기준';
-    $('jointChartMetrics').replaceChildren(metric('신호 종가',fmt(s.signalClose)+'원'),metric('피벗',fmt(s.pivot)+'원'),metric('모의 체결',s.entryDate?date(s.entryDate)+' · '+fmt(s.entryPrice)+'원':'미체결'),metric('현재 종가',fmt(s.close)+'원'));
+    $('jointChartMeta').textContent=(context.demo?'가상 예시 · ':retro?'과거 재탐색 · ':'')+'신호 '+date(s.signal)+' · '+states[s.state]+' · '+date(s.bars.at(-1)[0])+' 차트 기준';
+    $('jointChartMetrics').replaceChildren(metric('신호 종가',fmt(s.signalClose)+'원'),metric('피벗',fmt(s.pivot)+'원'),metric('모의 체결',s.entryDate?date(s.entryDate)+' · '+fmt(s.entryPrice)+'원':'미체결'),metric(s.bars.at(-1)[0]===current.date?'현재 종가':'추적 종료 종가',fmt(s.close)+'원'));
     if(!chart.open)chart.showModal();chart.scrollTop=0;draw();
   }
   function draw(){

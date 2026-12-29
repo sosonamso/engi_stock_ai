@@ -5,11 +5,14 @@ from pathlib import Path
 import shutil
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-COMMIT='d6b0d45d949c9f31b496b8207d0f3be0a6a868c3'
+COMMIT='b895b201fd1da953bd5e986f09d0b2d80aef570d'
 FILES={
-    'joint_candidates.py':'bbf5e88720a952c864ff70edb9e54287162ad007a7d40ef19eab9e2e14198f99',
-    'joint_feed.py':'d2cfa238c14450553d54495580b8c5688c6d7556814287619a7c2c7807fd6888',
-    'test_joint_candidates.py':'07453f25939f2ff2fded1850c0635215f631829f5e06b35650b6dc6ae5dd521e',
+    'audit_cases.py':'127b80074d8f4e226519e31c95b21126b8f0eb366d39cca336852a8dbf77b527',
+    'joint_audit.py':'9ff8019db7aebd299bc498d7a67760c38fa6b1116bd2aab024e19d5b2400e322',
+    'joint_benchmark.py':'d37d2fedec646fb0eef86a00c5f2fc8b61af94a45daa4fa870716b469023de1b',
+    'joint_candidates.py':'b46b8f55a74d5551bbea9ca5614c5c06b244abd43f92cbae912c36dddc78c59a',
+    'joint_feed.py':'0f918d04e0250f174513a83c6b40f1b69c5ab58a3d3a4a0fd275f771390a6cb9',
+    'test_joint_candidates.py':'ad11d4c3d6097c158f2217205c9a252a256fafe8f9d875a0bc91c290f3084d24',
 }
 BASE='https://api.github.com/repos/sosonamso/engi_stock_research/contents/daily_joint/'
 
