@@ -5,11 +5,13 @@ from pathlib import Path
 import shutil
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-COMMIT='d6b0d45d949c9f31b496b8207d0f3be0a6a868c3'
+COMMIT='03eba8f8189f98d077ed392b9c36982452818c24'
 FILES={
     'joint_candidates.py':'bbf5e88720a952c864ff70edb9e54287162ad007a7d40ef19eab9e2e14198f99',
-    'joint_feed.py':'d2cfa238c14450553d54495580b8c5688c6d7556814287619a7c2c7807fd6888',
-    'test_joint_candidates.py':'07453f25939f2ff2fded1850c0635215f631829f5e06b35650b6dc6ae5dd521e',
+    'joint_feed.py':'dd56b741b370f2871dbf1f34968c93927c754320ef1340281d6f8e07c05227e1',
+    'test_joint_candidates.py':'787bcf656b979a1901fe7d27a688c2ac1263978a5bf487f1905b51406a4fcb52',
+    'joint_audit.py':'c50fab11af087404e2162c7d38d8b76fcc024e614a7af9577a7862e6bb95be76',
+    'audit_cases.py':'127b80074d8f4e226519e31c95b21126b8f0eb366d39cca336852a8dbf77b527',
 }
 BASE='https://api.github.com/repos/sosonamso/engi_stock_research/contents/daily_joint/'
 
