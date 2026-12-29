@@ -5,11 +5,11 @@ from pathlib import Path
 import shutil
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-COMMIT='3aae505fe64fc026bd92a7780655240e3edca6e4'
+COMMIT='d6b0d45d949c9f31b496b8207d0f3be0a6a868c3'
 FILES={
-    'joint_candidates.py':'5ee89a2e447cba3b68cf3145d790da14c46718dcd2981b509d5d7530573f681a',
-    'joint_feed.py':'687be7729fe07b88bb3fa2b1c7a72d781247a849d6cf0b7a903dd01c54770168',
-    'test_joint_candidates.py':'a93bb26587bc821eb193b17877833e4bae62b096c86321eea78f7789fd0b1cd8',
+    'joint_candidates.py':'bbf5e88720a952c864ff70edb9e54287162ad007a7d40ef19eab9e2e14198f99',
+    'joint_feed.py':'d2cfa238c14450553d54495580b8c5688c6d7556814287619a7c2c7807fd6888',
+    'test_joint_candidates.py':'07453f25939f2ff2fded1850c0635215f631829f5e06b35650b6dc6ae5dd521e',
 }
 BASE='https://api.github.com/repos/sosonamso/engi_stock_research/contents/daily_joint/'
 

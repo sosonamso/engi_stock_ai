@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const $=id=>document.getElementById(id), VERSION='engistock.joint.1', SIZE=262144;
+  const $=id=>document.getElementById(id), VERSION='engistock.joint.2', LEGACY='engistock.joint.1', SIZE=262144;
   const ENDPOINT='https://raw.githubusercontent.com/sosonamso/engi_stock_ai/main/joint-latest.json';
   const day=x=>typeof x==='string'&&/^20\d{6}$/.test(x);
   const fmt=x=>Number.isFinite(x)?Math.round(x).toLocaleString('ko-KR'):'—';
@@ -8,16 +8,21 @@
   const pct=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—';
   const node=(tag,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;x.className=cls;return x};
   const states={waiting:'돌파 대기',triggered:'돌파 체결(모의)',target:'+10% 먼저 도달',stop:'−12% 먼저 도달',expired:'5일 미체결',missing:'시세 단절',timeout:'60일 미도달'};
-  let current=null, pending=null, generation=0, context=null, lastAttempt=0, active=null, zoom=80, hover=-1;
+  let current=null, pending=null, generation=0, context=null, lastAttempt=0, active=null, zoom=80, hover=-1, recentDays=null;
   const rows=$('jointRows'), chart=$('jointChart'), canvas=$('jointCanvas'), ctx=canvas.getContext('2d');
   function metric(name,value){const x=node('div','','jointMetric');x.append(node('small',name),node('b',value));return x}
   function positive(x){return Number.isFinite(x)&&x>0}
   function validate(o,envelope){
-    if(o?.version!==VERSION||o.date!==envelope.date||!Number.isInteger(o.scanned)||o.scanned<0||
+    if(![VERSION,LEGACY].includes(o?.version)||o.version!==envelope.version||o.date!==envelope.date||!Number.isInteger(o.scanned)||o.scanned<0||
       !Number.isInteger(o.newCount)||o.newCount<0||!o.benchmark||!['ok','weak','missing'].includes(o.benchmark.state)||
       ![o.benchmark.ret20,o.benchmark.ret60].every(n=>n===null||Number.isFinite(n))||!Array.isArray(o.items)||o.items.length>200)throw Error('joint schema');
+    if(o.version===VERSION&&(!Array.isArray(o.history)||o.history.length>200||o.historyDays!==60||
+      ![o.historyStart,o.historyEnd].every(d=>d===null||day(d))||
+      (o.historyStart===null)!==(o.historyEnd===null)||
+      (o.historyStart!==null&&(o.historyStart>o.historyEnd||o.historyEnd>=o.date))||
+      o.history.some(s=>!o.historyStart||s.signal<o.historyStart||s.signal>o.historyEnd)))throw Error('joint history');
     const seen=new Set();
-    for(const s of o.items){
+    for(const s of [...o.items,...(o.history||[])]){
       if(!/^[A-Z0-9]{6}$/.test(s.code)||typeof s.name!=='string'||!['KOSPI','KOSDAQ'].includes(s.market)||!day(s.signal)||s.signal>o.date||
           !Object.hasOwn(states,s.state)||!Number.isInteger(s.age)||s.age<0||s.age>130||
           ![s.signalClose,s.close,s.pivot,s.trigger].every(positive)||s.signalClose>=s.pivot||s.trigger<s.pivot||
@@ -38,12 +43,12 @@
     return o;
   }
   async function open(k,item,c){
-    if(item?.version!==VERSION||item.date!==c.date||item.recipient!==c.recipient||
+    if(![VERSION,LEGACY].includes(item?.version)||item.date!==c.date||item.recipient!==c.recipient||
       typeof item.packet!=='string'||item.packet.length!==350076)throw Error('joint envelope');
     const buf=Uint8Array.from(atob(item.packet),v=>v.charCodeAt(0));
     if(buf.length!==SIZE+412)throw Error('joint size');
     const aes=await crypto.subtle.unwrapKey('raw',buf.slice(0,384),k,{name:'RSA-OAEP'},{name:'AES-GCM'},false,['decrypt']);
-    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Joint/1')},aes,buf.slice(396));
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(384,396),additionalData:new TextEncoder().encode('EngiStock/Joint/'+(item.version===VERSION?'2':'1'))},aes,buf.slice(396));
     const length=new DataView(raw).getUint32(0);
     if(length<20||length>SIZE-4)throw Error('joint gzip');
     const bytes=new Blob([raw.slice(4,4+length)]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -64,8 +69,31 @@
     $('jointSummary').append(metric('신규 신호',c.newCount+'건'),
       metric('시장 필터',b.state==='ok'?'통과':b.state==='weak'?'관망':'미확인'),metric('KODEX 200 · 20일',pct(b.ret20)),
       metric('KODEX 200 · 60일',pct(b.ret60)));
-    if(!c.items.length){rows.append(node('p',b.state==='missing'?'지수 자료를 확인할 수 없어 신규 신호를 산출하지 않았습니다.':'표시할 결합형 신호가 없습니다. 조건을 충족한 날만 표시합니다.','empty'));return}
-    for(const s of c.items){
+    const historical=c.history||[], combined=[...c.items,...historical];
+    if(recentDays===null)recentDays=combined.some(s=>s.age<20)?20:60;
+    const filter=node('div','','filters');
+    filter.setAttribute('aria-label','신호 발생일 기간 선택');
+    for(const n of [5,10,20,60,66]){
+      const btn=node('button',n===66?'전체 추적':n+'거래일');
+      btn.setAttribute('aria-pressed',String(recentDays===n));
+      btn.onclick=()=>{recentDays=n;render()};filter.append(btn);
+    }
+    rows.append(filter);
+    const live=c.items.filter(s=>s.age<recentDays), history=historical.filter(s=>s.age<recentDays);
+    rows.append(node('p',(recentDays===66?'전체 추적':'최근 '+recentDays+'거래일')+' · 실제 포착 '+live.length+'건 · 과거 재탐색 '+history.length+'건','jointHint'));
+    if(!live.length&&!history.length)rows.append(node('p',b.state==='missing'?'기준일 지수 자료 미확인 · 선택 기간에 표시할 신호가 없습니다.':'선택 기간에 조건을 충족한 결합형 신호가 없습니다.','empty'));
+    if(live.length){
+      rows.append(node('h3','실제 운용 포착 · '+live.length+'건'));
+      for(const s of live)renderPick(s,false);
+    }
+    if(history.length){
+      rows.append(node('h3','과거 재탐색 · '+history.length+'건'));
+      for(const s of history)renderPick(s,true);
+    }
+    if(c.historyStart)rows.append(node('p','운영 시작 전 '+date(c.historyStart)+' ~ '+date(c.historyEnd)+' 재탐색. 당시까지의 자료로 판정한 가상 신호이며, 재진입 제한은 이 기간 안에서만 모의 적용했습니다. 실제 당시 알림·체결 기록이 아닙니다.','jointHint'));
+    else if(c.version===LEGACY)rows.append(node('p','최근 기간 재탐색 자료 갱신 대기 중입니다.','jointHint'));
+  }
+  function renderPick(s,retro){
       const box=node('article','','mPick jointPick'),head=node('div','','deskHead'),bad=node('b',states[s.state],'jointState');
       bad.dataset.state=s.state;
       head.append(node('strong',s.name),bad);
@@ -75,10 +103,9 @@
       const score=node('div','','mScores');
       score.append(node('b','급등 '+(100*s.up).toFixed(1)+'점'),node('b','급락 '+(100*s.down).toFixed(1)+'점'+(s.risk?' · 주의':''),s.risk?'alert':''),
         node('small','신호 거래량 '+s.vol.toFixed(2)+'배'));
-      const btn=node('button','일봉 · 피벗 · 신호 확인','jointOpen');btn.onclick=()=>showChart(s);
-      box.append(head,node('p',s.market+' · '+s.code+' · 신호 '+date(s.signal)+' · '+s.age+'거래일 경과'+(s.timely===false?' · 장전 미확정':'')),
+      const btn=node('button','일봉 · 피벗 · 신호 확인','jointOpen');btn.onclick=()=>showChart(s,retro);
+      box.append(head,node('p',s.market+' · '+s.code+' · 신호 '+date(s.signal)+' · '+s.age+'거래일 경과'+(retro?' · 과거 재탐색':s.timely===false?' · 장전 미확정':'')),
         facts,score,btn);rows.append(box);
-    }
   }
   function example(dateStr){
     const base=new Date(dateStr.slice(0,4)+'-'+dateStr.slice(4,6)+'-'+dateStr.slice(6)+'T00:00:00Z');
@@ -97,7 +124,7 @@
   async function update(c){
     const changed=!context||context.date!==c.date||context.key!==c.key||context.demo!==c.demo;
     context=c;
-    if(changed){generation++;current=null;pending=null;lastAttempt=0;active=null;if(chart.open)chart.close();render()}
+    if(changed){recentDays=null;generation++;current=null;pending=null;lastAttempt=0;active=null;if(chart.open)chart.close();render()}
     if(c.demo){if(!current){current=example(c.date);render()}return}
     if(!c.key||!c.recipient)return;
     if(current){$('jointNote').textContent=date(current.date)+' 종가 기준 · '+fmt(current.scanned)+'종목 검사 · '+(c.good?'시세 기준일 일치':'네트워크 확인 필요 · 마지막 검증 자료');return}
@@ -116,10 +143,10 @@
       }
     }finally{if(g===generation){pending=null;render()}}
   }
-  function showChart(s){
+  function showChart(s,retro=false){
     active=s;zoom=80;hover=-1;
     $('jointChartName').textContent=s.name+' · '+s.code;
-    $('jointChartMeta').textContent=(context.demo?'가상 예시 · ':'')+'신호 '+date(s.signal)+' · '+states[s.state]+' · '+date(current.date)+' 기준';
+    $('jointChartMeta').textContent=(context.demo?'가상 예시 · ':retro?'과거 재탐색 · ':'')+'신호 '+date(s.signal)+' · '+states[s.state]+' · '+date(current.date)+' 기준';
     $('jointChartMetrics').replaceChildren(metric('신호 종가',fmt(s.signalClose)+'원'),metric('피벗',fmt(s.pivot)+'원'),metric('모의 체결',s.entryDate?date(s.entryDate)+' · '+fmt(s.entryPrice)+'원':'미체결'),metric('현재 종가',fmt(s.close)+'원'));
     if(!chart.open)chart.showModal();chart.scrollTop=0;draw();
   }
