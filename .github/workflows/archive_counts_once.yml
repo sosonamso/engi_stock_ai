@@ -1,0 +1,101 @@
+name: Archive counts once
+on:
+  push:
+    branches: ['research/archive-counts-20261230']
+    paths: ['.github/workflows/archive_counts_once.yml']
+permissions: {}
+jobs:
+  count:
+    if: >-
+      github.repository == 'sosonamso/engi_stock_ai' &&
+      github.actor == github.repository_owner &&
+      github.ref == 'refs/heads/research/archive-counts-20261230' &&
+      github.event.before == '1bf53030c09cf3bcbec66b626ea4a6f0ceeda8cc' &&
+      github.run_attempt == 1
+    environment: nh-quotes
+    # Draft release listing requires push access. The reader is GET only.
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1bf53030c09cf3bcbec66b626ea4a6f0ceeda8cc
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify numerical runtime
+        run: |
+          set -eu
+          umask 077
+          mkdir -m 700 "$RUNNER_TEMP/once"
+          cd "$RUNNER_TEMP/once"
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > deps.txt
+          python3 -m pip install -q --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/once/deps" -r deps.txt
+          PYTHONPATH="$RUNNER_TEMP/once/deps" /usr/bin/python3 -B -c "import numpy, cryptography"
+      - name: Check pinned reader
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -ISB - <<'PY'
+          import hashlib, os
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class Direct(HTTPRedirectHandler):
+              def redirect_request(self, *a, **k): raise ValueError()
+          try:
+              url='https://api.github.com/repos/sosonamso/engi_stock_research/contents/archive_review/evaluate.py?ref=9efe3b02e5e640db51b4fa9e45c74e1e27790936'
+              t=os.environ['ENGI_RESEARCH_TOKEN'].strip()
+              if not t: raise SystemExit('CONNECTION_REQUIRED')
+              req=Request(url,headers={'Authorization':'Bearer '+t,'Accept':'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'})
+              with build_opener(Direct()).open(req,timeout=45) as res: b=res.read(30000)
+              if hashlib.sha256(b).hexdigest()!='88f94d10fb3fb00e9be992eb84e0a0c5c15d0e717a40622ff852eefd04545dec': raise SystemExit('PIN_MISMATCH')
+              with open('evaluate.py','xb') as f: f.write(b)
+          except Exception: raise SystemExit('CONNECTION_FAILED') from None
+          print('PIN_OK')
+          PY
+      - name: Load public references without credentials
+        env:
+          PYTHONPATH: ${{ runner.temp }}/once/deps:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B evaluate.py references >/dev/null 2>&1 || { echo REFERENCE_FAILED; exit 1; }
+          echo REFERENCE_READY
+      - name: Read the existing draft and calculate in memory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/once/deps:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B evaluate.py calculate >/dev/null 2>&1 || { echo VALIDATION_FAILED; exit 1; }
+          echo CALCULATION_OK
+      - name: Verify and display aggregate counts only
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -ISB - <<'PY'
+          from pathlib import Path
+          import re
+          a=[]
+          for part in ('counts0','counts1'):
+              s=Path(part).read_text('ascii').splitlines()
+              if len(s)!=128:raise SystemExit('SIZE_ERROR')
+              for l in s:
+                  if not re.fullmatch('[0-9]{1,9}( [0-9]{1,9}){4,12}',l):raise SystemExit('TYPE_ERROR')
+                  a.append(l)
+          print('PERIOD 20161212 20260907 20261211')
+          for i,l in enumerate(a): print('AGG',i,l)
+          print('COUNTS_OK')
+          PY
+      - name: Clear temporary files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/once"
