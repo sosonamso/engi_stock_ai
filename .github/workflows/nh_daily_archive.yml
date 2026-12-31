@@ -1,0 +1,39 @@
+name: Archive completed KRX strength history
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nh_daily_archive.yml']
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.event.before == 'f03e09d31ce31866dd423a2b84089e5bc3498fb9' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: nh-quotes
+    defaults:
+      run:
+        working-directory: quant_v2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Validate parsing and calendar offline
+        run: /usr/bin/python3 -B -m unittest -q test_daily_cttr test_nh test_nh_sync.Tests test_daily_archive
+      - name: Collect KRX regular daily strength only
+        env:
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: /usr/bin/python3 -ISBu nh_daily_archive.py scan
+      - name: Encrypt in existing draft and verify restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+        run: /usr/bin/python3 -Bu nh_daily_archive.py save
+      - name: Remove local private data
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/namuh-daily-only/daily.json"
