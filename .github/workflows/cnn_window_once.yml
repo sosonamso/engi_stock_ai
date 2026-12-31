@@ -1,0 +1,89 @@
+name: Chart history verification once
+on:
+  push:
+    branches: ['research/cup-cnn-20261231']
+    paths: ['.github/workflows/cnn_window_once.yml']
+permissions: {}
+jobs:
+  count:
+    if: >-
+      github.repository == 'sosonamso/engi_stock_ai' &&
+      github.actor == github.repository_owner &&
+      github.ref == 'refs/heads/research/cup-cnn-20261231' &&
+      github.event.before == '8232ddaaf4773db498dfd0818c6ef643cc5502bf' &&
+      github.run_attempt == 1
+    environment: nh-quotes
+    # Draft release listing requires push access. The reader is GET only.
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8232ddaaf4773db498dfd0818c6ef643cc5502bf
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify numerical runtime
+        run: |
+          set -eu
+          umask 077
+          mkdir -m 700 "$RUNNER_TEMP/once"
+          cd "$RUNNER_TEMP/once"
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > deps.txt
+          python3 -m pip install -q --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/once/deps" -r deps.txt
+          PYTHONPATH="$RUNNER_TEMP/once/deps" /usr/bin/python3 -B -c "import numpy, cryptography"
+      - name: Check pinned reader
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -ISB - <<'PY'
+          import hashlib, os
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class Direct(HTTPRedirectHandler):
+              def redirect_request(self, *a, **k): raise ValueError()
+          try:
+              url='https://api.github.com/repos/sosonamso/engi_stock_research/contents/archive_review/cnn_once.py?ref=998ebc534b60a3d4fab964e15aac7f057b045e1a'
+              t=os.environ['ENGI_RESEARCH_TOKEN'].strip()
+              if not t: raise SystemExit('CONNECTION_REQUIRED')
+              req=Request(url,headers={'Authorization':'Bearer '+t,'Accept':'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'})
+              with build_opener(Direct()).open(req,timeout=45) as res: b=res.read(110000)
+              if hashlib.sha256(b).hexdigest()!='619d3e268aa169be2340689db7c9cac032e550947c2ebe2009a3c2c867937db1': raise SystemExit('PIN_MISMATCH')
+              with open('evaluate.py','xb') as f: f.write(b)
+          except Exception: raise SystemExit('CONNECTION_FAILED') from None
+          print('PIN_OK')
+          PY
+      - name: Collect public benchmark series without credentials
+        env:
+          PYTHONPATH: ${{ runner.temp }}/once/deps:${{ github.workspace }}/quant_v2
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B evaluate.py references >/dev/null 2>&1 || { echo BENCHMARK_FAILED; exit 1; }
+      - name: Read the existing draft and calculate in memory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/once/deps:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B evaluate.py study >/dev/null 2>&1 || { echo VALIDATION_FAILED; exit 1; }
+          echo CALCULATION_OK
+      - name: Save encrypted anonymous results for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-validation
+          path: ${{ runner.temp }}/once/summary.enc
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Clear temporary files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/once"
