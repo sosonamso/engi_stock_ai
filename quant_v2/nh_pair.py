@@ -1,10 +1,12 @@
 """Namuh-only dated session cache. Raw data remain on the runner or in a sealed draft."""
 import json
 import os
+import re
 import sys
 import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
 
 if __name__=='__main__':
@@ -34,6 +36,22 @@ def flow(rows,day):
     return row
 
 
+def daily_strength(bar,volume,halted=False):
+    """Optional currentDaily field for the verified session, in provider units."""
+    if not volume:
+        return {'status':'halted' if halted else 'inactive'}
+    x=bar.get('cttr')
+    if x is None or (isinstance(x,str) and not x.strip()):
+        return {'status':'missing'}
+    if type(x) not in (str,int,float):
+        return {'status':'invalid'}
+    raw=str(x).strip()
+    if len(raw)>40 or not re.fullmatch(r'\+?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?(?:[ \t]*%)?',raw):
+        return {'status':'invalid'}
+    value=Decimal(raw.rstrip('%').strip().replace(',',''))
+    return dict(status='observed' if value else 'zero',raw=raw,value=format(value,'f'))
+
+
 def read_one(q,d,code,item):
     result={'item':item}
     try:
@@ -48,6 +66,8 @@ def read_one(q,d,code,item):
             result['candle']=stage.by_date(series.get('Output_1',[]),d)
             result['info']=series.get('Output_0')
         result['price']=stage.make_row(d,code,item,daily,series)
+        # Only pair.json keeps this optional field. No additional quotes or retries.
+        result['strength']=daily_strength(bar,result['price']['ACC_TRDVOL'],item[2])
         for k in ('bar','candle','info'):
             result.pop(k,None)
     except (KeyError,TypeError,ArithmeticError,ValueError,nh.Unavailable) as exc:
@@ -131,6 +151,8 @@ def fetch(folder,day):
                 if r.get('price') and (r.get('flow') or not data[k].get('flow')):
                     data[k]=r
     print('PAIR_CALLS',q.count,flush=True)
+    print('PAIR_DAILY_STRENGTH',day,dict(Counter(
+        r.get('strength',{}).get('status','unavailable') for r in data.values())),flush=True)
     (folder/'pair.json').write_text(json.dumps(dict(day=day,data=data,queried=collect.today().isoformat()),allow_nan=False))
 
 

@@ -1,0 +1,30 @@
+name: Namuh daily strength coverage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nh_daily_window.yml']
+permissions:
+  contents: read
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  coverage:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.actor == github.repository_owner)
+    runs-on: ubuntu-24.04
+    environment: nh-quotes
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify daily-only parser and cached sessions offline
+        working-directory: quant_v2
+        run: /usr/bin/python3 -B -m unittest -q test_daily_cttr test_nh test_nh_sync.Tests
+      - name: Check daily KRX depth and data availability using anonymous aggregates only
+        env:
+          NHPLUG_APP_KEY: ${{ secrets.NHPLUG_APP_KEY }}
+          NHPLUG_APP_SECRET: ${{ secrets.NHPLUG_APP_SECRET }}
+        run: /usr/bin/python3 -ISBu quant_v2/nh_daily_window.py
