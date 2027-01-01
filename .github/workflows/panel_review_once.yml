@@ -1,0 +1,96 @@
+name: Historical panel comparison once
+on:
+  push:
+    branches: ['research/panel-review-20270101']
+    paths: ['.github/workflows/panel_review_once.yml']
+permissions: {}
+concurrency:
+  group: quant-v2-krx-archive
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    if: >-
+      github.repository == 'sosonamso/engi_stock_ai' &&
+      github.actor == github.repository_owner &&
+      github.ref == 'refs/heads/research/panel-review-20270101' &&
+      github.event.before == 'bbf460a6a10be7c058c43812b87d2cc1f2d41e1c' &&
+      github.run_attempt == 1
+    environment: nh-quotes
+    permissions:
+      # The draft list requires push access. The snapshot reader rejects writes.
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: bbf460a6a10be7c058c43812b87d2cc1f2d41e1c
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Verify isolated numerical runtime
+        run: |
+          set -eu
+          umask 077
+          mkdir -m 700 "$RUNNER_TEMP/once"
+          cd "$RUNNER_TEMP/once"
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > deps.txt
+          python3 -m pip install -q --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/once/deps" -r deps.txt
+          PYTHONPATH="$RUNNER_TEMP/once/deps" /usr/bin/python3 -B -c "import numpy, cryptography"
+      - name: Verify the pinned private modules
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -ISB - <<'PY'
+          import hashlib, os
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class Direct(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError()
+          try:
+              t=os.environ.pop('ENGI_RESEARCH_TOKEN','').strip()
+              if not t: raise SystemExit('CONNECTION_REQUIRED')
+              for name,expected in {"loader.py": "282874685b7a99dc09c85eeb9b1b76a0307cb18c06254224e06ed9bfbac351c5", "experiment.py": "ba4481092261e124b882639ef17b886fba219715d546c454e907fa46a57dddb9", "audit.py": "05efbe885ed79773a0b0cd968561116545c864e77efd57f938bafc16c298a173", "evaluate.py": "79c3c93cfde924b17255fe9bd7e4265979925e69abdd5ffdc04a8638e33d84e5"}.items():
+                  url='https://api.github.com/repos/sosonamso/engi_stock_research/contents/daily_check/'+name+'?ref=e7bb731d9c53f7a24d1f032c6aa95d142a95048e'
+                  req=Request(url,headers={'Authorization':'Bearer '+t,'Accept':'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'})
+                  with build_opener(Direct()).open(req,timeout=45) as res: data=res.read(150000)
+                  if hashlib.sha256(data).hexdigest()!=expected: raise SystemExit('PIN_MISMATCH')
+                  with open(name,'xb') as f: f.write(data)
+          except Exception: raise SystemExit('CONNECTION_FAILED') from None
+          print('PIN_OK')
+          PY
+      - name: Restore approved historical and daily partitions read only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/once/deps:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B experiment.py load >/dev/null 2>&1 || { echo INPUT_VERIFICATION_FAILED; exit 1; }
+          echo INPUTS_OK
+      - name: Verify completed sessions offline without credentials
+        env:
+          PYTHONPATH: ${{ runner.temp }}/once/deps
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP/once"
+          /usr/bin/python3 -B experiment.py fit >/dev/null 2>&1 || { echo VALIDATION_FAILED; exit 1; }
+          echo CALCULATION_OK
+      - name: Keep only the encrypted summary for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-validation
+          path: ${{ runner.temp }}/once/summary.enc
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Discard ephemeral files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/once"
