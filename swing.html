@@ -10,12 +10,14 @@
 <title>장전 점검 · EngiStock</title>
 <link rel="stylesheet" href="./swing.css?v=20261229-joint1">
 <link rel="stylesheet" href="./compare.css?v=9">
+<link rel="stylesheet" href="./pattern-view.css?v=1">
+<script src="./pattern-view.js?v=1" defer></script>
 <script src="./candles.js?v=7" defer></script>
 <script src="./joint-view.js?v=3" defer></script>
 <script src="./compare-history.js?v=8" defer></script>
 <script src="./compare-ranges.js?v=9" defer></script>
 <script src="./compare.js?v=9" defer></script>
-<script src="./swing.js?v=20261229-joint1" defer></script>
+<script src="./swing.js?v=20261231-pattern1" defer></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -59,11 +61,28 @@
 <button id="attention" hidden></button>
 <div class="tabs" id="dashboardTabs" role="group" aria-label="대시보드 메뉴">
   <button id="picksTab" aria-pressed="true">오늘의 순위</button>
+  <button id="patternTab" aria-pressed="false" aria-controls="patternView" hidden>패턴 관찰</button>
   <button id="compareTab" aria-pressed="false" hidden>전략 비교</button>
   <button id="bookTab" aria-pressed="false">내 매매 <span id="bookCount"></span></button>
   <button id="infoTab" aria-pressed="false">점수 검증</button>
 </div>
 <button id="comparePeek" hidden></button>
+<section id="patternView" class="card" aria-labelledby="patternTitle" hidden>
+  <div class="deskHead">
+    <h2 id="patternTitle">패턴 관찰 <small>모의 전용</small></h2>
+    <button id="patternReload">다시 확인</button>
+  </div>
+  <p id="patternNote" role="status"></p>
+  <div id="patternSummary"></div>
+  <div id="patternRows"></div>
+  <p class="help">B · M과 별도로 관찰합니다. 이 기록은 매매 계획이나 보유 내역에 반영되지 않습니다.</p>
+  <dialog id="patternChart" aria-labelledby="patternName">
+    <div class="inline"><h2 id="patternName"></h2><button id="patternClose">닫기 ✕</button></div>
+    <p id="patternDates"></p>
+    <div class="jointPlot"><canvas id="patternCanvas" tabindex="0" role="img" aria-label="일봉과 거래대금. 좌우 방향키 또는 터치로 날짜를 선택하세요."></canvas></div>
+    <p id="patternQuote" aria-live="polite"></p>
+  </dialog>
+</section>
 <section id="jointDesk" class="card" aria-labelledby="jointTitle">
   <div class="deskHead"><div class="mTitleLine"><h2 id="jointTitle">M60 + M2 <small>결합형</small></h2><b id="jointBadge" aria-live="polite">자료 확인 중</b></div></div>
   <p id="jointNote">암호화 데이터 확인 중</p>

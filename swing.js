@@ -493,6 +493,7 @@
     const card=document.querySelector('.summary');
     card.dataset.tone=tone;paperStatus(stale,expired);
     showM(stale,expired);
+    updatePattern(stale);
     window.jointView?.update({date:data.date,recipient:packet?.recipient,key,demo,good});
     ['badge','headline','reason'].forEach((id,i)=>text(id,msg[i]));
     text('listName',active?'검토 후보':'참고 순위');
@@ -511,7 +512,7 @@
     data=d;paper=demo?{...demoPaper(d),m:mDemo(d)}:null;
     mDisplayKey='';
     comparison?.swap(demo);
-    if(initial)showTab(comparison&&['#compare','#paper','#research'].includes(location.hash)?'compare':'picks',false);
+    if(initial)showTab(pattern&&location.hash==='#pattern'?'pattern':comparison&&['#compare','#paper','#research'].includes(location.hash)?'compare':'picks',false);
     text('paperBadge','');text('paperState','모의 기록 확인 중…');
     $('paperPicks').replaceChildren();$('paperLog').replaceChildren();
     if(paper)renderLedger();else fetchPaper();
@@ -538,14 +539,29 @@
     filter='all';select(a.stocks[0]);book();status();
   }
   const tabs=['picks','compare','book','info'];
+  // Only request the independent report while its tab is visible.
+  const pattern=window.EngiPattern;
+  let patternStale=true;
+  function updatePattern(stale=patternStale){
+    patternStale=stale;
+    if(pattern&&data&&!$('patternView').hidden){
+      pattern.update({date:data.date,key,recipient:packet?.recipient,demo,stale});
+    }
+  }
+  if(pattern){
+    tabs.push('pattern');
+    $('patternTab').hidden=false;
+  }
   function showTab(name,link=true){
     for(const t of tabs){
       $(t+'View').hidden=t!==name;$(t+'Tab').setAttribute('aria-pressed',t===name);
     }
     $('pulse').hidden=name!=='picks';$('mDesk').hidden=name!=='picks';$('jointDesk').hidden=name!=='picks';
     $('comparePeek').hidden=!comparison||name!=='picks';
+    if(name==='pattern')updatePattern();
+    else pattern?.clear();
     if(link)history.replaceState(null,'',location.href.split('#')[0]+
-      (name==='compare'?comparison.address():''));
+      (name==='compare'?comparison.address():name==='pattern'?'#pattern':''));
   }
   for(const t of tabs)$(t+'Tab').onclick=()=>showTab(t);
   function visiblePick(s,i){
@@ -1280,6 +1296,7 @@ const ExitDesk = (() => {
       if(!confirm('이 브라우저에서 TOP 10과 장전 점검의 자동 열기를 해제할까요? 매매 기록은 남습니다.'))return;
       try{await localKey('remove');localStorage.removeItem(HOME);localStorage.setItem('engistock.swing.lock',String(Date.now()))}catch(_){note('설정에서 사이트 데이터를 확인하세요.');return}
     }
+    pattern?.clear();
     location.reload();
   };
   $('tryWait').onclick=()=>{

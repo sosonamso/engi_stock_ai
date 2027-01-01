@@ -1,0 +1,40 @@
+#patternView{padding:20px;background:linear-gradient(116deg,#142b37,var(--panel) 54%)}
+#patternTitle small{color:#a4c9e2}
+#patternNote{margin:10px 0 4px}
+#patternSummary .pt-mode{color:var(--amber);margin-bottom:12px}
+#patternSummary .pt-metrics b{font-size:19px}
+#patternView h3{font-size:16px;margin:0}
+#patternRows>h3,.pt-list>.deskHead{margin:20px 0 10px}
+#patternView .pt-metrics,.pt-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pt-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.pt-cards .empty{grid-column:1/-1}
+.pt-item .pt-badge{font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px;color:#95ecd6;background:#173e3e}
+.pt-item .pt-flag{color:var(--amber)}
+.pt-item .jointMetric .up,#patternView .pt-metrics .up{color:var(--red)}
+.pt-item .jointMetric .down,#patternView .pt-metrics .down{color:var(--blue)}
+.pt-more{width:100%;margin-top:12px;border:1px solid #3f5268;color:var(--mint)}
+#patternChart{width:min(840px,97vw);padding:16px;overscroll-behavior:contain}
+#patternName{overflow-wrap:anywhere}
+#patternClose{white-space:nowrap}
+#patternDates{margin:8px 0 12px;color:var(--amber)}
+#patternCanvas{display:block;width:100%;height:clamp(295px,50vh,405px);cursor:crosshair;touch-action:pan-y}
+#patternQuote{margin-top:10px;line-height:1.8;color:#dbe8ee}
+@media(max-width:660px) {
+  #dashboardTabs{overflow-x:auto;white-space:nowrap}
+  #dashboardTabs button{flex:none}
+  #patternView,#patternChart{padding:12px}
+  #patternView .pt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #patternView .filters{flex-wrap:wrap}
+  #patternView .filters button{min-height:38px}
+}
+#patternRows .pt-modes{display:inline-flex;margin-top:18px}
+#patternRows .pt-modes button{font-size:14px;padding:8px 14px;min-height:40px}
+.pt-results>h3,.pt-compare>h3{padding:18px 0 10px}
+.pt-compare table{width:100%;font-size:13px;border-collapse:collapse;text-align:right}
+.pt-compare th,.pt-compare td{padding:8px;border-bottom:1px solid var(--line)}
+.pt-compare th:first-child{text-align:left;color:#b3c5d9}
+.pt-compare tr:first-child th{background:#192b3b}
+@media(max-width:420px) {
+  .pt-compare table{font-size:12px}
+  .pt-compare th,.pt-compare td{padding:8px 4px}
+}

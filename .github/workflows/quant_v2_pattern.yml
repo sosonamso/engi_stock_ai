@@ -1,0 +1,70 @@
+name: EngiStock encrypted pattern watch
+on:
+  workflow_run:
+    workflows: ['EngiStock Namuh daily']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_pattern.yml']
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-pattern-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: >-
+      github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event.workflow_run.event)))
+    runs-on: ubuntu-24.04
+    environment: nh-quotes
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: quant_v2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Load the pinned private read-only adapter
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: /usr/bin/python3 -B private_pattern_loader.py
+      - name: Verify the runtime and run isolated offline tests
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          PYTHONPATH: ${{ runner.temp }}/pattern-private:${{ runner.temp }}/factors:${{ github.workspace }}/quant_v2
+        run: |
+          printf '%s\n' 'numpy==2.2.6 --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249' > "$RUNNER_TEMP/factors.txt"
+          python3 -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: --python-version 3.12 --abi cp312 --platform manylinux2014_x86_64 --target "$RUNNER_TEMP/factors" -r "$RUNNER_TEMP/factors.txt"
+          /usr/bin/python3 -B -c 'import cryptography, b_web, swing_scores'
+          if /usr/bin/python3 -B -m unittest -q test_pattern >"$RUNNER_TEMP/pattern-private/test.log" 2>&1; then
+            echo PATTERN_TESTS_PASSED
+          else
+            echo PATTERN_TESTS_FAILED
+            exit 1
+          fi
+      - name: Scan the verified session and encrypt the paper journal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_TOKEN: ${{ secrets.KRX_TOKEN }}
+          PYTHONPATH: ${{ runner.temp }}/pattern-private:${{ runner.temp }}/factors:${{ github.workspace }}/quant_v2
+          OPENBLAS_NUM_THREADS: '1'
+          ENGI_REPORT: pattern
+          B_OUTPUT: ${{ runner.temp }}/pattern-sealed.json
+        run: /usr/bin/python3 -Bu "$RUNNER_TEMP/pattern-private/pattern_feed.py"
+      - name: Publish the validated ciphertext only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGI_REPORT: pattern
+          B_OUTPUT: ${{ runner.temp }}/pattern-sealed.json
+        run: /usr/bin/python3 -Bu b_publish.py
+      - name: Remove temporary files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/pattern-private" "$RUNNER_TEMP/pattern-sealed.json"
