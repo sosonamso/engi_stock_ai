@@ -130,9 +130,35 @@ if (require.main === module) test('isolated encrypted report',async t=>{
     assert.match(id('patternSummary').text,/과거 기준일 재현/);
     assert.match(id('patternRows').text,/기록이 없습니다/);
   });
+  const priceData = {...sample(),version:'engistock.pattern.2',dropped:3,
+    shadow:[{market:'KOSPI',name:'가상가격',code:'Y00002',signal:date,close:98,pivot:100,pattern:'X7',
+      sim:65,gap:.02,missing:2,bars:sample().candidates[0].bars}]};
+  const pricePacket = seal(keys.publicKey,priceData);
+  await t.test('v2 keeps price-only rows outside totals, charts and the ledger',async()=>{
+    const {id,open} = mount(async()=>Response.json(pricePacket));
+    assert.match(await open(context),/시세 기준일 일치/);
+    const root=id('patternRows'), result=root.children[2].text, initial=id('patternSummary').text;
+    assert.doesNotMatch(root.text,/가상가격/);
+    root.find('가격만 참고 1').onclick();
+    const choices=root.children[1];
+    assert.match(choices.text,/거래대금 미확인 · 가격만 사용 · 모의 성과 제외/);
+    assert.match(choices.text,/가상가격/);
+    assert.match(choices.text,/고점까지 2.00%/);
+    assert.match(choices.text,/거래대금 누락 2일/);
+    assert.doesNotMatch(choices.text,/거래대금 비율|일봉 · 거래대금 보기|가상기술/);
+    assert.equal(id('patternSummary').text,initial);
+    assert.equal(root.children[2].text,result);
+    assert.doesNotMatch(result,/가상가격/);
+    root.find('전체 1').onclick();
+    assert.doesNotMatch(choices.text,/가상가격|가격만 사용/);
+  });
   const invalid = sample();
   invalid.candidates[0].bars[0][2]=70;
   for (const [name,bad] of Object.entries({
+    innerVersion:{...pricePacket,version},outerVersion:{...packet,version:priceData.version},
+    missingShadow:seal(keys.publicKey,{...priceData,shadow:undefined}),
+    extraRows:seal(keys.publicKey,{...priceData,dropped:0}),
+    duplicates:seal(keys.publicKey,{...priceData,shadow:[{...priceData.shadow[0],code:'X00001'}]}),
     unavailable:null,recipient:{...packet,recipient:'other'},date:{...packet,date:'20250102'},
     size:{...packet,packet:packet.packet.slice(4)},aad:seal(keys.publicKey,sample(),'EngiStock/Example/1'),
     invalidCandles:seal(keys.publicKey,invalid),wrongDate:{...seal(keys.publicKey,{...sample(),date:'20250102'}),date}

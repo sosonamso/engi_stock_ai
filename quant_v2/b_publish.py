@@ -23,7 +23,7 @@ JOINT = os.environ.get('ENGI_REPORT') == 'joint'
 PATTERN = os.environ.get('ENGI_REPORT') == 'pattern'
 if PATTERN:
     URL = URL.replace('b-latest.json','pattern-latest.json')
-    LENGTH = {'engistock.pattern.1':524288}
+    LENGTH = {'engistock.pattern.1':524288,'engistock.pattern.2':524288}
 if JOINT:
     URL = URL.replace('b-latest.json','joint-latest.json')
     LENGTH = {'engistock.joint.1':262144,'engistock.joint.2':262144,'engistock.joint.3':262144}

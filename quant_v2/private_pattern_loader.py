@@ -5,14 +5,15 @@ from pathlib import Path
 import shutil
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-COMMIT='834a0bc4751bcbf98c17e196c654279179be66e0'
+COMMIT='1f884beeafa0607292c7353612537b8cc1fa5549'
 FILES={
     'b.npz':'96361b41ead1557e9633763f117ff37443398344a2fbeeb563a07dcd5abb9a67',
     'c.npz':'7d675e448c2edf9f2cdc37c509c1ae80650c22e625e5f683db44f88eef83596b',
+    'p.npz':'03cfcf06d5796773021f42dac467aaa02f252be345acd60706518375c8542f52',
     'pattern_book.py':'4a7179dd211a9ddb2dfcfbb1b2f56b2fd5498e540cd54feb10e0f00d691f1075',
-    'pattern_feed.py':'884b774d37e017402f50aa77d87b788d33bc380e735b7dca22b87bba30f34fac',
-    'pattern_scan.py':'e46aeb3dc048861210719fa4cf1429a76f99ae0a2e58e17346a09575cc9a3608',
-    'test_pattern.py':'aeadcd26a617f245c338bb4c89cff1ed6dc39ba57fab360b08fccd5129cba831',
+    'pattern_feed.py':'c947f825fbf9e731a8d1adad5b16fdc35e70422c2e46c622aaa9c4e7f4240d0c',
+    'pattern_scan.py':'ac89cabe33af1e529e682e6acd6365cd69024c616229eab9a26b74d35d3f6131',
+    'test_pattern.py':'3316dddf2c1ea36a2de8fac6a133e8df7ab696e5ec98565981c16c85bffba38a',
     'w.npz':'036721d6d16355c1c460a3152cbc924063e1c8e68d6367cf3136f4fec27bf08c',
 }
 BASE='https://api.github.com/repos/sosonamso/engi_stock_research/contents/daily_pattern/'

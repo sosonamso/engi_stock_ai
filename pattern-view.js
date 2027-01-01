@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const version = 'engistock.pattern.1', size = 524288;
+  const legacy = 'engistock.pattern.1', current = 'engistock.pattern.2', size = 524288;
   const url = 'https://raw.githubusercontent.com/sosonamso/engi_stock_ai/main/pattern-latest.json';
   const panel = $('patternView'), note = $('patternNote'), reload = $('patternReload');
   const summary = $('patternSummary'), rows = $('patternRows');
@@ -41,7 +41,7 @@
     return JSON.parse(text + decoder.decode());
   }
   async function open(item, c) {
-    if (item?.version !== version || item.date !== c.date || item.recipient !== c.recipient ||
+    if (![legacy,current].includes(item?.version) || item.date !== c.date || item.recipient !== c.recipient ||
         typeof item.packet !== 'string' || item.packet.length !== 4*Math.ceil((size+412)/3)) throw Error();
     const buf = Uint8Array.from(atob(item.packet), x=>x.charCodeAt(0));
     if (buf.length !== size+412) throw Error();
@@ -52,7 +52,7 @@
     const length = new DataView(raw).getUint32(0);
     if (length < 20 || length > size-4) throw Error();
     const stream = new Blob([new Uint8Array(raw,4,length)]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return validate(await readJSON(stream,16*1024*1024),c.date);
+    return validate(await readJSON(stream,16*1024*1024),c.date,item.version);
   }
   function resetChart() {
     active = null;
@@ -131,13 +131,14 @@
   };
   const score = n => Number.isFinite(n) && n >= 0 && n <= 100;
   const tag = s => typeof s === 'string' && s.length > 0 && s.length <= 24;
-  const stock = (s,d) => typeof s?.code === 'string' && /^[A-Z0-9]{6}$/.test(s.code) &&
+  const shape = (s,d) => typeof s?.code === 'string' && /^[A-Z0-9]{6}$/.test(s.code) &&
     typeof s.name === 'string' && s.name.length <= 100 && ['KOSPI','KOSDAQ'].includes(s.market) &&
-    day(s.signal) && s.signal <= d && positive(s.pivot) && tag(s.pattern) && score(s.sim) && score(s.dual);
+    day(s.signal) && s.signal <= d && positive(s.pivot) && tag(s.pattern) && score(s.sim);
+  const stock = (s,d) => shape(s,d) && score(s.dual);
   const validStats = a => a && ['signals','filled','closed',...Object.keys(states)].every(k=>count(a[k])) &&
     (a.win===null || (Number.isFinite(a.win) && a.win>=0 && a.win<=1)) &&
     [a.net,a.payoff].every(n=>n===null || Number.isFinite(n));
-  function validate(data,d) {
+  function validate(data,d,version) {
     const a = data?.stats;
     if (data?.version !== version || data.date !== d || typeof data.preview !== 'boolean' ||
         !(data.firstLive === null || (day(data.firstLive) && data.firstLive <= d)) ||
@@ -175,8 +176,19 @@
     if (data.candidates.filter(s=>s.overlap).length !== data.overlapCount ||
         data.candidates.filter(s=>s.watch).length > data.watchCount ||
         data.candidates.filter(s=>s.similar).length > data.similarCount) throw Error();
+    const shadow = version === legacy && data.shadow === undefined ? [] : data.shadow;
+    if (!Array.isArray(shadow) || shadow.length > (data.dropped ?? 0) ||
+        (version === legacy && shadow.length)) throw Error();
+    const unverified = new Set();
+    for (const s of shadow) {
+      if (!shape(s,d) || s.signal !== d || seen.has(s.code) || !positive(s.close) ||
+          !Number.isFinite(s.gap) || !count(s.missing)) throw Error();
+      seen.add(s.code);
+      unverified.add(s.code);
+    }
     seen.clear();
     for (const s of data.ledger) {
+      if (s?.signal === d && unverified.has(s.code)) throw Error();
       if (!stock(s,d) || seen.has(s.code+s.signal) || !Object.hasOwn(states,s.status) ||
           !count(s.age) || typeof s.timely !== 'boolean' || !(s.ret===null || Number.isFinite(s.ret)) ||
           ![s.entry,s.exit].every(p=>p===null || positive(p)) ||
@@ -213,6 +225,13 @@
     }
     return card;
   }
+  function priceOnly(s) {
+    const card = el('article','','mPick pt-item'), facts = el('div','','jointFacts');
+    facts.append(metric('종가',won(s.close)),metric('고점까지',(100*Math.abs(s.gap)).toFixed(2)+'%'),
+      metric('돌파형 · '+s.pattern,points(s.sim)),metric('거래대금 누락',fmt(s.missing)+'일'));
+    card.append(header(s,'가격만 참고'),el('p',s.market+' · '+s.code),facts);
+    return card;
+  }
   function record(s) {
     const item = el('article','','mPick pt-item');
     const explanation = s.timely ? '' : ' · 장전 미확정, 집계 제외';
@@ -225,19 +244,24 @@
     item.append(facts);
     return item;
   }
-  function list(title,groups,make) {
+  function list(title,groups,make,description='') {
     const host = el('section','','pt-list'), controls = el('div','','filters');
     const cards = el('div','','pt-cards'), more = el('button','더 보기','pt-more');
     controls.setAttribute('role','group');
     controls.setAttribute('aria-label',title+' 필터');
-    const buttons = groups.map(([name,items],i)=>{
+    const hint = el('p'), warning = el('strong');
+    const buttons = groups.map(([name,items,renderItem=make,help=description])=>{
       const b = el('button',name+' '+fmt(items.length));
       b.onclick = ()=>{
         for (const button of buttons) button.setAttribute('aria-pressed',String(button===b));
+        hint.textContent = help;
+        hint.hidden = !help || renderItem===priceOnly;
+        warning.hidden = renderItem!==priceOnly;
+        warning.textContent = warning.hidden ? '' : help;
         cards.replaceChildren();
         let pos = 0;
         more.onclick = ()=>{
-          for (const item of items.slice(pos,pos+12)) cards.append(make(item));
+          for (const item of items.slice(pos,pos+12)) cards.append(renderItem(item));
           pos += 12;
           more.hidden = pos >= items.length;
           more.textContent = '더 보기 · '+fmt(Math.max(0,items.length-pos))+'건 남음';
@@ -250,7 +274,7 @@
     });
     const top = el('div','','deskHead');
     top.append(el('h3',title),controls);
-    host.append(top,cards,more);
+    host.append(top,hint,warning,cards,more);
     buttons[0].onclick();
     return host;
   }
@@ -296,10 +320,12 @@
       metric('미체결 / 제외 / 단절',[a.expired,a.blocked,a.interrupted].join(' / ')));
     const warn = (total>picks.length ? ' · 전체 '+fmt(total)+'건 중 '+fmt(picks.length)+'건 표시' : '')+
       (d.dropped ? ' · 거래대금 자료 누락 '+fmt(d.dropped)+'건' : '');
-    const candidates = list('기준일 후보',[
-      ['전체',picks],['공통',picks.filter(s=>s.overlap)],['관찰',picks.filter(s=>s.watch)],
-      ['유사',picks.filter(s=>s.similar)]],s=>candidate(s,d.liquidLabel));
-    candidates.firstChild.after(el('p','공통 후보를 먼저 표시합니다. 유사도와 백분위는 관찰용 지표입니다.'+warn));
+    const groups = [['전체',picks],['공통',picks.filter(s=>s.overlap)],
+      ['관찰',picks.filter(s=>s.watch)],['유사',picks.filter(s=>s.similar)]];
+    if (d.version===current) groups.push(['가격만 참고',d.shadow,priceOnly,
+      '거래대금 미확인 · 가격만 사용 · 모의 성과 제외. 전체 후보 수에 포함하지 않습니다.']);
+    const candidates = list('기준일 후보',groups,s=>candidate(s,d.liquidLabel),
+      '공통 후보를 먼저 표시합니다. 유사도와 백분위는 관찰용 지표입니다.'+warn);
     const ledger = list('진행 및 최근 기록',[['전체',records],['진행',live],['종료',closed],['기타',other]],record);
     summary.replaceChildren(stamp,head);
     const results = el('section','','pt-results');
