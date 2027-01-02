@@ -7,8 +7,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from nh_minute_window import nh, minute
 ROOT='https://api.github.com/repos/sosonamso/engi_stock_research/contents/minute_study/'
-REF='50e00dd56fd3c1244eaeb79f25c54fc471c93d76'
-FILES={'analyze.py': 'cbf17612ecfa7fe13514417ce3e5c94b7ce7124aade066ea29b2b429a9ba5a72', 'bench.py': 'fb93fc4b719f8fff9fde49764a4abd48bb757658f5c90fb9cb327d5fe0d88daf', 'follow.py': 'f719b89f788fcfdeccfacf478ae1ca6a41ef239dcff7bcc32006ab4b030fc255', 'industry.json': 'd290e5f37811841b02f5eb6d3a522659daabfd4b246977a937b2b28d25bfdd32', 'minutes.py': '7b02347e2b26f812dc72c0e2440e47bf0df8e0e8f81616a040f69a71ced35763', 'pxstats.py': '9169da27f124e3bf9c881b38615574e1e6edc20bb53a4dab76a9c1104789818b', 'sampling.txt': '13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba', 'stats.py': '38c03adc65ef8f1a5631b7e8772e9d398486508d4a6974c57edefffb879d1257'}
+REF='7ab04a548f61760a07aa242c0332af9d82ff25ff'
+FILES={'analyze.py': 'cbf17612ecfa7fe13514417ce3e5c94b7ce7124aade066ea29b2b429a9ba5a72', 'bench.py': 'fb93fc4b719f8fff9fde49764a4abd48bb757658f5c90fb9cb327d5fe0d88daf', 'follow.py': 'f719b89f788fcfdeccfacf478ae1ca6a41ef239dcff7bcc32006ab4b030fc255', 'industry.json': 'd290e5f37811841b02f5eb6d3a522659daabfd4b246977a937b2b28d25bfdd32', 'minutes.py': '7b02347e2b26f812dc72c0e2440e47bf0df8e0e8f81616a040f69a71ced35763', 'pxstats.py': '9169da27f124e3bf9c881b38615574e1e6edc20bb53a4dab76a9c1104789818b', 'quality.py': '4c9c256c9863f722b3fb8d68069cd7c6016cca2ad853e906725f2b0f27f06858', 'sampling.txt': '13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba', 'stats.py': '38c03adc65ef8f1a5631b7e8772e9d398486508d4a6974c57edefffb879d1257'}
 PIN='13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba'
 M='bsop_time stck_oprc stck_hgpr stck_lwpr stck_prpr vol tr_pbmn'.split()
 F='bsop_hour stck_prpr cntg_vol shnu_cntg_smtn seln_cntg_smtn stnr_cntg_smtn cttr acml_vol'.split()
@@ -62,6 +62,19 @@ def collect(q,task):
             if dt in out:out[dt].append(extract(r,M))
         return [ix,out]
     except Exception:return [ix,{}]
+def typed(r):
+    before=extract(r,F)
+    after=[]
+    for i,k in enumerate(F):
+        v=str(r.get(k,'')).strip().replace(' ','').replace('−','-')
+        if i==0 and re.fullmatch(r'[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?',v):
+            v=v.split('.')[0].replace(':','')
+        if i==0 and re.fullmatch('[0-9]{9}',v):v=v[:6]
+        if i==6 and v.endswith('%'):v=v[:-1]
+        z=num(v)
+        if i==0 and z is not None:z=int(z)
+        after.append(z)
+    return after+before+[int(k in r and str(r.get(k,'')).strip()!='') for k in F]
 def recent(q,task):
     ix,(c,_,_)=task
     result=[]
@@ -69,7 +82,7 @@ def recent(q,task):
         nxt=None
         for i in range(4):
             rows,nxt=minute(q,c,trades=True,cursor=nxt)
-            result.extend(extract(r,F) for r in rows)
+            result.extend(typed(r) for r in rows)
             if not nxt or not rows:break
     except Exception:pass
     return [ix,result]
@@ -84,6 +97,8 @@ def encode(data):
 def process(folder):
     # Isolate the quote credentials from both the analysis and the reporting step.
     tasks=list(enumerate(plan((folder/'sampling.txt').read_bytes())))
+    tasks=[(i,(c,400,[20261230])) for i,(c,_,days) in tasks if 20261230 in days]
+    if len(tasks)!=130:raise ValueError('coverage')
     cache=folder/'cache';cache.mkdir(mode=0o700)
     q=nh.Quotes()
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
@@ -113,7 +128,7 @@ def allow(x):
     elif x is not None and not (isinstance(x,(int,float)) and -100000<x<100000):raise ValueError('scalar')
 def summarize(folder):
     sys.path.insert(0,str(folder));sys.path.append(str(folder/'deps'))
-    from bench import calculate
+    from quality import calculate
     stats=calculate(folder)
     if not set(stats)<=set('checks audit strength stats minutes base tests'.split()):raise ValueError('sections')
     clean=json.loads(json.dumps(stats,allow_nan=False))
