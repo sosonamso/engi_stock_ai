@@ -494,6 +494,7 @@
     card.dataset.tone=tone;paperStatus(stale,expired);
     showM(stale,expired);
     updatePattern(stale);
+    updateSector(stale);
     window.jointView?.update({date:data.date,recipient:packet?.recipient,key,demo,good});
     ['badge','headline','reason'].forEach((id,i)=>text(id,msg[i]));
     text('listName',active?'검토 후보':'참고 순위');
@@ -512,7 +513,7 @@
     data=d;paper=demo?{...demoPaper(d),m:mDemo(d)}:null;
     mDisplayKey='';
     comparison?.swap(demo);
-    if(initial)showTab(pattern&&location.hash==='#pattern'?'pattern':comparison&&['#compare','#paper','#research'].includes(location.hash)?'compare':'picks',false);
+    if(initial)showTab(sector&&location.hash==='#sector'?'sector':pattern&&location.hash==='#pattern'?'pattern':comparison&&['#compare','#paper','#research'].includes(location.hash)?'compare':'picks',false);
     text('paperBadge','');text('paperState','모의 기록 확인 중…');
     $('paperPicks').replaceChildren();$('paperLog').replaceChildren();
     if(paper)renderLedger();else fetchPaper();
@@ -552,6 +553,18 @@
     tabs.push('pattern');
     $('patternTab').hidden=false;
   }
+  const sector=window.EngiSector;
+  let sectorStale=true;
+  function updateSector(stale=sectorStale){
+    sectorStale=stale;
+    if(sector&&data&&!$('sectorView').hidden){
+      sector.update({date:data.date,key,recipient:packet?.recipient,demo,stale});
+    }
+  }
+  if(sector){
+    tabs.push('sector');
+    $('sectorTab').hidden=false;
+  }
   function showTab(name,link=true){
     for(const t of tabs){
       $(t+'View').hidden=t!==name;$(t+'Tab').setAttribute('aria-pressed',t===name);
@@ -560,8 +573,10 @@
     $('comparePeek').hidden=!comparison||name!=='picks';
     if(name==='pattern')updatePattern();
     else pattern?.clear();
+    if(name==='sector')updateSector();
+    else sector?.clear();
     if(link)history.replaceState(null,'',location.href.split('#')[0]+
-      (name==='compare'?comparison.address():name==='pattern'?'#pattern':''));
+      (name==='compare'?comparison.address():name==='pattern'?'#pattern':name==='sector'?'#sector':''));
   }
   for(const t of tabs)$(t+'Tab').onclick=()=>showTab(t);
   function visiblePick(s,i){
@@ -1297,6 +1312,7 @@ const ExitDesk = (() => {
       try{await localKey('remove');localStorage.removeItem(HOME);localStorage.setItem('engistock.swing.lock',String(Date.now()))}catch(_){note('설정에서 사이트 데이터를 확인하세요.');return}
     }
     pattern?.clear();
+    sector?.clear();
     location.reload();
   };
   $('tryWait').onclick=()=>{

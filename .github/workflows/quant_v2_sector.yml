@@ -1,0 +1,36 @@
+name: EngiStock encrypted sector view
+on:
+  schedule:
+    # Morning copy and retry, Tue-Sat in Korea.
+    - cron: '14 22,23 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quant_v2_sector.yml']
+permissions:
+  contents: write
+concurrency:
+  group: quant-v2-sector
+  cancel-in-progress: false
+jobs:
+  relay:
+    if: github.repository == 'sosonamso/engi_stock_ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: nh-quotes
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: quant_v2
+      - name: Read only the fixed-size encrypted envelope
+        env:
+          ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
+        run: /usr/bin/python3 -I -B quant_v2/sector_relay.py read
+      - name: Publish only a newer verified envelope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -I -B quant_v2/sector_relay.py write
+      - name: Remove temporary ciphertext
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/sector-ready.json"

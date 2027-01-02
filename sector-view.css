@@ -1,0 +1,8 @@
+#sectorNote{color:var(--muted,#a8b8ca);font-size:13px;line-height:1.6;margin:6px 0 12px;overflow-wrap:anywhere}
+#sectorTitle small{font-size:12px;color:var(--mint);display:inline-block}
+#sectorView .deskHead{flex-wrap:wrap;gap:6px}
+#sectorReload{flex:none;font-size:13px;padding:7px 11px}
+@media(max-width:740px){
+  #dashboardTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 4px;white-space:normal}
+  #dashboardTabs button{padding:9px 0;min-width:0;font-size:clamp(12px,3.5vw,15px);overflow-wrap:anywhere}
+}
