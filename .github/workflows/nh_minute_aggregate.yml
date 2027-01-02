@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: quant_v2
-      - name: Verify pinned study files
+      - name: Verify pinned data quality checks
         env:
           ENGI_RESEARCH_TOKEN: ${{ secrets.ENGI_RESEARCH_TOKEN }}
         run: /usr/bin/python3 -IBu quant_v2/nh_minute_aggregate.py prepare

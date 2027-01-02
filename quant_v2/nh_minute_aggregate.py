@@ -7,8 +7,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from nh_minute_window import nh, minute
 ROOT='https://api.github.com/repos/sosonamso/engi_stock_research/contents/minute_study/'
-REF='a2c7ccda27f7fd783a195ec909dbfb8f0c82b72c'
-FILES={'analyze.py': '593ee1706ebcfc84764f66ca40ea61d45484103a0315f5dec48bc6d500448460', 'stats.py': '38c03adc65ef8f1a5631b7e8772e9d398486508d4a6974c57edefffb879d1257', 'minutes.py': '7b02347e2b26f812dc72c0e2440e47bf0df8e0e8f81616a040f69a71ced35763', 'bench.py': 'fb2b558a19599dd31356e02e2c71e58994d23c17e180b6cdb8c93f0c3ceaf866', 'sampling.txt': '13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba', 'industry.json': 'd290e5f37811841b02f5eb6d3a522659daabfd4b246977a937b2b28d25bfdd32'}
+REF='50e00dd56fd3c1244eaeb79f25c54fc471c93d76'
+FILES={'analyze.py': 'cbf17612ecfa7fe13514417ce3e5c94b7ce7124aade066ea29b2b429a9ba5a72', 'bench.py': 'fb93fc4b719f8fff9fde49764a4abd48bb757658f5c90fb9cb327d5fe0d88daf', 'follow.py': 'f719b89f788fcfdeccfacf478ae1ca6a41ef239dcff7bcc32006ab4b030fc255', 'industry.json': 'd290e5f37811841b02f5eb6d3a522659daabfd4b246977a937b2b28d25bfdd32', 'minutes.py': '7b02347e2b26f812dc72c0e2440e47bf0df8e0e8f81616a040f69a71ced35763', 'pxstats.py': '9169da27f124e3bf9c881b38615574e1e6edc20bb53a4dab76a9c1104789818b', 'sampling.txt': '13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba', 'stats.py': '38c03adc65ef8f1a5631b7e8772e9d398486508d4a6974c57edefffb879d1257'}
 PIN='13f1da19eef8a12567b3c8d5827b3aa50704c6ccdc54b4c93aeae3d0684d32ba'
 M='bsop_time stck_oprc stck_hgpr stck_lwpr stck_prpr vol tr_pbmn'.split()
 F='bsop_hour stck_prpr cntg_vol shnu_cntg_smtn seln_cntg_smtn stnr_cntg_smtn cttr acml_vol'.split()
