@@ -1,5 +1,5 @@
 ﻿date,ticker,name,exchange,sector,cap,entry,pivot,cup_depth,handle_depth,cup_days,handle_days,cup_start,cup_end,vol_ratio,rs,score,rf_score,pct_from_pivot,safety,watching
-2026-12-31,SPOT,Spotify Technology SA,NYSE,Communication Services,LargeCap,624.02,648.36,37.9,10.2,392,16,2025-05-19,2026-12-09,0.47,25.5,73,,-3.8,safe,True
+2026-12-31,SPOT,Spotify Technology SA,NYSE,Communication Services,LargeCap,624.02,648.36,37.9,10.2,392,16,2025-05-19,2026-12-09,0.48,25.5,73,,-3.8,safe,True
 2026-12-31,ADP,Automatic Data Processing Inc,NASDAQ,Technology,LargeCap,317.76,321.89,42.2,6.6,379,16,2025-06-06,2026-12-09,0.52,31.6,72,,-1.3,safe,True
 2026-12-31,GRND,Grindr Inc,NYSE,Technology,MidCap,17.38,18.68,47.2,7.5,346,8,2025-08-06,2026-12-21,0.54,27.7,72,,-7.0,safe,True
 2026-12-31,PCTY,Paylocity Holdng,NASDAQ,Technology,MidCap,183.07,188.49,47.9,9.2,367,17,2025-06-24,2026-12-08,0.43,41.2,72,,-2.9,safe,True
@@ -13,4 +13,4 @@
 2026-12-31,RELX,Relx PLC ADR,NYSE,Industrials,LargeCap,42.54,43.24,41.4,5.6,316,16,2025-09-08,2026-12-09,0.41,23.5,64,,-1.6,safe,True
 2026-12-31,ALH,Alliance Laundry Holdings Inc.,NYSE,Consumer Cyclical,MidCap,24.9,27.1,21.3,8.1,170,8,2026-04-20,2026-12-21,0.65,13.6,63,,-8.1,caution,True
 2026-12-31,IBM,International Business Machines,NYSE,Technology,MegaCap,279.22,286.19,30.2,7.2,363,17,2025-06-30,2026-12-08,0.42,10.0,63,,-2.4,safe,True
-2026-12-31,PRVA,Privia Health Group Inc,NASDAQ,Healthcare,MidCap,25.59,27.22,27.7,6.0,292,10,2025-10-20,2026-12-17,0.43,14.8,63,,-6.0,safe,True
+2026-12-31,PRVA,Privia Health Group Inc,NASDAQ,Healthcare,MidCap,25.59,27.22,27.7,6.0,292,10,2025-10-20,2026-12-17,0.44,14.8,63,,-6.0,safe,True
